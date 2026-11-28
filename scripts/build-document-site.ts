@@ -322,29 +322,119 @@ export function pageContents(html: string): string {
   return entries.length < 2 ? "" : visualiserNavDeclaration(entries) + "\n";
 }
 
-/** The chapters (`h2`) and their sections (`h3`) that carry an anchor, in document order. */
-function contentsEntries(html: string): VisualiserNavEntry[] {
-  const entries: VisualiserNavEntry[] = [];
-  const text = (h: string) =>
-    h
-      .replace(/<[^>]*>/g, "")
-      .replace(/&quot;/g, '"')
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&#x27;|&#39;/g, "'")
-      .replace(/&amp;/g, "&")
-      .replace(/\s+/g, " ")
-      .trim();
-  const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b[^>]*>([\s\S]*?)<\/\2>/g;
+/** A row of the page's contents: a Part's rows are its chapters, a chapter's its sections. */
+interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[] }
+
+/**
+ * The Parts (`h2.fa-part`, {@link withParts}), chapters (`h2`) and sections
+ * (`h3`) that carry an anchor, in document order. A chapter after a Part
+ * heading is that Part's row; one before the first Part (an introduction)
+ * stays at the top.
+ */
+function contentsTree(html: string): ContentsRow[] {
+  const entries: ContentsRow[] = [];
+  // The characters outside tags, read by a scan rather than a tag-stripping
+  // regex (nothing half-stripped is left to read as markup), then the
+  // entities decoded in one pass. The labels are data for the rail's JSON and
+  // are escaped again wherever they are written as HTML.
+  const text = (h: string) => {
+    let t = "";
+    let inTag = false;
+    for (const ch of h) {
+      if (ch === "<") inTag = true;
+      else if (ch === ">" && inTag) inTag = false;
+      else if (!inTag) t += ch;
+    }
+    const ent: Record<string, string> = { quot: '"', lt: "<", gt: ">", "#x27": "'", "#39": "'", amp: "&" };
+    return t.replace(/&(quot|lt|gt|#x27|#39|amp);/g, (_m, e: string) => ent[e]!).replace(/\s+/g, " ").trim();
+  };
+  let part: ContentsRow | undefined;
+  let chapter: ContentsRow | undefined;
+  const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\2>/g;
   for (const m of html.matchAll(re)) {
-    const row = { label: text(m[3]!), href: `#${m[1]}` };
+    const row: ContentsRow = { label: text(m[4]!), href: `#${m[1]}` };
     if (!row.label) continue;
-    const parent = entries[entries.length - 1];
-    if (m[2] === "h3" && parent) parent.items = [...(parent.items ?? []), row];
+    if (m[2] === "h2" && /\bclass="[^"]*\bfa-part\b/.test(m[3]!)) {
+      part = { ...row, part: true };
+      chapter = undefined;
+      entries.push(part);
+    } else if (m[2] === "h2") {
+      chapter = row;
+      if (part) part.items = [...(part.items ?? []), row];
+      else entries.push(row);
+    } else if (chapter) chapter.items = [...(chapter.items ?? []), row];
+    else if (part) part.items = [...(part.items ?? []), row];
     else entries.push(row);
   }
   return entries;
 }
+
+/**
+ * {@link contentsTree} as the rail declares it: two levels. Under a Part its
+ * chapters, without their sections (the rail folds one level); under a
+ * chapter its sections.
+ */
+function contentsEntries(html: string): VisualiserNavEntry[] {
+  return contentsTree(html).map((r) => ({
+    label: r.label,
+    href: r.href,
+    ...(r.items?.length ? { items: r.items.map((c) => ({ label: c.label, href: c.href })) } : {}),
+  }));
+}
+
+/** A Part's number as a book prints it. */
+export function romanNumeral(n: number): string {
+  const table: [number, string][] = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let out = "";
+  for (const [v, r] of table) while (n >= v) { out += r; n -= v; }
+  return out;
+}
+
+/** Where each Part of a paper begins: the chapter that carries its `partTitle`. */
+export interface PartStart { chapter: string; n: number; title: string }
+
+/**
+ * The Parts a paper declares (`partTitle` on a chapter reference: the PDF
+ * prints a `\part` there), numbered from 1 as LaTeX numbers them. A Part
+ * whose first chapter has no label has nowhere to go on the page and is left
+ * out, but still counts, so the numbers match the PDF.
+ */
+export async function documentParts(manifestPath: string): Promise<PartStart[]> {
+  const docDir = dirname(manifestPath);
+  const paper = (await import(manifestPath)).default as Paper;
+  const parts: PartStart[] = [];
+  let n = 0;
+  for (const chRef of paper.chapters) {
+    const title = chRef.partTitle?.trim();
+    if (!title) continue;
+    n++;
+    const chPath = join(docDir, chRef.dir, `${chRef.dir}.ts`);
+    if (!existsSync(chPath)) continue;
+    const label = ((await import(chPath)).default as Chapter).label;
+    if (label) parts.push({ chapter: label, n, title });
+  }
+  return parts;
+}
+
+/**
+ * Each Part's heading, just before its first chapter's anchor (owner,
+ * 2026-11-28: "toplevel of displayed content not displayed" — the PDF had
+ * Parts I-IV and the page, its contents and the rail had none). An `h2` with
+ * its own anchor, so the contents and the rail list it as the top level, and
+ * reads "Part II Structural Mechanics", which the rail shows as `II`.
+ */
+export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText): string {
+  let out = html;
+  for (const p of parts) {
+    const at = out.indexOf(`<p><a id="${p.chapter}"></a></p>`);
+    if (at < 0) continue;
+    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Part ${romanNumeral(p.n)}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
+    out = out.slice(0, at) + head + out.slice(at);
+  }
+  return out;
+}
+
+const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * A "Contents" list in the document itself, under its title (owner,
@@ -365,7 +455,7 @@ export function contentsList(html: string): string {
   const firstChapter = html.search(/<p><a id="[^"]+"><\/a><\/p>\s*<h2\b/);
   const front = firstChapter < 0 ? html : html.slice(0, firstChapter);
   if (/<h[1-6]\b[^>]*>\s*(table of )?contents\s*<\/h[1-6]>/i.test(front)) return "";
-  const entries = contentsEntries(html);
+  const entries = contentsTree(html);
   if (entries.length < 2) return "";
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   type Row = { label: string; href?: string; items?: readonly Row[] };
@@ -945,6 +1035,9 @@ const PAPER_STYLE = `<style>
   h1 { text-align: center; font-size: 1.85em; font-weight: 400; margin: 1.5em 0 .5em; }
   h2 { font-size: 1.4em; font-weight: 400; font-variant: small-caps; text-align: center; margin: 3em 0 1.25em; }
   h3 { font-size: 1.1em; font-weight: 700; margin: 2em 0 .75em; }
+  /* A Part opens like a book's part page: a rule, the number spaced out above, the title larger than a chapter's. */
+  h2.fa-part { font-size: 1.9em; font-variant: normal; margin: 4.5rem 0 2.5rem; padding-top: 2.5rem; border-top: 1px solid rgba(128, 128, 128, .45); }
+  h2.fa-part .fa-part-num { display: block; font-size: .5em; letter-spacing: .25em; text-transform: uppercase; margin-bottom: .4em; opacity: .75; }
   /* !important only to beat the theme's own (just-the-docs sets h4-h6 at 11-12px !important). */
   h4, h5, h6 { font-size: 1em !important; font-weight: 700; margin: 1.5em 0 .5em; }
   .fa-front { text-align: center; margin: 0 0 2rem; }
@@ -1366,7 +1459,11 @@ export function chapterAnchors(html: string): { id: string; title: string }[] {
     }
     return t.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
   };
-  return [...html.matchAll(/<p><a id="([^"]+)"><\/a><\/p>\s*<h2(?:\s[^>]*)?>([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1]!, title: text(m[2]!) })).filter((c) => c.title);
+  // A Part's heading ({@link withParts}) is not a chapter.
+  return [...html.matchAll(/<p><a id="([^"]+)"><\/a><\/p>\s*<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g)]
+    .filter((m) => !/\bfa-part\b/.test(m[2] ?? ""))
+    .map((m) => ({ id: m[1]!, title: text(m[3]!) }))
+    .filter((c) => c.title);
 }
 
 /**
@@ -1550,7 +1647,9 @@ export async function buildDocumentSite(
     const localeHead = locales.length ? hreflangLinks(source, locales, d.slug, routeOf) + `<style>${LOCALE_STYLE}</style>\n` : "";
     const sourceMeta: PageMeta = { lang: source, dir: directionOf(source), head: localeHead };
     const switcher = languageSwitcher(source, locales, d.slug, routeOf);
-    const whole = await render(built.markdown);
+    // The Parts the PDF prints, as headings on the page (withParts).
+    const parts = await documentParts(d.path);
+    const whole = withParts(await render(built.markdown), parts);
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
@@ -1637,7 +1736,7 @@ export async function buildDocumentSite(
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(await render(shellMd), front + switcher + downloads + contents);
+      const shellHtml = afterTitle(withParts(await render(shellMd), parts), front + switcher + downloads + contents);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
       const dataDir = fromPageDir(documentPageDir(d.slug), documentDataDir(d.slug));
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
@@ -1692,7 +1791,7 @@ export async function buildDocumentSite(
     for (const v of versions) {
       const vdir = join(outDir, v.locale, d.slug);
       mkdirSync(vdir, { recursive: true });
-      const vwhole = await render(v.markdown);
+      const vwhole = withParts(await render(v.markdown), parts);
       // The same Download line as the source page, linking the source-language
       // Word and PDF: a reader of a translation can still reach every rendering.
       const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`) : "");
