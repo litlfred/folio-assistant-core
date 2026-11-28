@@ -50,6 +50,7 @@ import { declaredDirectories } from "@litlfred/cat-harness-tools/schemas/kg/decl
 import { findDeclarationFile, instanceRootsIn } from "@litlfred/cat-harness-tools/schemas/kg/instance-roots.ts";
 import { formatPot, potWithoutTimestamp, type PotEntry } from "@litlfred/cat-harness-tools/pipeline/pot-extract.ts";
 import { gateOwnsFile } from "@litlfred/cat-harness-tools/scripts/lib/gate-own.ts";
+import { supportedLocales } from "@litlfred/cat-harness-tools/pipeline/translation-index.ts";
 import { termIri, type LangText } from "../schemas/glossary.ts";
 import { LOCALE_PAGE_STRINGS, LOCALE_PAGE_TEMPLATE, collect, type GlossarySource } from "./glossary-page.ts";
 
@@ -202,10 +203,17 @@ export function allTranslationDirs(repo: string = REPO): string[] {
   return declaredDirectories(repo, "translation-sources");
 }
 
+/**
+ * The locale directories under a translation-sources directory. Only names the
+ * checkout declares as supported locales count: a sibling such as
+ * `translations/qa/` (round-trip QA records, measured on qou 2026-11-28) is not
+ * a locale, and treating it as one wrote a stray template there.
+ */
 function knownLocales(dir: string): string[] {
   if (!existsSync(dir)) return [];
+  const supported = new Set(supportedLocales(REPO));
   return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && supported.has(e.name))
     .map((e) => e.name)
     .sort();
 }
