@@ -75,6 +75,7 @@ import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/g
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
+import { SEARCH_POST_BUILD_META, searchDocumentMeta } from "@litlfred/cat-harness-tools/scripts/lib/search-markers.js";
 import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-module.js";
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
@@ -269,14 +270,31 @@ export function headingIds(html: string): string {
 }
 
 /**
+ * The markers that put a page's whole text in the site's search, as a scope
+ * of its own (`search-split.ts` in cat-harness-tools): read after the build,
+ * since the page is out of the theme's index, and indexed as one document
+ * whose hits open at `./`, the page's directory. Owner, 2026-11-28: *"Papers
+ * and folio should have the search that should be part of a harness
+ * feature"*.
+ */
+export const SEARCH_DOCUMENT_MARKERS = SEARCH_POST_BUILD_META + searchDocumentMeta("./");
+
+/** A standalone page with {@link SEARCH_DOCUMENT_MARKERS} in its head. */
+export function searchableDocument(html: string): string {
+  return html.replace("</head>", `${SEARCH_DOCUMENT_MARKERS}\n</head>`);
+}
+
+/**
  * A standalone document page (from {@link page}, actions already injected) as
  * a JEKYLL page in `layout`: front matter, then one Liquid raw block holding
  * the scoped styles, the head's scripts and stylesheet links (KaTeX), the
  * document in a `div.fa-doc`, the page's trailing scripts, and
  * {@link DOCUMENT_END_MARKER} where a later step adds to the page. Out of
- * search (`search_exclude`): the page is far larger than the index wants.
+ * the theme's search (`search_exclude`): the page is far larger than the
+ * theme's index wants. With `search`, it carries {@link SEARCH_DOCUMENT_MARKERS},
+ * so the site's search gives its text a scope of its own instead.
  */
-export function themedDocumentPage(layout: string, title: string, html: string, lang?: string): string {
+export function themedDocumentPage(layout: string, title: string, html: string, lang?: string, search = false): string {
   layoutName(layout, "document");
   const h0 = html.indexOf("<head>\n");
   const h1 = html.indexOf("</head>");
@@ -297,6 +315,7 @@ export function themedDocumentPage(layout: string, title: string, html: string, 
     `<div class="${DOC_CLASS}">`,
     inner.slice(0, end),
     `</div>${inner.slice(end + "\n</main>".length).replace(/\n+$/, "")}`,
+    ...(search ? [SEARCH_DOCUMENT_MARKERS] : []),
     DOCUMENT_END_MARKER,
   ].join("\n");
   return [`---`, `layout: ${layout}`, `title: ${JSON.stringify(title)}`, ...(lang ? [`lang: ${JSON.stringify(lang)}`] : []), `search_exclude: true`, `---`, ...wrapRaw(body), ``].join("\n");
@@ -1588,11 +1607,12 @@ export async function buildDocumentSite(
     // Themed, the theme's sidebar is the page's index, built from heading ids;
     // the rail's declared contents (pageContents) would be a second one.
     if (!lazy) {
-      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta))));
-      else writeFileSync(join(dir, "index.html"), withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta)));
+      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, true));
+      else writeFileSync(join(dir, "index.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
     } else {
       // The whole document on one page, for file://, no-JS readers and tools.
-      writeFileSync(join(dir, "index.hydrated.html"), withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta)));
+      // Searched in full, its hits opening the shell beside it, which loads the chapter they name.
+      writeFileSync(join(dir, "index.hydrated.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
       const split = splitBlocks(built.markdown, new Set(blocks.map((b) => b.label)));
       const index: LazyIndex = { chunks: 0, of: {}, ids: {} };
       const idBlock: Record<string, string> = {};
@@ -1702,7 +1722,7 @@ export async function buildDocumentSite(
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
       writeFileSync(
         join(vdir, "index.html"),
-        themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale) : page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta),
+        themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, true) : searchableDocument(page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta)),
       );
       translations.push({ locale: v.locale, page: `${vdirSite}/index.html`, translated: v.translated, total: v.total });
     }

@@ -7,7 +7,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { buildDocumentSite, DOC_CLASS, headingIds, themedDocumentPage } from "./build-document-site.js";
+import { buildDocumentSite, DOC_CLASS, headingIds, SEARCH_DOCUMENT_MARKERS, themedDocumentPage } from "./build-document-site.js";
 import { scopeCss, splitSelectors } from "./scope-css.js";
 import { DOCUMENT_END_MARKER } from "./document-site-route.js";
 import { atDocumentEnd } from "./public-comment-site.js";
@@ -125,6 +125,24 @@ describe("--document-layout", () => {
     expect(p.startsWith("<!doctype html>")).toBe(true);
     expect(p).not.toContain(DOCUMENT_END_MARKER);
     expect(p).not.toContain('id="h-');
+  });
+
+  // Owner, 2026-11-28: "Papers and folio should have the search that should be
+  // part of a harness feature". The page holding a document's whole text is
+  // marked for the site's search; a lazy shell, which holds only headings, is not.
+  test("documentSearchMarkers", async () => {
+    const themed = scaffold();
+    await buildDocumentSite(themed, join(themed, "_site"), { documentLayout: "default", lazy: "never" });
+    expect(rendered(page(themed))).toContain(SEARCH_DOCUMENT_MARKERS);
+
+    const standalone = scaffold();
+    await buildDocumentSite(standalone, join(standalone, "_site"), { lazy: "never" });
+    expect(page(standalone).split("</head>")[0]).toContain(SEARCH_DOCUMENT_MARKERS);
+
+    const lazy = scaffold();
+    await buildDocumentSite(lazy, join(lazy, "_site"), { documentLayout: "default", lazy: "always" });
+    expect(page(lazy)).not.toContain(SEARCH_DOCUMENT_MARKERS);
+    expect(page(lazy, "index.hydrated.html").split("</head>")[0]).toContain(SEARCH_DOCUMENT_MARKERS);
   });
 
   test("badLayoutRefused", async () => {
