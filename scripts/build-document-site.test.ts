@@ -418,6 +418,16 @@ describe("lazy pages: the block text as data (bean v433)", () => {
     expect(shell).toContain('setAttribute("hidden", "until-found")');
     expect(shell).toContain("Show this chapter's text");
     expect(shell).toContain("window.faKeepPlace = keep");
+    // A chunk can span two chapters: every load fills, not only the first
+    // fetch, so a chapter inserted after its chunk arrived still fills. A
+    // link to a chapter heading loads that chapter, lands at once, and the
+    // chapters at and below the window load before the one above it (qou
+    // #chap:observations, owner 2026-11-28: "got stuck loading").
+    expect(shell).toContain("return pending.get(n).then((d) => { if (d) fill(d); });");
+    expect(shell).not.toMatch(/\.then\(fill\)/);
+    expect(shell).toContain("at.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING");
+    expect(shell).toContain("if (at) pin(at);");
+    expect(shell).toContain("cand.find((x) => x.getBoundingClientRect().bottom > 0) || cand[cand.length - 1]");
     // compact links on the shell, full links on the one-page version
     expect(shell).toContain('data-src="folio/handbook/introduction/overview.md"');
     const chunk = JSON.parse(readFileSync(join(out, "handbook", "blocks", "000.json"), "utf-8")) as Record<string, string>;
