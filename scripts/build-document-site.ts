@@ -99,7 +99,7 @@ import { findReferenceList, libraryLinks, linkCitations, type LibraryLink } from
 import { externalGlossaries, firstGlossaryLabel, withExternalGlossaries } from "./external-glossaries.ts";
 import { referenceSegment } from "../schemas/reference.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
-import { LOCALE_STYLE, declaredLocales, directionOf, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
+import { LOCALE_STYLE, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
 import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
@@ -690,9 +690,12 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
   const load = (n) => {
     if (!pending.has(n)) pending.set(n, fetch(${dir} + String(n).padStart(3, "0") + ".json")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(fill)
       .catch(() => { if (!failed) { failed = true; location.replace("index.hydrated.html" + location.search + location.hash); } }));
-    return pending.get(n);
+    // Fill on EVERY call, not once per fetch. One chunk can span two
+    // chapters, and a chapter's placeholders are inserted only when it is
+    // loaded: a chunk fetched for the first chapter must still fill the
+    // second one's blocks when they appear later. fill skips filled blocks.
+    return pending.get(n).then((d) => { if (d) fill(d); });
   };
   // Blocks above the target fill in after it is reached (and figures and
   // math render), pushing it down the page. So jump (not the theme's smooth
@@ -813,8 +816,23 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { id = location.hash.slice(1); }
     if (!id) return Promise.resolve();
-    const c = ix.chap ? ix.chap.of[id] : undefined;
-    if (c !== undefined && !failed && !document.querySelector('.fa-chap[data-chap="' + c + '"][data-filled]')) return loadChap(c).then(go);
+    let c = ix.chap ? ix.chap.of[id] : undefined;
+    // A chapter's own heading (\`#chap:…\`) sits outside its placeholder, so
+    // it names no chapter in the index: load the chapter that follows it.
+    if (ix.chap && c === undefined) {
+      const at = document.getElementById(id);
+      const nx = at && [...document.querySelectorAll(".fa-chap")].find((x) => at.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (nx) c = Number(nx.dataset.chap);
+    }
+    if (c !== undefined && !failed && !document.querySelector('.fa-chap[data-chap="' + c + '"][data-filled]')) {
+      // Land on the target now if it is already on the page (a chapter's
+      // heading is), so the window does not sit at the top while the
+      // chapter loads, and the rail's own place-keeping (navbar.ts
+      // wireNavAnchor) records the target rather than the top of the page.
+      const at = document.getElementById(id);
+      if (at) pin(at);
+      return loadChap(c).then(go);
+    }
     let n = ix.of[id] ?? ix.ids[id];
     const el = document.getElementById(id);
     const open = folded.size && (!el || [...folded].some((ph) => ph === el || ph.contains(el) || (el.compareDocumentPosition(ph) & Node.DOCUMENT_POSITION_FOLLOWING))) ? [...folded] : [];
@@ -840,7 +858,11 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
     const near = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight + 800 && r.bottom > -800; };
     const pump = () => {
       if (busy) return;
-      const el = chs.find((x) => !chapters.has(Number(x.dataset.chap)) && near(x));
+      // What the reader is looking at, and below it, comes first; the
+      // nearest chapter above comes last, so loading it (and the page
+      // growing above the reader) never delays the one they opened.
+      const cand = chs.filter((x) => !chapters.has(Number(x.dataset.chap)) && near(x));
+      const el = cand.find((x) => x.getBoundingClientRect().bottom > 0) || cand[cand.length - 1];
       if (!el) return;
       busy = true;
       loadChap(Number(el.dataset.chap)).then(() => { busy = false; requestAnimationFrame(pump); });
@@ -1434,7 +1456,7 @@ export async function buildDocumentSite(
   const math = opts.math ?? readHarnessConfig(repoRoot)?.contentType === "paper";
   const docs = documentManifests(repoRoot);
   // The locales the folio declares a translation into (document-locales.ts).
-  const { source, targets } = declaredLocales(readHarnessConfig(repoRoot)?.translation);
+  const { source, targets, publishUntranslated } = declaredLocales(readHarnessConfig(repoRoot)?.translation);
   // The source's pages stay where they were, under the page locale.
   const routeOf = (l: string) => (l === source ? PAGE_LOCALE : l);
   const result: SiteBuildResult = { documents: [], errors: [], warnings: [] };
@@ -1511,7 +1533,8 @@ export async function buildDocumentSite(
     // Numbered citations and the reference list, linked both ways (citation-links.ts).
     library ??= opts.bibliographyUrl ? await libraryLinks(repoRoot, opts.bibliographyUrl) : [];
     const blocks = await documentBlocks(d.path, repoRoot, d.slug, opts.lean === false ? false : await leanLinks(repoRoot, outDir, d.slug, opts, dirname(d.path)));
-    // One version per declared locale with at least one translated block,
+    // One version per declared locale with at least one translated block
+    // (or every declared locale, when the folio sets publishUntranslated),
     // from the merged catalogues; the rest of its text is the source, marked.
     const versions: { locale: string; markdown: string; translated: number; total: number; title: string }[] = [];
     const labels = new Set(blocks.map((b) => b.label));
@@ -1519,7 +1542,7 @@ export async function buildDocumentSite(
       const lb = await buildDocumentMarkdown(d.path, { locale: loc });
       for (const i of lb.issues) if (i.level === "error") result.errors.push(`${d.slug} (${loc}): ${i.message}`);
       const m = markUntranslated(figureTitlesBelow(numberFigures(lb.markdown)), built.markdown, labels, source);
-      if (m.translated === 0) continue;
+      if (!publishesLocale(m.translated, publishUntranslated)) continue;
       const h1 = /^# (.+)$/m.exec(m.markdown)?.[1]?.trim();
       versions.push({ locale: loc, markdown: m.markdown, translated: m.translated, total: m.total, title: withStatus(h1 ?? title, undefined) });
     }
