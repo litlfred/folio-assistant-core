@@ -93,15 +93,28 @@ function locateBlock(
   blockName: string,
   chapter: Chapter,
 ): { sectionTitle: string | null } {
-  for (const sec of chapter.sections) {
-    if ("blocks" in sec) {
-      const s = sec as Section;
-      if (s.blocks.includes(blockName)) {
-        return { sectionTitle: s.title ?? null };
-      }
-    }
+  for (const sec of sectionsInOrder(chapter.sections)) {
+    if (sec.blocks.includes(blockName)) return { sectionTitle: sec.title ?? null };
   }
   return { sectionTitle: null };
+}
+
+/**
+ * Every inline section of a chapter, in document order, subsections included.
+ * `Section.subsections` nests arbitrarily deep; walking only the top level
+ * silently left every block in a subsection out of the glossary (measured on
+ * qou 2026-11-28: 20 of 275 definition blocks sit in subsections).
+ */
+function sectionsInOrder(sections: Chapter["sections"]): Section[] {
+  const out: Section[] = [];
+  const visit = (sec: unknown) => {
+    if (!sec || typeof sec !== "object" || !("blocks" in sec)) return;
+    const s = sec as Section;
+    out.push(s);
+    for (const sub of s.subsections ?? []) visit(sub);
+  };
+  for (const sec of sections) visit(sec);
+  return out;
 }
 
 /**
@@ -156,9 +169,7 @@ export async function walkPaper(
 
     // Collect block names from sections, in document order.
     const blockNames: string[] = [];
-    for (const sec of chapter.sections) {
-      if ("blocks" in sec) blockNames.push(...(sec as Section).blocks);
-    }
+    for (const sec of sectionsInOrder(chapter.sections)) blockNames.push(...sec.blocks);
 
     for (const name of blockNames) {
       const tsPath = join(chDir, `${name}.ts`);
