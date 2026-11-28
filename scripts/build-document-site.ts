@@ -1648,8 +1648,9 @@ export async function buildDocumentSite(
     const sourceMeta: PageMeta = { lang: source, dir: directionOf(source), head: localeHead };
     const switcher = languageSwitcher(source, locales, d.slug, routeOf);
     // The Parts the PDF prints, as headings on the page (withParts).
-    const parts = await documentParts(d.path);
-    const whole = withParts(await render(built.markdown), parts);
+    // Named apart from the lazy branch's own `parts` (its blocks), which shadowed it there.
+    const partStarts = await documentParts(d.path);
+    const whole = withParts(await render(built.markdown), partStarts);
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
@@ -1736,7 +1737,7 @@ export async function buildDocumentSite(
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(withParts(await render(shellMd), parts), front + switcher + downloads + contents);
+      const shellHtml = afterTitle(withParts(await render(shellMd), partStarts), front + switcher + downloads + contents);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
       const dataDir = fromPageDir(documentPageDir(d.slug), documentDataDir(d.slug));
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
@@ -1791,7 +1792,7 @@ export async function buildDocumentSite(
     for (const v of versions) {
       const vdir = join(outDir, v.locale, d.slug);
       mkdirSync(vdir, { recursive: true });
-      const vwhole = withParts(await render(v.markdown), parts);
+      const vwhole = withParts(await render(v.markdown), partStarts);
       // The same Download line as the source page, linking the source-language
       // Word and PDF: a reader of a translation can still reach every rendering.
       const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`) : "");

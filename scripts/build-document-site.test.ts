@@ -449,6 +449,20 @@ describe("lazy pages: the block text as data (bean v433)", () => {
     expect(contentsList(html)).toContain('<a href="#fig:a">Figure 1. Phases and steps</a>');
   });
 
+  test("partHeadingOnLazyShellAndHydrated", async () => {
+    // The lazy branch has its own `parts` (its blocks): the Part headings must
+    // reach the shell, not only the hydrated page (owner, 2026-11-28).
+    const d = scaffold();
+    const manifest = join(d, "folio", "handbook", "handbook.ts");
+    writeFileSync(manifest, readFileSync(manifest, "utf-8").replace('chapterRef({ dir: "introduction" })', 'chapterRef({ dir: "introduction", partTitle: "Basics" })'));
+    const out = join(d, "_site");
+    const r = await buildDocumentSite(d, out, { lazy: "always" });
+    expect(r.errors).toEqual([]);
+    const heading = '<h2 class="fa-part"><span class="fa-part-num">Part I</span> <span class="fa-part-title">Basics</span></h2>';
+    expect(readFileSync(join(out, "en", "handbook", "index.html"), "utf-8")).toContain(heading);
+    expect(readFileSync(join(out, "en", "handbook", "index.hydrated.html"), "utf-8")).toContain(heading);
+  });
+
   test("lazyAlwaysShellChunksHydrated", async () => {
     const d = scaffold();
     appendFileSync(join(d, "folio", "handbook", "introduction", "overview.md"), "\n\n| Role | who |\n|---|---|\n| Bootstrapping Agent | you |\n");
