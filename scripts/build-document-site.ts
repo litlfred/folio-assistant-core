@@ -1330,12 +1330,18 @@ export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstr
 
 /** Each chapter heading (`h2`) with the anchor the assembly writes before it, in order: `{ id, title }`, the title as text. */
 export function chapterAnchors(html: string): { id: string; title: string }[] {
-  // Text for matching only, never written back: tags out until none is left,
-  // and only the quote entities read back (a title's "<" stays "&lt;", so a
-  // stripped heading can never become markup).
+  // Text for matching only, never written back: the characters outside
+  // tags, with only the quote entities read back (a title's "<" stays
+  // "&lt;"). A scan, not a tag-stripping regex, so nothing half-stripped
+  // can be left to read as markup.
   const text = (h: string) => {
-    let t = h;
-    for (let prev = ""; prev !== t; ) [prev, t] = [t, t.replace(/<[^<>]*>/g, "")];
+    let t = "";
+    let inTag = false;
+    for (const ch of h) {
+      if (ch === "<") inTag = true;
+      else if (ch === ">" && inTag) inTag = false;
+      else if (!inTag) t += ch;
+    }
     return t.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
   };
   return [...html.matchAll(/<p><a id="([^"]+)"><\/a><\/p>\s*<h2(?:\s[^>]*)?>([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1]!, title: text(m[2]!) })).filter((c) => c.title);
