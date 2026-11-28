@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { buildDocumentSite, DOC_CLASS, headingIds, themedDocumentPage } from "./build-document-site.js";
-import { scopeCss } from "./scope-css.js";
+import { scopeCss, splitSelectors } from "./scope-css.js";
 import { DOCUMENT_END_MARKER } from "./document-site-route.js";
 import { atDocumentEnd } from "./public-comment-site.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
@@ -48,7 +48,7 @@ function unscopedSelectors(html: string, wrapper: string): string[] {
   for (const m of css.matchAll(/([^{}]+)\{/g)) {
     const sel = m[1]!.trim();
     if (sel === "" || sel.startsWith("@")) continue;
-    for (const part of sel.split(",").map((p) => p.trim())) {
+    for (const part of splitSelectors(sel).map((p) => p.trim())) {
       // The block panel lives on body, outside the page; a root state class keeps the page scope after it.
       if (/(^|\s)\.fa-block-panel(?![\w-])/.test(part)) continue;
       const rest = part.replace(/^(?::root|html|body)[.:[][^\s>+~]*\s+/, "");
@@ -139,6 +139,33 @@ describe("--document-layout", () => {
     expect(css).toContain(".s { y:2 }");
     expect(css).toContain(".s .c { z:3 }");
     expect(unscopedSelectors(`<style>${css}</style>`, ".s")).toEqual([]);
+  });
+
+  test("scopeCssKeepsIsListsWhole", () => {
+    // The halves of an :is() list were scoped one by one, which raised the
+    // rule's specificity past the rules meant to override it.
+    const css = scopeCss(".t :is(strong, a), [x=\"a,b\"] { a:1 }", ".s");
+    expect(css).toContain(".s .t :is(strong, a), .s [x=\"a,b\"] { a:1 }");
+    expect(splitSelectors(":is(a, b) c, d")).toEqual([":is(a, b) c", " d"]);
+  });
+
+  test("paperPageSetAsBook", async () => {
+    const d = scaffold();
+    await buildDocumentSite(d, join(d, "_site"), { documentLayout: "default", math: true, lazy: "never" });
+    const body = rendered(page(d));
+    // The text face is the math face on the document wrapper, never the theme's body.
+    expect(body).toMatch(new RegExp(`\\.${DOC_CLASS} \\{ font-family: KaTeX_Main`));
+    expect(body).not.toMatch(/max-width: 40rem/);
+    // The scaffold's author, under the title.
+    expect(body).toMatch(/<\/h1>\n<div class="fa-front">\n<p class="fa-authors">A<\/p>/);
+  });
+
+  test("documentPageNoBookFace", async () => {
+    const d = scaffold();
+    await buildDocumentSite(d, join(d, "_site"), { documentLayout: "default", math: false, lazy: "never" });
+    const body = rendered(page(d));
+    expect(body).not.toContain("KaTeX_Main");
+    expect(body).not.toContain("fa-front");
   });
 
   test("scopeCssRootStateAndPanel", () => {

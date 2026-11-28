@@ -27,6 +27,30 @@ function scopeSelector(p: string, scope: string): string {
 }
 
 /**
+ * A selector list split at its top-level commas only: the commas inside
+ * `:is(a, b)`, `:not(a, b)` or an attribute value belong to one selector.
+ * Splitting there scoped the halves of an `:is()` list one by one
+ * (`.x :is(strong, .s a)`), which matched by accident and raised the rule's
+ * specificity past the rules meant to override it.
+ */
+export function splitSelectors(sel: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let quote = "";
+  let start = 0;
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i]!;
+    if (quote) { if (c === quote) quote = ""; continue; }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === "," && depth === 0) { out.push(sel.slice(start, i)); start = i + 1; }
+  }
+  out.push(sel.slice(start));
+  return out;
+}
+
+/**
  * Put every rule of `css` under `scope`: `a, b {…}` becomes `scope a, scope b {…}`,
  * `:root`, `html` and `body` become `scope` itself, `html.x a` becomes
  * `html.x scope a`, block-panel rules stay global (see {@link GLOBAL}), and
@@ -47,7 +71,7 @@ export function scopeCss(css: string, scope: string): string {
     const inner = src.slice(open + 1, j - 1);
     if (/^@(media|supports)\b/.test(sel)) out += `${sel} {\n${scopeCss(inner, scope)}}\n`;
     else if (sel.startsWith("@")) out += `${sel} {${inner}}\n`;
-    else if (sel) out += `${sel.split(",").map((p) => scopeSelector(p.trim(), scope)).join(", ")} {${inner}}\n`;
+    else if (sel) out += `${splitSelectors(sel).map((p) => scopeSelector(p.trim(), scope)).join(", ")} {${inner}}\n`;
     i = j;
   }
   return out;

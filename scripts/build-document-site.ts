@@ -101,7 +101,7 @@ import { referenceSegment } from "../schemas/reference.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
 import { LOCALE_STYLE, declaredLocales, directionOf, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
-import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
+import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
@@ -906,6 +906,42 @@ const KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist";
 const THEOREMS = ["theorem", "proposition", "lemma", "corollary", "conjecture", "claim", "axiom", "hypothesis"];
 const PAPER_KINDS = [...THEOREMS, "definition", "proof", "remark", "example", "notation", "construction"];
 const PAPER_STYLE = `<style>
+  /* A typeset book, not a web page (owner, 2026-11-28: "much more like a math
+     book with chrome than a website"): the text face is the math face
+     (KaTeX_Main is Computer Modern) at the same size, justified and
+     hyphenated; the title centred in roman, chapters in centred small capitals,
+     sections in bold; tables ruled as booktabs; citations and links in the
+     text's own ink. The column keeps the screen's width (owner, same day: "not
+     narrow width content"). body is the page's own body here and the document
+     wrapper on a themed page (scope-css.ts), so the face never reaches the
+     theme's chrome. Before the block rules below, which win inside a block. */
+  body { font-family: KaTeX_Main, "Latin Modern Roman", "CMU Serif", "STIX Two Text", Cambria, "Times New Roman", serif; font-size: 1.125rem; line-height: 1.5; font-kerning: normal; font-variant-ligatures: common-ligatures; }
+  .katex { font-size: 1em; }
+  main { max-width: none; padding-inline: clamp(1rem, 4vw, 4.5rem); }
+  p, li { text-align: justify; hyphens: auto; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; color: inherit; letter-spacing: 0; text-transform: none; line-height: 1.25; }
+  h1 { text-align: center; font-size: 1.85em; font-weight: 400; margin: 1.5em 0 .5em; }
+  h2 { font-size: 1.4em; font-weight: 400; font-variant: small-caps; text-align: center; margin: 3em 0 1.25em; }
+  h3 { font-size: 1.1em; font-weight: 700; margin: 2em 0 .75em; }
+  /* !important only to beat the theme's own (just-the-docs sets h4-h6 at 11-12px !important). */
+  h4, h5, h6 { font-size: 1em !important; font-weight: 700; margin: 1.5em 0 .5em; }
+  .fa-front { text-align: center; margin: 0 0 2rem; }
+  .fa-authors { font-size: .9em; font-variant: small-caps; letter-spacing: .02em; margin: .25em 0; text-align: center; }
+  .fa-date { font-size: .85em; margin: .25em 0; text-align: center; }
+  .fa-abstract { margin: 1.75rem clamp(0rem, 6%, 4rem) 0; font-size: .92em; text-align: start; }
+  .fa-abstract .fa-abstract-title { font-size: 1em; font-weight: 700; font-variant: small-caps; text-align: center; margin: 0 0 .4em; }
+  a.fa-block-kind, .fa-block-kind { color: inherit; text-decoration: none; font-family: inherit; }
+  .cite, .cite a { color: inherit; opacity: 1; }
+  :is(p, li) a:not(.fa-block-kind, .ba-edit, .ba-suggest, .ba-feedback) { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+  :is(p, li) a:not(.fa-block-kind):hover { color: var(--link, #2c84fa); }
+  .fa-block-proof > :last-child::after { content: "\\220E"; float: right; margin-inline-start: 1em; }
+  .fa-downloads, .fa-one-page, .fa-translation-badges, .fa-chap-open, .fa-lang-switch { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: .8rem; text-align: center; }
+  .fa-translation-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: .25rem; }
+  table { background: none; color: inherit; border: 0; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; border-radius: 0; box-shadow: none; font-size: .95em; }
+  th, td { background: none; color: inherit; border: 0; padding: .3rem .75rem; }
+  thead th { background: none; color: inherit; font-weight: 700; border: 0; border-bottom: .75px solid currentColor; }
+  tbody tr:nth-child(even) > td { background: none; }
+  table a { color: inherit; }
   ${PAPER_KINDS.map((k) => `.fa-block-${k}`).join(", ")} { background: none; border: 0; border-radius: 0; padding: 0; margin: 1em 0; min-width: 0; overflow-wrap: anywhere; }
   ${THEOREMS.map((k) => `.fa-block-${k} p, .fa-block-${k} li`).join(", ")} { font-style: italic; }
   ${THEOREMS.map((k) => `.fa-block-${k} :is(strong, .fa-block-kind, a, code, .katex)`).join(", ")} { font-style: normal; }
@@ -1262,6 +1298,81 @@ export function downloadLinks(slug: string, from: string): string {
   );
 }
 
+/**
+ * The manifest's abstract is also the LaTeX abstract, so its prose carries
+ * TeX's ligatures and ties: `---` and `--` are the em and en dash, `~` a
+ * non-breaking space. Read as Markdown they showed literally ("Part~I",
+ * "Frobenius--Hopf"). Mathematics (`$…$`) is left as written.
+ */
+export function texProse(text: string): string {
+  return text
+    .split(/(\$\$[\s\S]*?\$\$|\$[^$]*\$)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/---/g, "\u2014").replace(/--/g, "\u2013").replace(/(?<!\\)~/g, "\u00a0")))
+    .join("");
+}
+
+/**
+ * A paper's front matter as a book sets it under the title: the authors in a
+ * small font (small capitals), the date, and the abstract (owner, 2026-11-28:
+ * *"need abstract"*, *"authors (small font)"*). The abstract is the
+ * manifest's Markdown, rendered by `render` so its mathematics is set like
+ * the text's, and a chapter it names links to that chapter
+ * ({@link linkChapterMentions}). Empty when the manifest declares none of them.
+ */
+export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstract">, render: (md: string) => Promise<string>, chapters: { id: string; title: string }[] = []): Promise<string> {
+  const authors = (paper.authors ?? []).filter((a) => a.trim());
+  const parts: string[] = [];
+  if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
+  if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
+  if (paper.abstract?.trim()) parts.push(`<section class="fa-abstract" aria-label="Abstract"><p class="fa-abstract-title">Abstract</p>\n${linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters)}</section>`);
+  return parts.length ? `<div class="fa-front">\n${parts.join("\n")}\n</div>\n` : "";
+}
+
+/** Each chapter heading (`h2`) with the anchor the assembly writes before it, in order: `{ id, title }`, the title as text. */
+export function chapterAnchors(html: string): { id: string; title: string }[] {
+  // Text for matching only, never written back: the characters outside
+  // tags, with only the quote entities read back (a title's "<" stays
+  // "&lt;"). A scan, not a tag-stripping regex, so nothing half-stripped
+  // can be left to read as markup.
+  const text = (h: string) => {
+    let t = "";
+    let inTag = false;
+    for (const ch of h) {
+      if (ch === "<") inTag = true;
+      else if (ch === ">" && inTag) inTag = false;
+      else if (!inTag) t += ch;
+    }
+    return t.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+  };
+  return [...html.matchAll(/<p><a id="([^"]+)"><\/a><\/p>\s*<h2(?:\s[^>]*)?>([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1]!, title: text(m[2]!) })).filter((c) => c.title);
+}
+
+/**
+ * The first mention of each chapter's title in `html`'s text, linked to the
+ * chapter (owner, 2026-11-28: *"things like 'Author's Note' and other internal
+ * references should be linked"*). For the abstract, which the manifest holds
+ * as plain prose because LaTeX sets it too. A mention inside a tag, a link or
+ * code is left alone; the longest titles are tried first, so a title that
+ * contains another wins.
+ */
+export function linkChapterMentions(html: string, chapters: { id: string; title: string }[]): string {
+  const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const reEsc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let out = html;
+  for (const c of [...chapters].sort((a, b) => b.title.length - a.title.length)) {
+    if (c.title.length < 4) continue;
+    const forms = [c.title, escHtml(c.title), escHtml(c.title).replace(/'/g, "&#x27;")];
+    const re = new RegExp(`(<(?:a|code)\\b[\\s\\S]*?</(?:a|code)>|<[^>]*>)|\\b(${[...new Set(forms)].map(reEsc).join("|")})(?![\\w-])`, "g");
+    let done = false;
+    out = out.replace(re, (m, skip: string | undefined, hit: string | undefined) => {
+      if (skip || done || !hit) return m;
+      done = true;
+      return `<a class="fa-xref" href="#${esc(c.id)}">${hit}</a>`;
+    });
+  }
+  return out;
+}
+
 /** `line` just after the page's first `</h1>`, the document's title; at the top when it has none. */
 export function afterTitle(html: string, line: string): string {
   const i = html.indexOf("</h1>");
@@ -1419,7 +1530,9 @@ export async function buildDocumentSite(
     const whole = await render(built.markdown);
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
-    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, switcher + downloads + contents);
+    // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
+    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole)) : "";
+    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, front + switcher + downloads + contents);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
@@ -1501,7 +1614,7 @@ export async function buildDocumentSite(
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(await render(shellMd), switcher + downloads + contents);
+      const shellHtml = afterTitle(await render(shellMd), front + switcher + downloads + contents);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
       const dataDir = fromPageDir(documentPageDir(d.slug), documentDataDir(d.slug));
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
@@ -1760,19 +1873,31 @@ export async function leanLinks(
   const ctx: LeanLinkContext = leanSourceContext(repoRoot);
   const declared = leanDocs(repoRoot, paperDir);
   if (!declared) return ctx;
-  const { route, mount } = declared;
   const repo = (opts.actions && opts.actions.repo) || process.env.GITHUB_REPOSITORY || (ctx.repoUrl ? ownerRepo(ctx.repoUrl) : undefined);
   const siteUrl = (opts.actions && opts.actions.siteUrl) || pagesUrlOf(repo);
   const given = opts.lean && opts.lean.index ? opts.lean.index : undefined;
-  const staged = given !== undefined && !/^https?:\/\//.test(given) && existsSync(join(given, ...route.split("/"), "data", "index.json")) ? join(given, ...route.split("/")) : undefined;
-  const source = staged ?? given;
-  const key = `${route}|${source ?? ""}|${siteUrl ?? ""}`;
-  if (!docsIndexCache.has(key)) docsIndexCache.set(key, readDocsIndex({ route, ...(mount ? { mount } : {}), ...(source ? { source } : {}), site: outDir, ...(siteUrl ? { siteUrl } : {}) }));
-  const index = await docsIndexCache.get(key)!;
-  if (index === undefined) return ctx;
+  const stagedAt = (route: string) => (given !== undefined && !/^https?:\/\//.test(given) && existsSync(join(given, ...route.split("/"), "data", "index.json")) ? join(given, ...route.split("/")) : undefined);
+  /** A declared render's index; `given` stands for the paper's own render only, unless it is a staged tree holding every route. */
+  const indexOf = async ({ route, mount }: { route: string; mount?: string }, own: boolean) => {
+    const source = stagedAt(route) ?? (own ? given : undefined);
+    const key = `${route}|${source ?? ""}|${siteUrl ?? ""}`;
+    if (!docsIndexCache.has(key)) docsIndexCache.set(key, readDocsIndex({ route, ...(mount ? { mount } : {}), ...(source ? { source } : {}), site: outDir, ...(siteUrl ? { siteUrl } : {}) }));
+    return docsIndexCache.get(key)!;
+  };
+  const index = await indexOf(declared, true);
+  // A block may formalise a declaration of ANOTHER of the folio's Lake
+  // packages (a Fred2005 block citing UGB.GrobnerShirshov.NormalFormBasis):
+  // its own paper's render does not list it, so it links into the first other
+  // declared render that does. Not when the caller pinned a single index
+  // (`given`, not a staged tree), which speaks for the own render alone.
+  const pinned = given !== undefined && stagedAt(declared.route) === undefined;
+  const others = pinned ? [] : leanDocsAll(repoRoot).filter((e) => e.route !== declared.route);
+  const otherIndexes = await Promise.all(others.map(async (e) => ({ route: e.route, index: await indexOf(e, false) })));
+  if (index === undefined && !otherIndexes.some((o) => o.index !== undefined)) return ctx;
   const pageDir = documentPageDir(slug);
   const docs = (name: string): string | undefined => {
-    const at = docsFromIndex(index, route, new Set([name])).get(name);
+    const wanted = new Set([name]);
+    const at = docsFromIndex(index, declared.route, wanted).get(name) ?? otherIndexes.map((o) => docsFromIndex(o.index, o.route, wanted).get(name)).find((x) => x !== undefined);
     return at === undefined ? undefined : linkFromPage(pageDir, at);
   };
   return { ...ctx, docs };

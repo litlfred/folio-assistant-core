@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { leanLinks } from "./build-document-site.ts";
 import { declOf, docsFromIndex, kgIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
 
 describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
@@ -84,5 +85,28 @@ describe("block-lean: one sub-KG per package (owner, 2026-11-24)", () => {
     expect(leanDocs(root, join(root, "folio", "paper-a"))?.route).toBe("lean/a");
     expect(leanDocs(root, join(root, "folio", "paper-c"))?.route).toBe("lean");
     expect(leanDocs(root)?.route).toBe("lean");
+  });
+
+  test("a declaration of another package links into that package's render (owner, 2026-11-28)", async () => {
+    // A Fred2005 block formalised by UGB.GrobnerShirshov.NormalFormBasis got no
+    // rendered link: only its own paper's render was searched.
+    const root = mkdtempSync(join(tmpdir(), "bl-cross-"));
+    try {
+      const dir = (id: string, path: string, ref: string) => ({ id, path, graphTypologies: ["lean"], coverage: { visualiser: [{ ref, title: id }] } });
+      writeFileSync(join(root, "fx.json"), JSON.stringify({ name: "fx", directories: [dir("lean-a", "folio/paper-a/lean/", "lean/a/index.html"), dir("lean-b", "folio/paper-b/lean/", "lean/b/index.html")] }));
+      const render = (path: string, mod: string, names: string[]) => {
+        mkdirSync(join(root, path, "data"), { recursive: true });
+        writeFileSync(join(root, path, "data", "index.json"), JSON.stringify({ modules: [{ name: mod }] }));
+        writeFileSync(join(root, path, "data", "names.json"), JSON.stringify(names.map((n) => [n, 0, 0])));
+      };
+      render("folio/paper-a/lean", "A.M", ["A.M.x"]);
+      render("folio/paper-b/lean", "B.M", ["B.M.y"]);
+      const ctx = await leanLinks(root, join(root, "_site"), "paper-a", { actions: false }, join(root, "folio", "paper-a"));
+      expect(ctx.docs?.("A.M.x")).toBe("../../lean/a/#/m/A.M/A.M.x");
+      expect(ctx.docs?.("B.M.y")).toBe("../../lean/b/#/m/B.M/B.M.y");
+      expect(ctx.docs?.("C.z")).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
