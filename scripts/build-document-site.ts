@@ -1316,15 +1316,49 @@ export function texProse(text: string): string {
  * small font (small capitals), the date, and the abstract (owner, 2026-11-28:
  * *"need abstract"*, *"authors (small font)"*). The abstract is the
  * manifest's Markdown, rendered by `render` so its mathematics is set like
- * the text's. Empty when the manifest declares none of them.
+ * the text's, and a chapter it names links to that chapter
+ * ({@link linkChapterMentions}). Empty when the manifest declares none of them.
  */
-export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstract">, render: (md: string) => Promise<string>): Promise<string> {
+export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstract">, render: (md: string) => Promise<string>, chapters: { id: string; title: string }[] = []): Promise<string> {
   const authors = (paper.authors ?? []).filter((a) => a.trim());
   const parts: string[] = [];
   if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
   if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
-  if (paper.abstract?.trim()) parts.push(`<section class="fa-abstract" aria-label="Abstract"><p class="fa-abstract-title">Abstract</p>\n${await render(texProse(paper.abstract.trim()))}</section>`);
+  if (paper.abstract?.trim()) parts.push(`<section class="fa-abstract" aria-label="Abstract"><p class="fa-abstract-title">Abstract</p>\n${linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters)}</section>`);
   return parts.length ? `<div class="fa-front">\n${parts.join("\n")}\n</div>\n` : "";
+}
+
+/** Each chapter heading (`h2`) with the anchor the assembly writes before it, in order: `{ id, title }`, the title as text. */
+export function chapterAnchors(html: string): { id: string; title: string }[] {
+  const text = (h: string) =>
+    h.replace(/<[^>]*>/g, "").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  return [...html.matchAll(/<p><a id="([^"]+)"><\/a><\/p>\s*<h2(?:\s[^>]*)?>([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1]!, title: text(m[2]!) })).filter((c) => c.title);
+}
+
+/**
+ * The first mention of each chapter's title in `html`'s text, linked to the
+ * chapter (owner, 2026-11-28: *"things like 'Author's Note' and other internal
+ * references should be linked"*). For the abstract, which the manifest holds
+ * as plain prose because LaTeX sets it too. A mention inside a tag, a link or
+ * code is left alone; the longest titles are tried first, so a title that
+ * contains another wins.
+ */
+export function linkChapterMentions(html: string, chapters: { id: string; title: string }[]): string {
+  const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const reEsc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let out = html;
+  for (const c of [...chapters].sort((a, b) => b.title.length - a.title.length)) {
+    if (c.title.length < 4) continue;
+    const forms = [c.title, escHtml(c.title), escHtml(c.title).replace(/'/g, "&#x27;")];
+    const re = new RegExp(`(<(?:a|code)\\b[\\s\\S]*?</(?:a|code)>|<[^>]*>)|\\b(${[...new Set(forms)].map(reEsc).join("|")})(?![\\w-])`, "g");
+    let done = false;
+    out = out.replace(re, (m, skip: string | undefined, hit: string | undefined) => {
+      if (skip || done || !hit) return m;
+      done = true;
+      return `<a class="fa-xref" href="#${esc(c.id)}">${hit}</a>`;
+    });
+  }
+  return out;
 }
 
 /** `line` just after the page's first `</h1>`, the document's title; at the top when it has none. */
@@ -1485,7 +1519,7 @@ export async function buildDocumentSite(
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
-    const front = math ? await frontMatter(manifest, render) : "";
+    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole)) : "";
     const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, front + switcher + downloads + contents);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
