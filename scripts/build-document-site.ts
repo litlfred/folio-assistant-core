@@ -101,7 +101,7 @@ import { referenceSegment } from "../schemas/reference.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
 import { LOCALE_STYLE, declaredLocales, directionOf, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
-import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
+import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
@@ -1859,19 +1859,31 @@ export async function leanLinks(
   const ctx: LeanLinkContext = leanSourceContext(repoRoot);
   const declared = leanDocs(repoRoot, paperDir);
   if (!declared) return ctx;
-  const { route, mount } = declared;
   const repo = (opts.actions && opts.actions.repo) || process.env.GITHUB_REPOSITORY || (ctx.repoUrl ? ownerRepo(ctx.repoUrl) : undefined);
   const siteUrl = (opts.actions && opts.actions.siteUrl) || pagesUrlOf(repo);
   const given = opts.lean && opts.lean.index ? opts.lean.index : undefined;
-  const staged = given !== undefined && !/^https?:\/\//.test(given) && existsSync(join(given, ...route.split("/"), "data", "index.json")) ? join(given, ...route.split("/")) : undefined;
-  const source = staged ?? given;
-  const key = `${route}|${source ?? ""}|${siteUrl ?? ""}`;
-  if (!docsIndexCache.has(key)) docsIndexCache.set(key, readDocsIndex({ route, ...(mount ? { mount } : {}), ...(source ? { source } : {}), site: outDir, ...(siteUrl ? { siteUrl } : {}) }));
-  const index = await docsIndexCache.get(key)!;
-  if (index === undefined) return ctx;
+  const stagedAt = (route: string) => (given !== undefined && !/^https?:\/\//.test(given) && existsSync(join(given, ...route.split("/"), "data", "index.json")) ? join(given, ...route.split("/")) : undefined);
+  /** A declared render's index; `given` stands for the paper's own render only, unless it is a staged tree holding every route. */
+  const indexOf = async ({ route, mount }: { route: string; mount?: string }, own: boolean) => {
+    const source = stagedAt(route) ?? (own ? given : undefined);
+    const key = `${route}|${source ?? ""}|${siteUrl ?? ""}`;
+    if (!docsIndexCache.has(key)) docsIndexCache.set(key, readDocsIndex({ route, ...(mount ? { mount } : {}), ...(source ? { source } : {}), site: outDir, ...(siteUrl ? { siteUrl } : {}) }));
+    return docsIndexCache.get(key)!;
+  };
+  const index = await indexOf(declared, true);
+  // A block may formalise a declaration of ANOTHER of the folio's Lake
+  // packages (a Fred2005 block citing UGB.GrobnerShirshov.NormalFormBasis):
+  // its own paper's render does not list it, so it links into the first other
+  // declared render that does. Not when the caller pinned a single index
+  // (`given`, not a staged tree), which speaks for the own render alone.
+  const pinned = given !== undefined && stagedAt(declared.route) === undefined;
+  const others = pinned ? [] : leanDocsAll(repoRoot).filter((e) => e.route !== declared.route);
+  const otherIndexes = await Promise.all(others.map(async (e) => ({ route: e.route, index: await indexOf(e, false) })));
+  if (index === undefined && !otherIndexes.some((o) => o.index !== undefined)) return ctx;
   const pageDir = documentPageDir(slug);
   const docs = (name: string): string | undefined => {
-    const at = docsFromIndex(index, route, new Set([name])).get(name);
+    const wanted = new Set([name]);
+    const at = docsFromIndex(index, declared.route, wanted).get(name) ?? otherIndexes.map((o) => docsFromIndex(o.index, o.route, wanted).get(name)).find((x) => x !== undefined);
     return at === undefined ? undefined : linkFromPage(pageDir, at);
   };
   return { ...ctx, docs };
