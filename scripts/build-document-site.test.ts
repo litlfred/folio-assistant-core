@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { LAZY_OPEN, afterTitle, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, frontMatter, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -299,6 +299,19 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
   test("renderPassesBibliography", async () => {
     const html = await renderDocumentHtml("See \\cite{x}.", { math: false, bibliographyUrl: "/bib/" });
     expect(html).toContain('<a href="/bib/x/">x</a>');
+  });
+
+  test("abstractTexProse", () => {
+    expect(texProse("Part~I, Frobenius--Hopf --- and $a~b--c$.")).toBe("Part\u00a0I, Frobenius\u2013Hopf \u2014 and $a~b--c$.");
+  });
+
+  test("frontMatterAuthorsAbstract", async () => {
+    const f = await frontMatter({ authors: ["A & B", "C"], date: "2026-03-21", abstract: "Let $q$ vary." }, (md) => renderDocumentHtml(md, { math: true }));
+    expect(f).toContain('<p class="fa-authors">A &amp; B, C</p>');
+    expect(f).toContain('<p class="fa-date">2026-03-21</p>');
+    expect(f).toContain('<p class="fa-abstract-title">Abstract</p>');
+    expect(f).toContain("math-inline");
+    expect(await frontMatter({ authors: [] }, async (m) => m)).toBe("");
   });
 
   test("macroTableFromManifest", () => {
