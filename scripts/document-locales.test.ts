@@ -11,15 +11,22 @@ import { dirname, join, posix, resolve } from "node:path";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { buildDocumentSite } from "./build-document-site.ts";
 import { rebaseHtmlUrls } from "./document-site-route.ts";
-import { declaredLocales, directionOf, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
+import { declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
 
 describe("the helpers", () => {
   test("declaredLocalesOnlyWhenDeclared", () => {
-    expect(declaredLocales(undefined)).toEqual({ source: "en", targets: [] });
-    expect(declaredLocales({ defaultLocale: "en", supportedLocales: ["ar", "en", "fr", "fr", "Not a tag"] })).toEqual({ source: "en", targets: ["ar", "fr"] });
-    expect(declaredLocales({ defaultLocale: "fr", supportedLocales: ["en", "fr"] })).toEqual({ source: "fr", targets: ["en"] });
+    expect(declaredLocales(undefined)).toEqual({ source: "en", targets: [], publishUntranslated: false });
+    expect(declaredLocales({ defaultLocale: "en", supportedLocales: ["ar", "en", "fr", "fr", "Not a tag"] })).toEqual({ source: "en", targets: ["ar", "fr"], publishUntranslated: false });
+    expect(declaredLocales({ defaultLocale: "fr", supportedLocales: ["en", "fr"] })).toEqual({ source: "fr", targets: ["en"], publishUntranslated: false });
+    expect(declaredLocales({ supportedLocales: ["fr"], publishUntranslated: true })).toEqual({ source: "en", targets: ["fr"], publishUntranslated: true });
+  });
+
+  test("publishesLocaleAheadOfTranslationsOnlyWhenAsked", () => {
+    expect(publishesLocale(0, false)).toBe(false);
+    expect(publishesLocale(3, false)).toBe(true);
+    expect(publishesLocale(0, true)).toBe(true);
   });
 
   test("directionAndNativeName", () => {

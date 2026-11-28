@@ -30,11 +30,27 @@ import { splitBlocks } from "./build-document-site.ts";
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** The folio's source locale and the locales it declares a translation into (source excluded, order kept, duplicates dropped). */
-export function declaredLocales(translation: { defaultLocale?: string; supportedLocales?: readonly string[] } | undefined): { source: string; targets: string[] } {
+export function declaredLocales(
+  translation: { defaultLocale?: string; supportedLocales?: readonly string[]; publishUntranslated?: boolean } | undefined,
+): { source: string; targets: string[]; publishUntranslated: boolean } {
   const source = translation?.defaultLocale ?? "en";
-  if (translation === undefined) return { source, targets: [] };
+  if (translation === undefined) return { source, targets: [], publishUntranslated: false };
   const targets = [...new Set(translation.supportedLocales ?? [])].filter((l) => l !== source && /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(l));
-  return { source, targets };
+  return { source, targets, publishUntranslated: translation.publishUntranslated === true };
+}
+
+/**
+ * Whether a document gets a page in a locale. By default only when at least
+ * one block is translated, since an all-source page under `/fr/` would claim
+ * a translation that does not exist. A folio that sets
+ * `translation.publishUntranslated` turns the translation chrome on ahead of
+ * its translations (owner, qou, 2026-11-28: "turn on translation chrome too
+ * in anticipation of translations"): every declared locale gets its page and
+ * switcher entry, and the page's status line says "0 of N blocks translated",
+ * so the claim stays honest.
+ */
+export function publishesLocale(translated: number, publishUntranslated: boolean): boolean {
+  return translated > 0 || publishUntranslated;
 }
 
 /** Scripts written right to left, by primary language subtag. */

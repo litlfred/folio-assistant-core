@@ -99,7 +99,7 @@ import { findReferenceList, libraryLinks, linkCitations, type LibraryLink } from
 import { externalGlossaries, firstGlossaryLabel, withExternalGlossaries } from "./external-glossaries.ts";
 import { referenceSegment } from "../schemas/reference.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
-import { LOCALE_STYLE, declaredLocales, directionOf, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
+import { LOCALE_STYLE, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
 import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
@@ -1345,7 +1345,7 @@ export async function buildDocumentSite(
   const math = opts.math ?? readHarnessConfig(repoRoot)?.contentType === "paper";
   const docs = documentManifests(repoRoot);
   // The locales the folio declares a translation into (document-locales.ts).
-  const { source, targets } = declaredLocales(readHarnessConfig(repoRoot)?.translation);
+  const { source, targets, publishUntranslated } = declaredLocales(readHarnessConfig(repoRoot)?.translation);
   // The source's pages stay where they were, under the page locale.
   const routeOf = (l: string) => (l === source ? PAGE_LOCALE : l);
   const result: SiteBuildResult = { documents: [], errors: [], warnings: [] };
@@ -1422,7 +1422,8 @@ export async function buildDocumentSite(
     // Numbered citations and the reference list, linked both ways (citation-links.ts).
     library ??= opts.bibliographyUrl ? await libraryLinks(repoRoot, opts.bibliographyUrl) : [];
     const blocks = await documentBlocks(d.path, repoRoot, d.slug, opts.lean === false ? false : await leanLinks(repoRoot, outDir, d.slug, opts, dirname(d.path)));
-    // One version per declared locale with at least one translated block,
+    // One version per declared locale with at least one translated block
+    // (or every declared locale, when the folio sets publishUntranslated),
     // from the merged catalogues; the rest of its text is the source, marked.
     const versions: { locale: string; markdown: string; translated: number; total: number; title: string }[] = [];
     const labels = new Set(blocks.map((b) => b.label));
@@ -1430,7 +1431,7 @@ export async function buildDocumentSite(
       const lb = await buildDocumentMarkdown(d.path, { locale: loc });
       for (const i of lb.issues) if (i.level === "error") result.errors.push(`${d.slug} (${loc}): ${i.message}`);
       const m = markUntranslated(figureTitlesBelow(numberFigures(lb.markdown)), built.markdown, labels, source);
-      if (m.translated === 0) continue;
+      if (!publishesLocale(m.translated, publishUntranslated)) continue;
       const h1 = /^# (.+)$/m.exec(m.markdown)?.[1]?.trim();
       versions.push({ locale: loc, markdown: m.markdown, translated: m.translated, total: m.total, title: withStatus(h1 ?? title, undefined) });
     }
