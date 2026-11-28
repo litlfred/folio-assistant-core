@@ -333,16 +333,21 @@ interface ContentsRow { label: string; href: string; part?: boolean; items?: Con
  */
 function contentsTree(html: string): ContentsRow[] {
   const entries: ContentsRow[] = [];
-  const text = (h: string) =>
-    h
-      .replace(/<[^>]*>/g,"")
-      .replace(/&quot;/g, '"')
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&#x27;|&#39;/g, "'")
-      .replace(/&amp;/g, "&")
-      .replace(/\s+/g, " ")
-      .trim();
+  // The characters outside tags, read by a scan rather than a tag-stripping
+  // regex (nothing half-stripped is left to read as markup), then the
+  // entities decoded in one pass. The labels are data for the rail's JSON and
+  // are escaped again wherever they are written as HTML.
+  const text = (h: string) => {
+    let t = "";
+    let inTag = false;
+    for (const ch of h) {
+      if (ch === "<") inTag = true;
+      else if (ch === ">" && inTag) inTag = false;
+      else if (!inTag) t += ch;
+    }
+    const ent: Record<string, string> = { quot: '"', lt: "<", gt: ">", "#x27": "'", "#39": "'", amp: "&" };
+    return t.replace(/&(quot|lt|gt|#x27|#39|amp);/g, (_m, e: string) => ent[e]!).replace(/\s+/g, " ").trim();
+  };
   let part: ContentsRow | undefined;
   let chapter: ContentsRow | undefined;
   const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\2>/g;
