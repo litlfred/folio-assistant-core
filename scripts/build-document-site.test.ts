@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { LAZY_OPEN, afterTitle, chapterAnchors, frontMatter, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -309,6 +309,34 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(html).toBe('<p>See the <a class="fa-xref" href="#chap:authors-note">Authors&#x27; Note</a>, the Authors\' Note again, and <code>Intro</code>; <a class="fa-xref" href="#chap:intro">Intro</a>.</p>');
     const f = await frontMatter({ authors: [], abstract: "See the Authors' Note." }, (md) => renderDocumentHtml(md, { math: true }), chapters);
     expect(f).toContain('href="#chap:authors-note"');
+  });
+
+  test("partsAreTheTopLevel", () => {
+    const body = [
+      '<h1>Book</h1>',
+      '<p><a id="chap:intro"></a></p>\n<h2>Introduction</h2>',
+      '<p><a id="chap:qu"></a></p>\n<h2>Quantum Universes</h2>',
+      '<p><a id="sec:qu-1"></a></p>\n<h3>Axioms</h3>',
+      '<p><a id="chap:models"></a></p>\n<h2>Models</h2>',
+      '<p><a id="chap:braids"></a></p>\n<h2>Braids</h2>',
+    ].join("\n");
+    const html = withParts(body, [{ chapter: "chap:qu", n: 1, title: "Foundations" }, { chapter: "chap:braids", n: 2, title: "Structural <Mechanics>" }]);
+    // Each Part heading sits just before its first chapter's anchor.
+    expect(html).toContain('<p><a id="part-1"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Part I</span> <span class="fa-part-title">Foundations</span></h2>\n<p><a id="chap:qu">');
+    expect(html).toContain('<span class="fa-part-num">Part II</span> <span class="fa-part-title">Structural &lt;Mechanics&gt;</span></h2>\n<p><a id="chap:braids">');
+    // The in-page contents: the introduction, then each Part with its chapters and their sections.
+    const list = contentsList(html);
+    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><a href="#part-1">Part I Foundations</a><ol><li><a href="#chap:qu">Quantum Universes</a><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></li><li><a href="#chap:models">Models</a></li></ol></li>');
+    // The rail: two levels, a Part's rows its chapters.
+    const decl = JSON.parse(/>(\[[\s\S]*\])<\/script>/.exec(pageContents(html))![1]!);
+    expect(decl.map((r: { label: string }) => r.label)).toEqual(["Introduction", "Part I Foundations", "Part II Structural <Mechanics>"]);
+    expect(decl[1].items).toEqual([{ label: "Quantum Universes", href: "#chap:qu" }, { label: "Models", href: "#chap:models" }]);
+    // A Part is not a chapter for the abstract's links, and gets its own heading id.
+    expect(chapterAnchors(html).map((c) => c.id)).toEqual(["chap:intro", "chap:qu", "chap:models", "chap:braids"]);
+    expect(headingIds(html)).toContain('<h2 id="h-part-1" class="fa-part">');
+    // A Part whose chapter is not on the page is skipped, not misplaced.
+    expect(withParts(body, [{ chapter: "chap:none", n: 3, title: "X" }])).toBe(body);
+    expect([1, 2, 3, 4, 9, 14].map(romanNumeral)).toEqual(["I", "II", "III", "IV", "IX", "XIV"]);
   });
 
   test("abstractTexProse", () => {
