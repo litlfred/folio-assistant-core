@@ -155,9 +155,12 @@ export function tableStyle(scope = ""): string {
 export const CONTENTS_CARD_STYLE = `
   .fa-contents { border: 1px solid rgba(127,127,127,.35); border-radius: 10px; padding: .75rem 1.25rem; margin: 1rem 0 1.5rem; background: rgba(127,127,127,.06); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .fa-contents .fa-contents-title { margin: .25rem 0 .5rem; }
-  .fa-contents ol { margin: 0 0 .5rem; padding-inline-start: 1.5rem; }
-  .fa-contents ol ol { margin: .15rem 0; font-size: .92em; }
-  .fa-contents li { margin: .1rem 0; }
+  /* Condensed, and no list numbers on the left (owner, 2026-11-29: "can
+     condense TOC card. dont need numbers there on lhs"); nested rows indent
+     as the rail's do ("same layout on LHS navbar and TOC card"). */
+  .fa-contents ol { list-style: none; margin: 0 0 .35rem; padding-inline-start: 0; line-height: 1.3; }
+  .fa-contents ol ol { margin: .1rem 0; padding-inline-start: 1rem; font-size: .92em; }
+  .fa-contents li { margin: .05rem 0; }
   .fa-contents summary { cursor: pointer; }
   .fa-contents summary.fa-contents-title { margin: .25rem 0 .5rem; }
   .fa-contents details:not([open]) > summary.fa-contents-title { margin-bottom: .25rem; }
@@ -518,6 +521,15 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
   const paper = (await import(manifestPath)).default as Paper;
   const parts: PartStart[] = [];
   let n = 0;
+  // Vol 0: the chapters before the first declared Part (the introduction and
+  // the other front matter) are a volume of their own (owner, 2026-11-29:
+  // "Vol 0 = intro + authrontoes + etc."). Only when some Part is declared.
+  const first = paper.chapters[0];
+  if (first && !first.partTitle?.trim() && paper.chapters.some((c) => c.partTitle?.trim())) {
+    const chPath = join(docDir, first.dir, `${first.dir}.ts`);
+    const label = existsSync(chPath) ? ((await import(chPath)).default as Chapter).label : undefined;
+    if (label) parts.push({ chapter: label, n: 0, title: "Front matter", dir: first.dir });
+  }
   for (const chRef of paper.chapters) {
     const title = chRef.partTitle?.trim();
     if (!title) continue;
@@ -537,12 +549,12 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
  * its own anchor, so the contents and the rail list it as the top level, and
  * reads "Part II Structural Mechanics", which the rail shows as `II`.
  */
-export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText, label: (roman: string) => string = (r) => `Part ${r}`): string {
+export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText, label: (n: string) => string = (n) => `Vol ${n}`): string {
   let out = html;
   for (const p of parts) {
     const at = out.indexOf(`<p><a id="${p.chapter}"></a></p>`);
     if (at < 0) continue;
-    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">${render(label(romanNumeral(p.n)))}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
+    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">${render(label(String(p.n)))}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
     out = out.slice(0, at) + head + out.slice(at);
   }
   return out;

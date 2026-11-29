@@ -350,14 +350,14 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     ].join("\n");
     const html = withParts(body, [{ chapter: "chap:qu", n: 1, title: "Foundations" }, { chapter: "chap:braids", n: 2, title: "Structural <Mechanics>" }]);
     // Each Part heading sits just before its first chapter's anchor.
-    expect(html).toContain('<p><a id="part-1"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Part I</span> <span class="fa-part-title">Foundations</span></h2>\n<p><a id="chap:qu">');
-    expect(html).toContain('<span class="fa-part-num">Part II</span> <span class="fa-part-title">Structural &lt;Mechanics&gt;</span></h2>\n<p><a id="chap:braids">');
+    expect(html).toContain('<p><a id="part-1"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Vol 1</span> <span class="fa-part-title">Foundations</span></h2>\n<p><a id="chap:qu">');
+    expect(html).toContain('<span class="fa-part-num">Vol 2</span> <span class="fa-part-title">Structural &lt;Mechanics&gt;</span></h2>\n<p><a id="chap:braids">');
     // The in-page contents: the introduction, then each Part with its chapters and their sections.
     const list = contentsList(html);
-    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><details class="fa-contents-sub"><summary><a href="#part-1">Part I Foundations</a></summary><ol><li><details class="fa-contents-sub"><summary><a href="#chap:qu">Quantum Universes</a></summary><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></details></li><li><a href="#chap:models">Models</a></li></ol></details></li>');
+    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><details class="fa-contents-sub"><summary><a href="#part-1">Vol 1 Foundations</a></summary><ol><li><details class="fa-contents-sub"><summary><a href="#chap:qu">Quantum Universes</a></summary><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></details></li><li><a href="#chap:models">Models</a></li></ol></details></li>');
     // The rail: two levels, a Part's rows its chapters.
     const decl = JSON.parse(/>(\[[\s\S]*\])<\/script>/.exec(pageContents(html))![1]!);
-    expect(decl.map((r: { label: string }) => r.label)).toEqual(["Introduction", "Part I Foundations", "Part II Structural <Mechanics>"]);
+    expect(decl.map((r: { label: string }) => r.label)).toEqual(["Introduction", "Vol 1 Foundations", "Vol 2 Structural <Mechanics>"]);
     expect(decl[1].items).toEqual([{ label: "Quantum Universes", href: "#chap:qu" }, { label: "Models", href: "#chap:models" }]);
     // A Part is not a chapter for the abstract's links, and gets its own heading id.
     expect(chapterAnchors(html).map((c) => c.id)).toEqual(["chap:intro", "chap:qu", "chap:models", "chap:braids"]);
@@ -366,9 +366,9 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(withParts(body, [{ chapter: "chap:none", n: 3, title: "X" }])).toBe(body);
     expect([1, 2, 3, 4, 9, 14].map(romanNumeral)).toEqual(["I", "II", "III", "IV", "IX", "XIV"]);
     // A translation names the Part in its own language (owner, 2026-11-29).
-    expect(withParts(body, [{ chapter: "chap:qu", n: 1, title: "Fondements" }], undefined, (r) => partLabel("fr", r))).toContain('<span class="fa-part-num">Partie I</span> <span class="fa-part-title">Fondements</span>');
-    expect(partLabel("ru", "II")).toBe("Часть II");
-    expect(partLabel("de", "II")).toBe("Part II");
+    expect(withParts(body, [{ chapter: "chap:qu", n: 1, title: "Fondements" }], undefined, (r) => partLabel("fr", r))).toContain('<span class="fa-part-num">Vol. 1</span> <span class="fa-part-title">Fondements</span>');
+    expect(partLabel("ru", "2")).toBe("Том 2");
+    expect(partLabel("de", "2")).toBe("Vol 2");
   });
 
   test("abstractTexProse", () => {
@@ -536,7 +536,7 @@ describe("lazy pages: the block text as data (bean v433)", () => {
     const out = join(d, "_site");
     const r = await buildDocumentSite(d, out, { lazy: "always" });
     expect(r.errors).toEqual([]);
-    const heading = '<h2 class="fa-part"><span class="fa-part-num">Part I</span> <span class="fa-part-title">Basics</span></h2>';
+    const heading = '<h2 class="fa-part"><span class="fa-part-num">Vol 1</span> <span class="fa-part-title">Basics</span></h2>';
     expect(readFileSync(join(out, "en", "handbook", "index.html"), "utf-8")).toContain(heading);
     expect(readFileSync(join(out, "en", "handbook", "index.hydrated.html"), "utf-8")).toContain(heading);
   });
