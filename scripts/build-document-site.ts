@@ -1543,8 +1543,8 @@ export function downloadLinks(slug: string, from: string): string {
   const at = (f: string) => esc(`${dir}/${f}`);
   return (
     `<p class="fa-downloads">Download the current version: ` +
-    `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
     `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> · ` +
+    `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
     `<a href="${esc(dir)}/">all formats</a></p>\n`
   );
 }
@@ -1792,7 +1792,7 @@ export async function buildDocumentSite(
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
     const front = math ? await frontMatter(manifest, render, chapterAnchors(whole)) : "";
-    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, front + switcher + downloads + contents);
+    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, downloads + front + switcher + contents);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
@@ -1875,7 +1875,7 @@ export async function buildDocumentSite(
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(withParts(await render(shellMd), partStarts), front + switcher + downloads + contents);
+      const shellHtml = afterTitle(withParts(await render(shellMd), partStarts), downloads + front + switcher + contents);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
       const dataDir = fromPageDir(documentPageDir(d.slug), documentDataDir(d.slug));
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
