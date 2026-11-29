@@ -151,7 +151,10 @@ export const CONTENTS_CARD_STYLE = `
   .fa-contents .fa-contents-title { margin: .25rem 0 .5rem; }
   .fa-contents ol { margin: 0 0 .5rem; padding-inline-start: 1.5rem; }
   .fa-contents ol ol { margin: .15rem 0; font-size: .92em; }
-  .fa-contents li { margin: .1rem 0; }`;
+  .fa-contents li { margin: .1rem 0; }
+  .fa-contents summary { cursor: pointer; }
+  .fa-contents summary.fa-contents-title { margin: .25rem 0 .5rem; }
+  .fa-contents details:not([open]) > summary.fa-contents-title { margin-bottom: .25rem; }`;
 
 const PAGE_STYLE = `<style>
   :root { color-scheme: light dark; --fg: #1b1b1b; --bg: #fdfdfb; --muted: #5b5b5b; --link: #0b5cad; }
@@ -323,7 +326,33 @@ export function pageContents(html: string): string {
 }
 
 /** A row of the page's contents: a Part's rows are its chapters, a chapter's its sections. */
-interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[] }
+interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[]; html?: string }
+
+/** A heading's inline math, kept so KaTeX sets it in the Contents card as it does in the heading. */
+const INLINE_MATH = /<code class="language-math math-inline">[\s\S]*?<\/code>/g;
+
+/**
+ * A heading as the Contents card writes it: its text, escaped, with its inline
+ * math kept as the `code.math-inline` element KaTeX renders (owner,
+ * 2026-11-29: the card showed `\mathrm{SU}(2)` and `\mathfrak{V}` as raw TeX,
+ * because the label was the heading's text and the math lost its element).
+ * Every other tag is dropped, as the plain label drops it.
+ */
+export function contentsLabelHtml(h: string): string {
+  const kept: string[] = [];
+  const marked = h.replace(INLINE_MATH, (m) => `\u0000${kept.push(m) - 1}\u0000`);
+  let t = "";
+  let inTag = false;
+  for (const ch of marked) {
+    if (ch === "<") inTag = true;
+    else if (ch === ">" && inTag) inTag = false;
+    else if (!inTag) t += ch;
+  }
+  // The text between tags is already HTML (its entities encoded), so it is
+  // written back as it stands; only a bare "<" or "&" is escaped.
+  t = t.replace(/&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)/gi, "&amp;").replace(/\s+/g, " ").trim();
+  return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]!);
+}
 
 /**
  * The Parts (`h2.fa-part`, {@link withParts}), chapters (`h2`) and sections
@@ -352,7 +381,7 @@ function contentsTree(html: string): ContentsRow[] {
   let chapter: ContentsRow | undefined;
   const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\2>/g;
   for (const m of html.matchAll(re)) {
-    const row: ContentsRow = { label: text(m[4]!), href: `#${m[1]}` };
+    const row: ContentsRow = { label: text(m[4]!), href: `#${m[1]}`, html: contentsLabelHtml(m[4]!) };
     if (!row.label) continue;
     if (m[2] === "h2" && /\bclass="[^"]*\bfa-part\b/.test(m[3]!)) {
       part = { ...row, part: true };
@@ -458,9 +487,9 @@ export function contentsList(html: string): string {
   const entries = contentsTree(html);
   if (entries.length < 2) return "";
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  type Row = { label: string; href?: string; items?: readonly Row[] };
+  type Row = { label: string; href?: string; items?: readonly Row[]; html?: string };
   const list = (rows: readonly Row[]): string =>
-    `<ol>${rows.map((r) => `<li><a href="${esc(r.href ?? "")}">${esc(r.label)}</a>${r.items?.length ? list(r.items) : ""}</li>`).join("")}</ol>`;
+    `<ol>${rows.map((r) => `<li><a href="${esc(r.href ?? "")}">${r.html ?? esc(r.label)}</a>${r.items?.length ? list(r.items) : ""}</li>`).join("")}</ol>`;
   const numbered = (kind: string) => {
     const rows: Row[] = [];
     const re = new RegExp(`<strong>(${kind} [^<]+?)\\.?</strong>\\s*(?:<em>([\\s\\S]*?)</em>)?\\s*<a href="#([^"]+)" class="block-anchor"`, "g");
@@ -477,9 +506,14 @@ export function contentsList(html: string): string {
       const caption = (words ?? "").split(/<[^>]*>/).join("").trim();
       rows.push({ label: caption ? `${m[1]}. ${caption}` : m[1]!, href: `#${m[3]}` });
     }
-    return rows.length ? `<p class="fa-contents-title"><strong>${kind === "Figure" ? "Figures" : "Tables"}</strong></p>\n${list(rows)}\n` : "";
+    // Folded: a paper's figures and tables run to hundreds of rows, and the
+    // card is read for its chapters first.
+    return rows.length ? `<details class="fa-contents-more"><summary class="fa-contents-title"><strong>${kind === "Figure" ? "Figures" : "Tables"}</strong> (${rows.length})</summary>\n${list(rows)}\n</details>\n` : "";
   };
-  return `<nav class="fa-contents" aria-label="Contents">\n<p class="fa-contents-title"><strong>Contents</strong></p>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}</nav>\n`;
+  // The card folds (owner, 2026-11-29: "make content panelcard collapsbel"):
+  // open when the page loads, closed by its title. A summary is not a
+  // heading, so the side panel and a lazy page's folding still do not count it.
+  return `<nav class="fa-contents" aria-label="Contents">\n<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}</details>\n</nav>\n`;
 }
 
 // ── Lazy pages: the block text as data (bean v433, owner 2026-10-06) ────────
@@ -1684,25 +1718,34 @@ export async function buildDocumentSite(
       const r = injectBlockActions(h, blocks, cfg, { compact });
       return compact || r.inserted === 0 ? r.html : r.html.replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`);
     };
-    const lazy = opts.lazy === "always" || ((opts.lazy ?? "auto") === "auto" && blocks.length >= LAZY_THRESHOLD);
-    // Themed, the theme's sidebar is the page's index, built from heading ids;
-    // the rail's declared contents (pageContents) would be a second one.
-    if (!lazy) {
-      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta))));
-      else writeFileSync(join(dir, "index.html"), withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta)));
-    } else {
+    // A lazy page (bean v433): `index.hydrated.html` is the whole document;
+    // `index.html` is a shell whose blocks (and, with --lazy-chapters, whose
+    // chapters) load as data from `data`. The source page and, since
+    // 2026-11-29, every translation are built this way: a translation was the
+    // whole document on one page, 16 MB for qou's French, which took 14 s to
+    // open and which the browser then failed to paint (owner: "slow load",
+    // "TOC was visible, then scrolled away, then back and now gone").
+    // `rebase` moves the source page's relative links to a translation's
+    // directory; `actions` adds [edit]/[feedback], which only the source has.
+    const lazyPage = async (o: {
+      markdown: string; whole: string; hydrated: string; lead: string; dir: string; dataSite: string; pageDir: string;
+      title: string; meta: PageMeta; actions: boolean; locale?: string; rebase?: (h: string) => string;
+    }): Promise<LazyIndex> => {
+      const rebase = o.rebase ?? ((h: string) => h);
+      const oData = join(outDir, ...o.dataSite.split("/"));
+      const act = (h: string, compact = false) => (o.actions ? withActions(h, compact) : h);
       // The whole document on one page, for file://, no-JS readers and tools.
-      writeFileSync(join(dir, "index.hydrated.html"), withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta)));
-      const split = splitBlocks(built.markdown, new Set(blocks.map((b) => b.label)));
+      writeFileSync(join(o.dir, "index.hydrated.html"), act(page(o.title, pageContents(o.hydrated) + o.hydrated, mathOpts, "", o.meta)));
+      const split = splitBlocks(o.markdown, new Set(blocks.map((b) => b.label)));
       const index: LazyIndex = { chunks: 0, of: {}, ids: {} };
       const idBlock: Record<string, string> = {};
-      mkdirSync(join(data, "blocks"), { recursive: true });
+      mkdirSync(join(oData, "blocks"), { recursive: true });
       // Rendered first, so a citation in one chunk and the reference list in
       // another are numbered and linked together.
       const parts: { label: string; html: string }[] = [];
       for (const b of split.blocks) parts.push({ label: b.label, html: await render(b.markdown) });
-      const refs = findReferenceList(whole)?.anchors.filter((a) => parts.some((p) => p.label === a)).pop();
-      const linked = refs ? linkCitations(parts, { refBlock: refs, library }) : parts.map((p) => p.html);
+      const refs = findReferenceList(o.whole)?.anchors.filter((a) => parts.some((p) => p.label === a)).pop();
+      const linked = (refs ? linkCitations(parts, { refBlock: refs, library }) : parts.map((p) => p.html)).map(rebase);
       for (let i = 0; i < split.blocks.length; i += LAZY_CHUNK) {
         const n = index.chunks++;
         const chunk: Record<string, string> = {};
@@ -1712,42 +1755,52 @@ export async function buildDocumentSite(
           index.of[b.label] = n;
           for (const id of idsIn(h)) { index.ids[id] ??= n; idBlock[id] ??= b.label; }
         }
-        writeFileSync(join(data, "blocks", `${String(n).padStart(3, "0")}.json`), JSON.stringify(chunk));
+        writeFileSync(join(oData, "blocks", `${String(n).padStart(3, "0")}.json`), JSON.stringify(chunk));
       }
-      lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
       // One chapter at a time (owner, 2026-11-27): the shell keeps the title and
       // the chapter headings; each chapter's sections, block placeholders and
-      // [edit]/[feedback] rows are `<slug>/chapters/NNN.json`, loaded when the
+      // [edit]/[feedback] rows are `<data>/chapters/NNN.json`, loaded when the
       // reader reaches the chapter, opens it, or follows a link into it.
       const chaps = opts.lazyChapters ? splitChapters(split.shell) : { head: split.shell, chapters: [] };
       let shellMd = split.shell;
       if (chaps.chapters.length) {
         const chap = { n: chaps.chapters.length, of: {} as Record<string, number> };
-        mkdirSync(join(data, "chapters"), { recursive: true });
+        mkdirSync(join(oData, "chapters"), { recursive: true });
         shellMd = [chaps.head, ...chaps.chapters.map((c, n) =>
           `${c.lead}\n\n<div class="fa-chap" data-chap="${n}"><button type="button" class="fa-chap-open">Show this chapter</button></div>\n`)].join("\n");
         for (const [n, c] of chaps.chapters.entries()) {
-          let h = await render(c.body);
+          let h = rebase(await render(c.body));
           if (themed) h = headingIds(h);
-          if (cfg) h = injectBlockActions(h, blocks, cfg, { compact: true }).html;
-          writeFileSync(join(data, "chapters", `${String(n).padStart(3, "0")}.json`), JSON.stringify({ html: h }));
+          if (o.actions && cfg) h = injectBlockActions(h, blocks, cfg, { compact: true }).html;
+          writeFileSync(join(oData, "chapters", `${String(n).padStart(3, "0")}.json`), JSON.stringify({ html: h }));
           for (const id of idsIn(h)) chap.of[id] ??= n;
           for (const m of h.matchAll(/data-blk="([^"]+)"/g)) chap.of[m[1]!] ??= n;
         }
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(withParts(await render(shellMd), partStarts), front + switcher + downloads + contents);
+      const shellHtml = afterTitle(rebase(withParts(await render(shellMd), partStarts)), o.lead);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
-      const dataDir = fromPageDir(documentPageDir(d.slug), documentDataDir(d.slug));
+      const dataDir = fromPageDir(o.pageDir, o.dataSite);
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
       // The shell holds no block, so the actions runtime and styles that the
       // chapters' rows need are added here rather than by injection.
       const actionsRuntime = (h: string) =>
-        !index.chap || !cfg || h.includes('id="fa-edit-cfg"') ? h
+        !o.actions || !index.chap || !cfg || h.includes('id="fa-edit-cfg"') ? h
           : h.replace("</head>", `<style>${BLOCK_ACTIONS_CSS}</style></head>`).replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`);
-      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, actionsRuntime(withActions(page(title, note + headingIds(shellHtml), mathOpts, loader, sourceMeta), true))));
-      else writeFileSync(join(dir, "index.html"), actionsRuntime(withActions(page(title, pageContents(shellHtml) + note + shellHtml, mathOpts, loader, sourceMeta), true)));
+      if (themed) writeFileSync(join(o.dir, "index.html"), themedDocumentPage(themed, o.title, actionsRuntime(act(page(o.title, note + headingIds(shellHtml), mathOpts, loader, o.meta), true)), o.locale));
+      else writeFileSync(join(o.dir, "index.html"), actionsRuntime(act(page(o.title, pageContents(shellHtml) + note + shellHtml, mathOpts, loader, o.meta), true)));
+      return index;
+    };
+    const lazy = opts.lazy === "always" || ((opts.lazy ?? "auto") === "auto" && blocks.length >= LAZY_THRESHOLD);
+    // Themed, the theme's sidebar is the page's index, built from heading ids;
+    // the rail's declared contents (pageContents) would be a second one.
+    if (!lazy) {
+      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta))));
+      else writeFileSync(join(dir, "index.html"), withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta)));
+    } else {
+      const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, lead: front + switcher + downloads + contents, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true });
+      lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
     }
     if (assets.length) {
       const assetsDir = join(dir, ASSETS_DIR);
@@ -1798,9 +1851,12 @@ export async function buildDocumentSite(
       const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`) : "");
       const vdirSite = `${v.locale}/${d.slug}`;
       const vbody = rebaseHtmlUrls(linkCitations([{ html: vwhole }], { library })[0]!, pageDirOf, vdirSite);
-      const vhtml = afterTitle(vbody, lead + contentsList(vwhole));
+      const vlead = lead + contentsList(vwhole);
+      const vhtml = afterTitle(vbody, vlead);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
-      writeFileSync(
+      // Lazy as the source page is, its data under `<data>/i18n/<locale>/`.
+      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite) });
+      else writeFileSync(
         join(vdir, "index.html"),
         themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale) : page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta),
       );

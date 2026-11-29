@@ -27,6 +27,20 @@ describe("contentsList", () => {
     expect(out).toContain('<nav class="fa-contents"');
   });
 
+  test("cardFoldsOpen", () => {
+    // Owner, 2026-11-29: "make content panelcard collapsbel".
+    const out = contentsList(`${ch("chap:one", "One")}${ch("chap:two", "Two")}`);
+    expect(out).toContain('<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>');
+  });
+
+  test("inlineMathKept", () => {
+    // Owner, 2026-11-29: the card showed "\mathrm{SU}(2)" as raw TeX.
+    const math = '<code class="language-math math-inline">\\mathrm{SU}(2)</code>';
+    const out = contentsList(`${ch("chap:one", "One")}${sec("sec:su2", `Uniqueness and the ${math} realisation`)}${ch("chap:two", "Two &amp; <em>three</em>")}`);
+    expect(out).toContain(`<a href="#sec:su2">Uniqueness and the ${math} realisation</a>`);
+    expect(out).toContain('<a href="#chap:two">Two &amp; three</a>');
+  });
+
   test("oneChapterNone", () => {
     expect(contentsList(ch("chap:one", "One"))).toBe("");
   });
@@ -37,7 +51,7 @@ describe("contentsList figures and tables", () => {
     const fig = `<p><a id="fig:1"></a>\n<strong>Figure 1.</strong> <em>From paper to digital</em> <a href="#fig:1" class="block-anchor" aria-label="Link to Figure 1"></a></p>`;
     const tbl = `<p><a id="tbl:1"></a>\n<strong>Table 1.</strong> <em>BPMN symbols</em> <a href="#tbl:1" class="block-anchor" aria-label="Link to Table 1"></a></p>`;
     const out = contentsList(`${ch("chap:one", "One")}${fig}${ch("chap:two", "Two")}${tbl}`);
-    expect(out).toContain('<strong>Figures</strong></p>\n<ol><li><a href="#fig:1">Figure 1. From paper to digital</a></li></ol>');
-    expect(out).toContain('<strong>Tables</strong></p>\n<ol><li><a href="#tbl:1">Table 1. BPMN symbols</a></li></ol>');
+    expect(out).toContain('<strong>Figures</strong> (1)</summary>\n<ol><li><a href="#fig:1">Figure 1. From paper to digital</a></li></ol>');
+    expect(out).toContain('<strong>Tables</strong> (1)</summary>\n<ol><li><a href="#tbl:1">Table 1. BPMN symbols</a></li></ol>');
   });
 });
