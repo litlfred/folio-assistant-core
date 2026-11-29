@@ -56,6 +56,17 @@
     {
      "name": "staging-review",
      "href": "../../../en/cat-harness/processes/skills/staging-review.html"
+    },
+    {
+     "name": "negative-voice-and-audience-review"
+    },
+    {
+     "name": "empirical-paper-results",
+     "href": "../../../en/cat-harness/processes/skills/empirical-paper-results.html"
+    },
+    {
+     "name": "trusted-data-observatory",
+     "href": "../../../en/cat-harness/processes/skills/trusted-data-observatory.html"
     }
    ],
    "role": {

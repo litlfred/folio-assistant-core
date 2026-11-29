@@ -89,7 +89,7 @@
 <meta name="fa-glass-strip" content="[&quot;glass-todos&quot;,&quot;glass-settings&quot;]"><meta name="fa-baseurl" content="../../.."><meta name="fa-staging" content=""><meta name="fa-search-index" content="">
 
 <meta name="fa-beans-src" content="../../../assets/beans/index.json"><meta name="fa-processes-src" content="../../../subgraph/index.jsonld"><meta name="fa-build-src" content="../../../build.json"><link rel="stylesheet" href="../../../assets/css/navbar-row.css?v=263225e79ed9">
-<link rel="stylesheet" href="../../../assets/css/docs-ui.css?v=4c7265cca407"><link rel="stylesheet" href="../../../assets/css/narrow-viewport.css?v=173ef819dbf2"><link rel="stylesheet" href="../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../assets/css/avatars.css?v=c372ccbe0413"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../assets/js/harness-data.js" defer></script><script src="../../../assets/js/kg-render.js" defer></script><script src="../../../assets/js/navbar-row.js?v=fb3cd5c0d28c" defer></script>
+<link rel="stylesheet" href="../../../assets/css/docs-ui.css?v=4c7265cca407"><link rel="stylesheet" href="../../../assets/css/narrow-viewport.css?v=173ef819dbf2"><link rel="stylesheet" href="../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../assets/css/avatars.css?v=94b8d118c4cb"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../assets/js/harness-data.js" defer></script><script src="../../../assets/js/kg-render.js" defer></script><script src="../../../assets/js/navbar-row.js?v=fb3cd5c0d28c" defer></script>
 <script src="../../../assets/js/docs-ui.js?v=cae1ad7ba8e7" defer></script><script src="../../../assets/js/edit-links.js?v=7b072444cbb5" defer></script><script src="../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
   .folio-landing { position: relative; margin: 0 0 2rem; }
 
@@ -488,7 +488,7 @@
     </tr>
     <tr>
       <td><a href="ingest-build-l1-kg.html">Ingestion subprocess — build the L1 knowledge graph</a> · <a href="https://litlfred.github.io/folio-assistant/folio-assistant-core/process/Process_BuildL1Kg">IRI</a> · <a href="https://litlfred.github.io/folio-assistant/folio-assistant-core/process/Process_BuildL1Kg.jsonld">JSON-LD</a></td>
-      <td>7</td>
+      <td>8</td>
       <td>—</td>
       <td>none recorded</td>
     </tr>
@@ -547,7 +547,7 @@
 
 <p>The reverse of <code class="language-plaintext highlighter-rouge">&lt;bootstrap.processes:skill ref&gt;</code>, which is the join nothing else exposes: a skill says what to do, and until now nothing said which processes ask for it.</p>
 
-<p><strong>61</strong> distinct skill(s) are named by an activity.</p>
+<p><strong>64</strong> distinct skill(s) are named by an activity.</p>
 
 <div class="table-wrapper"><table>
   <thead>
@@ -670,6 +670,10 @@
       <td><a href="dsa-document-lifecycle.html"><code class="language-plaintext highlighter-rouge">dsa-document-lifecycle.bpmn</code></a></td>
     </tr>
     <tr>
+      <td><a href="../../../en/cat-harness/processes/skills/empirical-paper-results.html"><code class="language-plaintext highlighter-rouge">empirical-paper-results</code></a></td>
+      <td><a href="folio-review-publish.html"><code class="language-plaintext highlighter-rouge">folio-review-publish.bpmn</code></a>, <a href="ingest-build-l1-kg.html"><code class="language-plaintext highlighter-rouge">ingest-build-l1-kg.bpmn</code></a></td>
+    </tr>
+    <tr>
       <td><a href="../../../en/cat-harness/processes/skills/evidence-appraisal.html"><code class="language-plaintext highlighter-rouge">evidence-appraisal</code></a></td>
       <td><a href="evidence-retrieval.html"><code class="language-plaintext highlighter-rouge">evidence-retrieval.bpmn</code></a></td>
     </tr>
@@ -696,6 +700,10 @@
     <tr>
       <td><a href="../../../en/cat-harness/processes/skills/library-ingestion.html"><code class="language-plaintext highlighter-rouge">library-ingestion</code></a></td>
       <td><a href="l1-document-ingestion.html"><code class="language-plaintext highlighter-rouge">l1-document-ingestion.bpmn</code></a></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">negative-voice-and-audience-review</code></td>
+      <td><a href="folio-review-publish.html"><code class="language-plaintext highlighter-rouge">folio-review-publish.bpmn</code></a></td>
     </tr>
     <tr>
       <td><a href="../../../en/cat-harness/processes/skills/normative-statements.html"><code class="language-plaintext highlighter-rouge">normative-statements</code></a></td>
@@ -784,6 +792,10 @@
     <tr>
       <td><a href="../../../en/cat-harness/processes/skills/translation-manager.html"><code class="language-plaintext highlighter-rouge">translation-manager</code></a></td>
       <td><a href="ingest-l1-completeness-gate.html"><code class="language-plaintext highlighter-rouge">ingest-l1-completeness-gate.bpmn</code></a></td>
+    </tr>
+    <tr>
+      <td><a href="../../../en/cat-harness/processes/skills/trusted-data-observatory.html"><code class="language-plaintext highlighter-rouge">trusted-data-observatory</code></a></td>
+      <td><a href="folio-review-publish.html"><code class="language-plaintext highlighter-rouge">folio-review-publish.bpmn</code></a>, <a href="ingest-build-l1-kg.html"><code class="language-plaintext highlighter-rouge">ingest-build-l1-kg.bpmn</code></a></td>
     </tr>
     <tr>
       <td><a href="../../../en/cat-harness/processes/skills/untainted-verification.html"><code class="language-plaintext highlighter-rouge">untainted-verification</code></a></td>

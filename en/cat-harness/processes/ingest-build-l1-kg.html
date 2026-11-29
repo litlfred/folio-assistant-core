@@ -89,7 +89,7 @@
 <meta name="fa-glass-strip" content="[&quot;glass-todos&quot;,&quot;glass-settings&quot;]"><meta name="fa-baseurl" content="../../.."><meta name="fa-staging" content=""><meta name="fa-search-index" content="">
 
 <link rel="alternate" type="application/ld+json" href="https://litlfred.github.io/folio-assistant/folio-assistant-core/process/Process_BuildL1Kg.jsonld"><meta name="fa-beans-src" content="../../../assets/beans/index.json"><meta name="fa-processes-src" content="../../../subgraph/index.jsonld"><meta name="fa-build-src" content="../../../build.json"><link rel="stylesheet" href="../../../assets/css/navbar-row.css?v=263225e79ed9">
-<link rel="stylesheet" href="../../../assets/css/docs-ui.css?v=4c7265cca407"><link rel="stylesheet" href="../../../assets/css/narrow-viewport.css?v=173ef819dbf2"><link rel="stylesheet" href="../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../assets/css/avatars.css?v=c372ccbe0413"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../assets/js/harness-data.js" defer></script><script src="../../../assets/js/kg-render.js" defer></script><script src="../../../assets/js/navbar-row.js?v=fb3cd5c0d28c" defer></script>
+<link rel="stylesheet" href="../../../assets/css/docs-ui.css?v=4c7265cca407"><link rel="stylesheet" href="../../../assets/css/narrow-viewport.css?v=173ef819dbf2"><link rel="stylesheet" href="../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../assets/css/avatars.css?v=94b8d118c4cb"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../assets/js/harness-data.js" defer></script><script src="../../../assets/js/kg-render.js" defer></script><script src="../../../assets/js/navbar-row.js?v=fb3cd5c0d28c" defer></script>
 <script src="../../../assets/js/docs-ui.js?v=cae1ad7ba8e7" defer></script><script src="../../../assets/js/edit-links.js?v=7b072444cbb5" defer></script><script src="../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
   .folio-landing { position: relative; margin: 0 0 2rem; }
 
@@ -268,7 +268,7 @@
 </h1>
     
 
-<p><code class="language-plaintext highlighter-rouge">Process_BuildL1Kg</code> · advisory · 7 step(s)</p>
+<p><code class="language-plaintext highlighter-rouge">Process_BuildL1Kg</code> · advisory · 8 step(s)</p>
 
 <p>Build the L1 knowledge graph from what ingestion derived: Dublin Core, the manifest, the assets, their binding and their links.</p>
 <style>.pt-diagram{position:relative;width:100%;overflow-x:clip}.pt-diagram>img{display:block;width:100%;height:auto}.pt-mark{position:absolute;transform:translate(-50%,-50%);width:1.35em;height:1.35em;padding:0;border-radius:50%;border:1px solid #1f6feb;background:#fff;color:#1f6feb;font:bold 0.8em/1 sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.25)}.pt-layer{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2}.pt-layer>*{pointer-events:auto}.pt-go{position:absolute;display:block;border-radius:3px;cursor:pointer}.pt-go:hover,.pt-go:focus-visible{outline:2px solid #1f6feb;outline-offset:1px;background:rgba(31,111,235,.07)}.pt-mark{z-index:1}.pt-mark:hover,.pt-mark[aria-expanded=true]{background:#1f6feb;color:#fff}.pt-mark:focus-visible{outline:2px solid #1f6feb;outline-offset:2px}.pt-panel{position:absolute;z-index:5;text-align:left;margin:0.9em 0 0 -0.6em;max-width:min(26em,90vw);min-width:14em;padding:0.6em 0.7em;background:#fff;color:#1b1f24;border:1px solid #8c959f;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:0.85em;line-height:1.35}.pt-close{position:absolute;top:0.2em;right:0.35em;border:0;background:none;font-size:1.2em;cursor:pointer;color:inherit}.pt-obj{border:1px solid #57606a;border-radius:3px;margin:0.15em 0}.pt-head{border-bottom:1px solid #57606a;padding:0.15em 0.45em;background:#f6f8fa;text-decoration:underline}.pt-head .pt-st{text-decoration:none;display:inline-block;margin-right:0.35em}.pt-attr{padding:0.1em 0.45em}.pt-st,.pt-via{color:#57606a;font-size:0.9em}.pt-edge{color:#57606a;font-size:0.85em;padding-left:1em}.pt-role .pt-head{background:#fff8c5}.pt-skill .pt-head{background:#ddf4ff}.pt-task .pt-head{background:#f6f8fa}.pt-none{color:#57606a;font-style:italic;margin-top:0.3em}.pt-diagram [data-pt-hl]>[class$="djs-visual"]>:first-child{stroke:#d97706!important;stroke-width:4px!important;fill:#fff3d6!important}.pt-diagram [data-pt-hl]>[class$="djs-visual"]>path:first-child{fill:none!important}.pt-has-hl [class*="djs-shape"]:not([data-pt-hl])>[class$="djs-visual"]>:first-child{opacity:.75}</style>
@@ -276,13 +276,14 @@
 <div class="pt-diagram" data-panel="ingest-build-l1-kg.tasks.json">
 <img src="../../../assets/img/workflows/ingest-build-l1-kg.svg" alt="BPMN diagram: Ingestion subprocess — build the L1 knowledge graph" />
 <div class="pt-layer">
-<button type="button" class="pt-mark" data-task="Task_Dublin" style="left:21.11%;top:7.26%" aria-expanded="false" aria-label="About step: Write dublin-core.jsonld (the record of truth)" title="About: Write dublin-core.jsonld (the record of truth)">i</button>
-<button type="button" class="pt-mark" data-task="Task_Manifest" style="left:34.44%;top:7.26%" aria-expanded="false" aria-label="About step: Write manifest.jsonld referencing it" title="About: Write manifest.jsonld referencing it">i</button>
-<button type="button" class="pt-mark" data-task="Task_Assets" style="left:47.78%;top:7.26%" aria-expanded="false" aria-label="About step: Record assets[] — local path or remote URL" title="About: Record assets[] — local path or remote URL">i</button>
-<button type="button" class="pt-mark" data-task="Task_Bind" style="left:61.11%;top:7.26%" aria-expanded="false" aria-label="About step: Bind the folder to its bibliography slug" title="About: Bind the folder to its bibliography slug">i</button>
-<button type="button" class="pt-mark" data-task="Task_Glossary" style="left:74.44%;top:7.26%" aria-expanded="false" aria-label="About step: Read glossary into candidate terms" title="About: Read glossary into candidate terms">i</button>
-<button type="button" class="pt-mark" data-task="Task_References" style="left:74.44%;top:46.68%" aria-expanded="false" aria-label="About step: Extract reference lists" title="About: Extract reference lists">i</button>
-<button type="button" class="pt-mark" data-task="Task_Link" style="left:87.78%;top:46.68%" aria-expanded="false" aria-label="About step: Link L1 nodes into the corpus graph" title="About: Link L1 nodes into the corpus graph">i</button>
+<button type="button" class="pt-mark" data-task="Task_Dublin" style="left:18.63%;top:7.61%" aria-expanded="false" aria-label="About step: Write dublin-core.jsonld (the record of truth)" title="About: Write dublin-core.jsonld (the record of truth)">i</button>
+<button type="button" class="pt-mark" data-task="Task_Manifest" style="left:30.39%;top:7.61%" aria-expanded="false" aria-label="About step: Write manifest.jsonld referencing it" title="About: Write manifest.jsonld referencing it">i</button>
+<button type="button" class="pt-mark" data-task="Task_Assets" style="left:42.16%;top:7.61%" aria-expanded="false" aria-label="About step: Record assets[] — local path or remote URL" title="About: Record assets[] — local path or remote URL">i</button>
+<button type="button" class="pt-mark" data-task="Task_Bind" style="left:53.92%;top:7.61%" aria-expanded="false" aria-label="About step: Bind the folder to its bibliography slug" title="About: Bind the folder to its bibliography slug">i</button>
+<button type="button" class="pt-mark" data-task="Task_Glossary" style="left:65.69%;top:7.61%" aria-expanded="false" aria-label="About step: Read glossary into candidate terms" title="About: Read glossary into candidate terms">i</button>
+<button type="button" class="pt-mark" data-task="Task_References" style="left:65.69%;top:48.91%" aria-expanded="false" aria-label="About step: Extract reference lists" title="About: Extract reference lists">i</button>
+<button type="button" class="pt-mark" data-task="Task_OverlayExtractedKg" style="left:77.45%;top:48.91%" aria-expanded="false" aria-label="About step: Overlay extracted KG node kinds" title="About: Overlay extracted KG node kinds">i</button>
+<button type="button" class="pt-mark" data-task="Task_Link" style="left:89.22%;top:48.91%" aria-expanded="false" aria-label="About step: Link L1 nodes into the corpus graph" title="About: Link L1 nodes into the corpus graph">i</button>
 </div>
 <div class="pt-panel" role="dialog" aria-label="Task details" hidden=""></div>
 </div>
@@ -542,7 +543,7 @@
 </h2>
     
 
-<p>Every one of the 7 step(s) is documented.</p>
+<p>Every one of the 8 step(s) is documented.</p>
 
 <div class="table-wrapper"><table>
   <thead>
@@ -588,13 +589,19 @@
       <td><a id="step-Task_References"></a><strong>Extract reference lists</strong><br /><code class="language-plaintext highlighter-rouge">Task_References</code></td>
       <td>Ingestion Engine (agent, runs unattended)</td>
       <td><a href="../../../en/cat-harness/processes/skills/l1-document-ingestion.html"><code class="language-plaintext highlighter-rouge">l1-document-ingestion</code></a></td>
-      <td>Each reference list of the source (a References, Bibliography or Further reading section, in any of the six UN languages) becomes folio-reference/v1 nodes with the Tool references-extract: one node per cited work, provenance extracted, derivedFrom the section it was read from, and printed the entry exactly as the source prints it. Only fields read without guessing are set (address, DOI, ISBN, year, access date); a cited IRIS item the library holds gets heldAt. The nodes are the document’s own bibliography on the bibliography page. A source with no reference list skips this step with nothing written.</td>
+      <td>Each reference list of the source (a References, Bibliography or Further reading section, in any of the six UN languages) becomes folio-reference/v1 nodes with the Tool references-extract: one node per cited work, associated to KG nodeKind references, provenance extracted, derivedFrom the section it was read from, and printed the entry exactly as the source prints it. Only fields read without guessing are set (address, DOI, ISBN, year, access date); a cited IRIS item the library holds gets heldAt. The nodes are the document’s own bibliography on the bibliography page. A source with no reference list skips this step with nothing written.</td>
+    </tr>
+    <tr>
+      <td><a id="step-Task_OverlayExtractedKg"></a><strong>Overlay extracted KG node kinds</strong><br /><code class="language-plaintext highlighter-rouge">Task_OverlayExtractedKg</code></td>
+      <td>Ingestion Engine (agent, runs unattended)</td>
+      <td><a href="../../../en/cat-harness/processes/skills/trusted-data-observatory.html"><code class="language-plaintext highlighter-rouge">trusted-data-observatory</code></a><br /><a href="../../../en/cat-harness/processes/skills/empirical-paper-results.html"><code class="language-plaintext highlighter-rouge">empirical-paper-results</code></a><br /><a href="../../../en/cat-harness/processes/skills/l1-document-ingestion.html"><code class="language-plaintext highlighter-rouge">l1-document-ingestion</code></a></td>
+      <td>Overlay additional extracted KG node kinds (observatory-datasets under folio-observatory-dataset/v1, empirical-results from papers under folio-empirical-results/v1, extracted-statements, glossary) onto the same library/&lt;bib-slug&gt;/ content source node via overlays.json (folio-source-overlays/v1), keeping dublin-core.jsonld and references/&lt;bib-slug&gt; intact and associating every reference to its KG node kind.</td>
     </tr>
     <tr>
       <td><a id="step-Task_Link"></a><strong>Link L1 nodes into the corpus graph</strong><br /><code class="language-plaintext highlighter-rouge">Task_Link</code></td>
       <td>Ingestion Engine (agent, runs unattended)</td>
       <td><a href="../../../en/cat-harness/processes/skills/document-intake.html"><code class="language-plaintext highlighter-rouge">document-intake</code></a></td>
-      <td>Anything in library/ is L1 source content. A knowledge-graph reference from any artefact – paper, L2, L3 – resolves to it through library/.</td>
+      <td>Anything in library/ is L1 source content. A knowledge-graph reference from any artefact – paper, L2, L3 – resolves to it through library/ and its declared KG node-kind overlays.</td>
     </tr>
   </tbody>
 </table></div>
