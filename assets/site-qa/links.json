@@ -1,6 +1,6 @@
 {
  "$schema": "site-link-report/v1",
- "pages": 2862,
+ "pages": 2876,
  "unresolved": [
   {
    "page": "en/cat-harness/processes/authoring-a-document.html",
@@ -327,12 +327,44 @@
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
   },
   {
+   "page": "en/cat-harness/processes/visual-business-diagram.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-business-diagram.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-build-pipeline"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-computed.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-computed.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-build-pipeline"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-development.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-author"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-development.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-development.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-reviewer"
+  },
+  {
+   "page": "en/cat-harness/processes/visual-sketch.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
+  },
+  {
    "page": "en/folio-assistant-core/folio-reference/index.html",
    "href": "../bibliography/"
   }
  ],
  "selfAddress": [],
  "content": [],
- "diagrams": 34,
+ "diagrams": 38,
  "inDiagrams": []
 }
