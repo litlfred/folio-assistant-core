@@ -70,6 +70,8 @@ import { safeHref } from "@litlfred/cat-harness-tools/schemas/ui/safe-url.ts";
 import { declaredPageRoute } from "@litlfred/cat-harness-tools/scripts/viewer-declarations.ts";
 import { instanceKgBase } from "@litlfred/cat-harness-tools/schemas/kg/jsonld.ts";
 import { siteTarget } from "@litlfred/cat-harness-tools/scripts/lib/site-target.ts";
+import { embedMirrors } from "@litlfred/cat-harness-tools/scripts/pdf-viewer.ts";
+import { LIBRARY_REALISATION_SITE_DIR, REALISATION_CSS, REALISATION_VIEW_JS } from "@litlfred/cat-harness-tools/scripts/lib/library-realisation-view.ts";
 import { DublinCoreRecordSchema } from "../schemas/dublin-core.ts";
 import {
   REFERENCE_CONTEXT,
@@ -85,6 +87,7 @@ import {
   referenceIri,
   referenceSegment,
   sourcesOf,
+  openPdfSources,
   toBibtex,
   toCslJson,
   toDublinCoreXml,
@@ -457,7 +460,8 @@ export function citationHtml(r: ReferenceNode): string {
 /** The links an entry carries: DOI, URL (checked via `safeHref`), its source, the library copy. */
 export function linksHtml(e: Entry): string {
   const r = e.ref;
-  const l: string[] = sourcesOf(r).map((src) => sourceLinkHtml(src, src.kind === "canonical" ? "link" : undefined));
+  // The row keeps to the places ABOUT the work; the copies of it (a PDF and its mirrors) are on its own page.
+  const l: string[] = sourcesOf(r).filter((src) => !src.format).map((src) => sourceLinkHtml(src, src.kind === "canonical" ? "link" : undefined));
   if (r.ISBN) l.push(`ISBN ${esc(r.ISBN)}`);
   l.push(`source: <code>${esc(e.file)}</code>`);
   if (r.heldAt) l.push(`held: <code>${esc(r.heldAt)}</code>`);
@@ -579,7 +583,7 @@ ${fields}
 </dl>
 <h3>Sources</h3>
 ${sourceList}
-<h3>In the knowledge graph</h3>
+${pdfPanelHtml(r)}${realisationSlot(r)}<h3>In the knowledge graph</h3>
 <ul>
 ${kg.map((x) => `<li>${x}</li>`).join("\n")}
 </ul>
@@ -587,6 +591,71 @@ ${kg.map((x) => `<li>${x}</li>`).join("\n")}
 ${opts.listHref ? `<p><a href="${esc(opts.listHref)}">${esc(opts.listLabel ?? "All references")}</a></p>` : ""}
 </section>`;
 }
+
+/**
+ * The work itself, in a CLOSED panel: the open-access PDF copies its sources
+ * name ({@link openPdfSources}), tried in order as mirrors when the panel is
+ * opened, saying which is loading and listing them all if none opens
+ * (cat-harness-tools `embedMirrors`). Owner, 2026-11-28: *"only pdf viewer in
+ * closed panel, opening panel trigger dynamic load of pdf library and pdf
+ * content"*. The viewer's root is read off the page address at the declared
+ * route. Inside the list page's side panel the detail is a copy whose script
+ * does not run, so the panel says to open the reference's own page.
+ */
+export function pdfPanelHtml(r: ReferenceNode): string {
+  const mirrors = openPdfSources(r).map((s) => ({ src: s.url, label: s.label ?? s.url }));
+  if (!mirrors.length) return "";
+  const route = new RegExp(`^(.*/)${ROUTE.replace(/^\/+|\/+$/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`);
+  return `<details class="fa-bib-pdf">
+<summary>View the PDF <small>(open access, ${mirrors.length} cop${mirrors.length === 1 ? "y" : "ies"}, tried in order)</small></summary>
+${embedMirrors({ mirrors, title: r.title ?? r.id, route })}
+</details>
+`;
+}
+
+/**
+ * Where a reference's held copy's realisations go: the statements the folio
+ * cites from it, each beside its L2 and L3 forms (cat-harness-tools
+ * `library-realisation-view.ts`), filled in the browser by
+ * {@link REALISATION_SCRIPT} from the library's `library-realisation/v1` file.
+ * Owner, 2026-11-28: *"when looking a biblio index should also show lean and
+ * snapshot (fair use) of paper result and its computable (lean) format"*. A
+ * reference with no library copy has none, and gets no slot.
+ */
+export function realisationSlot(r: { library?: unknown; heldAt?: unknown }): string {
+  const lib = r.library as { docId?: unknown; dir?: unknown } | string | undefined;
+  const id = typeof lib === "object" && lib
+    ? (typeof lib.docId === "string" ? lib.docId : typeof lib.dir === "string" ? basename(lib.dir.replace(/\/+$/, "")) : undefined)
+    : typeof lib === "string" ? basename(lib.replace(/\/+$/, "")) : typeof r.heldAt === "string" ? basename(r.heldAt) : undefined;
+  return id ? `<div class="fa-bib-real" data-fa-bib-library="${esc(id)}" hidden></div>\n` : "";
+}
+
+/**
+ * Fills every realisation slot on the page, and every one a panel adds later
+ * (a reference's detail is moved into the side panel, where its own scripts
+ * would not run). The site root is read off the page's address at the
+ * declared route, so a slot is right on a page at any depth and inside a
+ * panel alike. An entry with no file has nothing realised and stays hidden.
+ */
+export const REALISATION_SCRIPT = (route: string): string => `<style>
+${REALISATION_CSS.split("\n").map((l) => (l.startsWith(".") ? `.fa-bib-real ${l}` : l)).join("\n")}
+</style>
+<script>
+(function(){
+${REALISATION_VIEW_JS.split("\n").filter((l) => l.trim() !== "").join("\n")}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var route=${JSON.stringify(`/${route.replace(/^\/+|\/+$/g, "")}/`)};
+var at=location.pathname.indexOf(route);
+var root=at<0?"/":location.pathname.slice(0,at+1);
+var dir=root+${JSON.stringify(LIBRARY_REALISATION_SITE_DIR.replace(/realisations$/, ""))};
+function fill(el){if(el.getAttribute("data-done"))return;el.setAttribute("data-done","1");
+fetchRealisations(dir,el.getAttribute("data-fa-bib-library")).then(function(doc){if(!doc)return;var h=realisationsHtml(doc,root,null,false);if(!h)return;
+el.innerHTML="<h3>Cited results, with their formal and computable forms</h3>"+h;el.hidden=false;}).catch(function(e){el.hidden=false;el.textContent="Could not read the cited results' forms: "+(e&&e.message||e);});}
+function scan(n){(n.querySelectorAll?n:document).querySelectorAll(".fa-bib-real:not([data-done])").forEach(fill);}
+scan(document);
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches(".fa-bib-real"))fill(n);scan(n);}});});}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>`;
 
 /** A plain-text title for a reference's own page. */
 export function entryTitle(r: ReferenceNode): string {
@@ -659,6 +728,7 @@ ${GENERATED}
 # ${esc(title)}
 
 ${detailHtml(opts.entry, { listHref: opts.listHref, listLabel: opts.listLabel })}
+${realisationSlot(opts.entry.ref as never) ? REALISATION_SCRIPT(ROUTE) : ""}
 `;
 }
 
@@ -897,6 +967,7 @@ ${list}
 ${PANEL_STYLE}
 ${FILTER_SCRIPT}
 ${shown.length ? PANEL_SCRIPT : ""}
+${detail?.includes("fa-bib-real") || (shown.length && entries.some((e) => realisationSlot(e.ref as never))) ? REALISATION_SCRIPT(ROUTE) : ""}
 `;
 }
 

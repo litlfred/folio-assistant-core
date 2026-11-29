@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { writeDeclaration } from "../../cat-harness-tools/test/support/instance-fixture.ts";
 import { leakingLinesIn } from "../../cat-harness-tools/scripts/check-escaped-markup.ts";
 import { ReferenceNodeSchema } from "../schemas/reference.ts";
+import { REALISATION_SCRIPT, pdfPanelHtml, realisationSlot } from "./bibliography-page.ts";
+import { openPdfSources } from "../schemas/reference.ts";
 import {
   LIST_LIMIT,
   EXPORTS,
@@ -609,5 +611,47 @@ describe("one instance's own bibliography, for its page inside a composed site (
       if (!p.endsWith("index.md")) continue;
       expect(s).not.toMatch(/^(parent|grand_parent): "Bibliography(: [^"]*)?"$/m);
     }
+  });
+});
+
+describe("realisations (owner, 2026-11-28: the bibliography shows a cited result beside its Lean)", () => {
+  test("a reference with a library copy gets a slot named for its entry; one without gets none", () => {
+    expect(realisationSlot({ library: { docId: "arxiv-hep-th-9408113v2", dir: "library/x" } })).toContain('data-fa-bib-library="arxiv-hep-th-9408113v2"');
+    expect(realisationSlot({ library: { dir: "library/hecke-alg/" } })).toContain('data-fa-bib-library="hecke-alg"');
+    expect(realisationSlot({ heldAt: "library/who-123" })).toContain('data-fa-bib-library="who-123"');
+    expect(realisationSlot({})).toBe("");
+  });
+
+  test("the script reads the site root off the declared route and fills slots a panel adds later", () => {
+    const s = REALISATION_SCRIPT("en/folio-assistant-core/bibliography");
+    expect(s).toContain('var route="/en/folio-assistant-core/bibliography/"');
+    expect(s).toContain('"assets/library/"');
+    expect(s).toContain("MutationObserver");
+    expect(s).toContain("function realisationsHtml(");
+    // A Markdown page ends an HTML block at a blank line, so the script has none.
+    expect(s.split("<script>")[1]).not.toMatch(/\n\s*\n/);
+  });
+});
+
+describe("the work itself, as redundant copies (owner, 2026-11-28)", () => {
+  const arx = { $schema: "folio-reference/v1", id: "k", type: "article-journal", title: "T", library: { arxiv: "hep-th/9408113v2" },
+    sources: [{ url: "https://example.org/k.pdf", label: "author's copy", format: "application/pdf", access: "open" },
+      { url: "https://pay.example/k.pdf", label: "publisher", format: "application/pdf", access: "restricted" }] } as never;
+
+  test("an arXiv id and a node's own sources give several open copies, in order; a restricted copy is not offered", () => {
+    expect(openPdfSources(arx).map((s) => s.url)).toEqual([
+      "https://example.org/k.pdf",
+      "https://arxiv.org/pdf/hep-th/9408113v2",
+      "https://export.arxiv.org/pdf/hep-th/9408113v2",
+    ]);
+    expect(ReferenceNodeSchema.safeParse(arx).success).toBe(true);
+  });
+
+  test("the reference's page carries a CLOSED panel that tries them as mirrors; a reference with none has no panel", () => {
+    const html = pdfPanelHtml(arx);
+    expect(html).toMatch(/^<details class="fa-bib-pdf">/);
+    expect(html).toContain("3 copies, tried in order");
+    expect(html).toContain("data-mirrors=");
+    expect(pdfPanelHtml({ $schema: "folio-reference/v1", id: "n", type: "book" } as never)).toBe("");
   });
 });
