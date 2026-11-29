@@ -9,6 +9,7 @@
     "l1-coverage",
     "l1-document-ingestion",
     "publish-extracted-statements",
+    "realisation-layers",
     "tabular-metadata",
     "trusted-data-observatory"
   ],
