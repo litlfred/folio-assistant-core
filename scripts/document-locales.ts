@@ -72,19 +72,20 @@ export function nativeName(locale: string): string {
 }
 
 /**
- * A Part's number as a heading prints it in `locale` ("Part II", "Partie II",
- * "Часть II"); English, and any locale not listed, read "Part II". Owner,
+ * A Part's number as a heading prints it in `locale`, as a volume (owner,
+ * 2026-11-29: "Part 1 -> Vol 1"): "Vol 2", "Vol. 2", "Том 2"; English, and
+ * any locale not listed, read "Vol 2". Owner,
  * 2026-11-29: chapter and section titles stay English on translated pages.
  */
 const PART_WORD: Record<string, (n: string) => string> = {
-  ar: (n) => `الجزء ${n}`,
-  es: (n) => `Parte ${n}`,
-  fr: (n) => `Partie ${n}`,
-  ru: (n) => `Часть ${n}`,
-  zh: (n) => `第 ${n} 部分`,
+  ar: (n) => `المجلد ${n}`,
+  es: (n) => `Vol. ${n}`,
+  fr: (n) => `Vol. ${n}`,
+  ru: (n) => `Том ${n}`,
+  zh: (n) => `第 ${n} 卷`,
 };
-export function partLabel(locale: string, roman: string): string {
-  return (PART_WORD[locale.split("-")[0]!] ?? ((n: string) => `Part ${n}`))(roman);
+export function partLabel(locale: string, n: string): string {
+  return (PART_WORD[locale.split("-")[0]!] ?? ((v: string) => `Vol ${v}`))(n);
 }
 
 const ABSTRACT_WORD: Record<string, string> = { ar: "الملخص", es: "Resumen", fr: "Résumé", ru: "Аннотация", zh: "摘要" };
