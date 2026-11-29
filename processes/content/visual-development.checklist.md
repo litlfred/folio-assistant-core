@@ -117,7 +117,7 @@ How every visual in a folio is made: a mathematical figure, a sketch, a business
 
 ### Decide — Entries agree? (`GW_Agree`)
 
-- `no` when two reviewers give opposite verdicts on the same criterion.
+- `no` when two entries, agent or human, give opposite verdicts on the same criterion.
 - Call `workflow_complete` with `node: "GW_Agree"` and `outcome` set to the label that holds:
   - «no» → `Call_Adjudicate` (Adjudicate the disagreement)
   - «yes» → `GW_Route` (Where is the fault?)
@@ -126,8 +126,8 @@ How every visual in a folio is made: a mathematical figure, a sketch, a business
 
 - Who: the `Review panel (agents)` lane (role `reviewer`).
 - Skill: `adjudication`.
-- What: adjudication.bpmn.
-- A subprocess (`Process_Adjudication`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
+- What: The general criterion adjudication (criterion-adjudication.bpmn), the same one voice review uses, by agents or a person.
+- A subprocess (`Process_CriterionAdjudication`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `GW_Route` (Where is the fault?)
 
 ### Decide — Where is the fault? (`GW_Route`)
@@ -144,7 +144,7 @@ How every visual in a folio is made: a mathematical figure, a sketch, a business
 
 - Who: the `Author (person)` lane (role `author`).
 - Skill: `visual-development`, `before-after-preview`.
-- What: The author sees the candidates side by side, with captions and the QA summary, and picks one, or sends it back.
+- What: The author sees the candidates side by side, with captions and the QA summary (any `figure-spec-conformance` warning shown beside its candidate, as a warning that does not block), and picks one, or sends it back.
 - Record it: `workflow_complete` with `node: "Task_Choose"`.
 - next: → `GW_Approved` (Approved?)
 
