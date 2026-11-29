@@ -75,14 +75,18 @@ whose text the site withholds for rights reasons shows no excerpt. The
 source itself is reached through the entry's page and its view panel.
 
 The **snapshot** shows the same statement as printed, because a formula
-seldom survives text extraction. It is cropped to that one statement, on one
-page, and never more than half the page's height (a longer one is cut, and
-said to be). Where the statement cannot be found on the page with confidence
+seldom survives text extraction. It is cropped to that one statement on one
+page, with about five lines of the page above and below it for its setting
+(as `grep -B 5 -A 5` shows a match) and a bar in the margin marking the
+statement's own lines. The statement never takes more than half the page's
+height (a longer one is cut, and said to be), and the whole never more than
+70% of it: the context gives way first. Where the statement cannot be found on the page with confidence
 there is no snapshot, since a wrong crop would show another result under this
 one's name. Only a statement with an excerpt gets one, so a withheld entry
 shows neither. The producer crops from a PDF the library holds, or from the
 entry's open-access copy. Owner, 2026-11-29: *"i also want to see png
-snapshot from sourc"*.
+snapshot from sourc"*, and *"make the snapshot bigger... need to see statement
+close a bit of content. equvlaent of grep -A 5 -B 5 or so"*.
 
 ## Where the reader sees it
 
