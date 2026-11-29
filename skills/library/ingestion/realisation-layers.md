@@ -77,7 +77,7 @@ source itself is reached through the entry's page and its view panel.
 The **snapshot** shows the same statement as printed, because a formula
 seldom survives text extraction. It is cropped to that one statement on one
 page, with about five lines of the page above and below it for its setting
-(as `grep -B 5 -A 5` shows a match) and a bar in the margin marking the
+(as `grep -B 5 -A 5` shows a match) and bars in both margins marking the
 statement's own lines. The statement never takes more than half the page's
 height (a longer one is cut, and said to be), and the whole never more than
 70% of it: the context gives way first. Where the statement cannot be found on the page with confidence
