@@ -77,4 +77,10 @@ describe("contentsList figures and tables", () => {
     expect(out).toContain('<strong>Figures</strong> (1)</summary>\n<ol><li><a href="#fig:1">Figure 1. From paper to digital</a></li></ol>');
     expect(out).toContain('<strong>Tables</strong> (1)</summary>\n<ol><li><a href="#tbl:1">Table 1. BPMN symbols</a></li></ol>');
   });
+
+  test("captionMathKeptForKatex", () => {
+    const fig = `<p><a id="fig:1"></a>\n<strong>Figure 1.</strong> <em>Fibre at <code class="math-inline">q \\to 0</code></em> <a href="#fig:1" class="block-anchor" aria-label="Link to Figure 1"></a></p>`;
+    const out = contentsList(`${ch("chap:one", "One")}${fig}${ch("chap:two", "Two")}`);
+    expect(out).toContain('<a href="#fig:1">Figure 1. Fibre at <code class="math-inline">q \\to 0</code></a>');
+  });
 });

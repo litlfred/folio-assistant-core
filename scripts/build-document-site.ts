@@ -612,8 +612,14 @@ export function contentsList(html: string): string {
         words = /^([\s\S]*?)<\/em><\/p>\s*$/.exec(frame.split("<p><em>").pop() ?? "")?.[1];
       }
       // The caption's words; escaped again below, before they reach the page.
-      const caption = (words ?? "").split(/<[^>]*>/).join("").trim();
-      rows.push({ label: caption ? `${m[1]}. ${caption}` : m[1]!, href: `#${m[3]}` });
+      // Its inline math stays the `code.math-inline` element KaTeX sets, as a
+      // heading's does (owner, 2026-11-29: the Figures list printed
+      // "q \to 0" and "\sigma_0^4\sigma_1^{-1}" as raw TeX, because the
+      // caption was read as text and its math lost its element).
+      const raw = words ?? "";
+      const caption = raw.replace(INLINE_MATH, (c) => texToText(c.replace(/<[^>]*>/g, ""))).split(/<[^>]*>/).join("").trim();
+      const captionHtml = contentsLabelHtml(raw);
+      rows.push({ label: caption ? `${m[1]}. ${caption}` : m[1]!, href: `#${m[3]}`, ...(captionHtml ? { html: `${esc(m[1]!)}. ${captionHtml}` } : {}) });
     }
     // Folded: a paper's figures and tables run to hundreds of rows, and the
     // card is read for its chapters first.
@@ -1680,8 +1686,8 @@ export function texProse(text: string): string {
  * the text's, and a chapter it names links to that chapter
  * ({@link linkChapterMentions}). Empty when the manifest declares none of them.
  */
-/** A built document's version: its commit date (YYYY-MM-DD) and short sha. */
-export interface DocumentVersion { date: string; commit?: string }
+/** A built document's version: its commit date (YYYY-MM-DD), short sha, and where that commit is read. */
+export interface DocumentVersion { date: string; commit?: string; /** The commit's page on GitHub. */ commitUrl?: string }
 
 /**
  * The version of the checkout at `cwd`: the committer date and short sha of
@@ -1690,9 +1696,16 @@ export interface DocumentVersion { date: string; commit?: string }
  */
 export function documentVersion(cwd: string): DocumentVersion {
   try {
-    const out = execFileSync("git", ["-C", cwd, "log", "-1", "--format=%cs %h", "HEAD"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    const [date, commit] = out.split(" ");
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) return { date, ...(commit ? { commit } : {}) };
+    const out = execFileSync("git", ["-C", cwd, "log", "-1", "--format=%cs %h %H", "HEAD"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const [date, commit, full] = out.split(" ");
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      // The sha links to its commit (owner, 2026-11-29: "SHA should be githublilnk"),
+      // on the repository [edit] links to: GITHUB_REPOSITORY in CI, else origin.
+      const origin = detectRepoUrl(cwd);
+      const repo = process.env.GITHUB_REPOSITORY ?? (origin?.includes("github.com") ? ownerRepo(origin) : undefined);
+      const commitUrl = repo && full ? `https://github.com/${repo}/commit/${full}` : undefined;
+      return { date, ...(commit ? { commit } : {}), ...(commitUrl ? { commitUrl } : {}) };
+    }
   } catch {
     // not a checkout: the build date
   }
@@ -1714,7 +1727,7 @@ export async function frontMatter(
   // day (owner, 2026-11-29: "why date messed up", "keeps happening - address
   // route cause"). Without a version, the manifest date as before.
   const version = opts.version;
-  if (version) parts.push(`<p class="fa-date">${esc(version.date)}${version.commit ? ` <span class="fa-date-commit">(commit <code>${esc(version.commit)}</code>)</span>` : ""}</p>`);
+  if (version) parts.push(`<p class="fa-date">${esc(version.date)}${version.commit ? ` <span class="fa-date-commit">(commit ${version.commitUrl ? `<a href="${esc(version.commitUrl)}"><code>${esc(version.commit)}</code></a>` : `<code>${esc(version.commit)}</code>`})</span>` : ""}</p>`);
   else if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
   if (paper.abstract?.trim()) {
     const heading = opts.heading ?? "Abstract";
