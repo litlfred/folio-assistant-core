@@ -103,6 +103,15 @@ describe("build-document-site", () => {
     expect(afterTitle("<p>x</p>", "<p>L</p>")).toBe("<p>L</p><p>x</p>");
   });
 
+  // Owner, 2026-11-29: "i expted link to PDF at top to download". The PDF is
+  // the first link of the line, and the line goes straight under the title,
+  // ahead of the authors and abstract (the build passes `downloads + front`).
+  test("pdfLinkFirst", () => {
+    const line = downloadLinks("handbook", "en/handbook");
+    expect(line.indexOf(".pdf")).toBeGreaterThan(0);
+    expect(line.indexOf(".pdf")).toBeLessThan(line.indexOf(".docx"));
+  });
+
   test("kgNodesPublished", async () => {
     const d = scaffold();
     const out = join(d, "_site");
