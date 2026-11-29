@@ -25,7 +25,7 @@ and the gates that judge content stay here.
 
 <!-- skills:index:begin -->
 
-_56 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
+_57 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
 
 **`skills/`** (1)
 
@@ -33,7 +33,7 @@ _56 skills in 11 directories, generated from each skill's front matter. `bun run
 |---|---|
 | [`deep-document-research`](skills/deep-document-research.md) | Answer a question from a corpus this folio already holds, iteratively, and stop on a stated condition. |
 
-**`skills/content/content-lifecycle-ext/`** (10)
+**`skills/content/content-lifecycle-ext/`** (11)
 
 | Skill | What it is for |
 |---|---|
@@ -47,6 +47,7 @@ _56 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`quality-control`](skills/content/content-lifecycle-ext/quality-control.md) | Apply the publication quality gates to an aggregate of QA output, and decide whether it clears. |
 | [`registry-authority-contract`](skills/content/content-lifecycle-ext/registry-authority-contract.md) | The contract the `external-registry` role is held to when a candidate source is checked against the body that publishes it: resolve the identifier through its own API and return the record, so… |
 | [`review-comments`](skills/content/content-lifecycle-ext/review-comments.md) | Reviewer comments on a folio's edit-set, from a tagged pull-request comment to a structured todo on the review page. |
+| [`visual-development`](skills/content/content-lifecycle-ext/visual-development.md) | Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run the generic and… |
 
 **`skills/content/folio-document-adapter/`** (16)
 
