@@ -98,7 +98,8 @@ import { documentTexFences, texSvgIndex } from "./document-tex-fences.ts";
 import { glossaryEntries, linkGlossaryTables, linkTerms, termLinks as glossaryTermLinks, type GlossaryEntry, type TermLink } from "./glossary-term-links.ts";
 import { findReferenceList, libraryLinks, linkCitations, type LibraryLink } from "./citation-links.ts";
 import { externalGlossaries, firstGlossaryLabel, withExternalGlossaries } from "./external-glossaries.ts";
-import { referenceSegment } from "../schemas/reference.ts";
+import { referenceSegment, yearOf } from "../schemas/reference.ts";
+import { collect } from "./bibliography-page.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
 import { LOCALE_STYLE, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
@@ -169,7 +170,7 @@ const PAGE_STYLE = `<style>
   h1, h2, h3 { line-height: 1.25; }
 ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
-  dfn.defterm { font-style: normal; font-weight: 600; }
+  dfn.defterm { font-style: italic; font-weight: inherit; }
   .cite { color: var(--muted); }
   .fa-blk:empty { min-height: 3rem; }
   .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
@@ -233,7 +234,7 @@ export { DOC_CLASS };
 const THEMED_STYLE = `
 .${DOC_CLASS} :target, .${DOC_CLASS} [id] { scroll-margin-top: 4rem; }
 .${DOC_CLASS} .katex-display { overflow-x: auto; overflow-y: hidden; }
-.${DOC_CLASS} dfn.defterm { font-style: normal; font-weight: 600; }
+.${DOC_CLASS} dfn.defterm { font-style: italic; font-weight: inherit; }
 .${DOC_CLASS} .cite { opacity: .72; }
 .${DOC_CLASS} .fa-blk:empty { min-height: 3rem; }
 .${DOC_CLASS} .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
@@ -342,7 +343,33 @@ export function pageContents(html: string): string {
 }
 
 /** A row of the page's contents: a Part's rows are its chapters, a chapter's its sections. */
-interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[] }
+interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[]; /** The label as HTML, its math kept as `code.math-inline` for KaTeX. */ html?: string }
+
+/** Greek letters and common operators a contents label can show as text, where KaTeX does not run (the rail's JSON). */
+const TEX_TEXT: Record<string, string> = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", zeta: "ζ", eta: "η", theta: "θ", vartheta: "ϑ", iota: "ι", kappa: "κ",
+  lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π", varpi: "ϖ", rho: "ρ", varrho: "ϱ", sigma: "σ", varsigma: "ς", tau: "τ", upsilon: "υ", phi: "φ", varphi: "φ",
+  chi: "χ", psi: "ψ", omega: "ω", Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ", Upsilon: "Υ", Phi: "Φ", Psi: "Ψ", Omega: "Ω",
+  otimes: "⊗", oplus: "⊕", times: "×", cdot: "·", to: "→", infty: "∞", leq: "≤", geq: "≥", le: "≤", ge: "≥", neq: "≠", in: "∈", partial: "∂", hbar: "ħ", ell: "ℓ",
+};
+
+/**
+ * Inline TeX as plain text, for a place that cannot typeset it: `\chi` -> χ,
+ * `\mathrm{tr}_M` -> tr_M, `\mathfrak{V}` -> V. Never leaves a backslash
+ * command for a reader to see (owner, 2026-11-29: the contents showed
+ * "\Delta\mathrm{tr}_M machinery").
+ */
+export function texToText(tex: string): string {
+  // One pass, command by command: `\Delta\mathrm{tr}` must not first become `\Deltatr`.
+  const FONT = /^(?:mathrm|mathbf|mathit|mathsf|mathcal|mathfrak|mathbb|operatorname|text|textrm|textit|boldsymbol|mathscr)$/;
+  return tex
+    .replace(/\\([A-Za-z]+)\s*(?:\{([^{}]*)\})?/g, (_m, name: string, arg: string | undefined) =>
+      FONT.test(name) ? (arg ?? "") : (TEX_TEXT[name] ?? "") + (arg ?? ""))
+    .replace(/\\[,;:! ]/g, " ")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 /**
  * The Parts (`h2.fa-part`, {@link withParts}), chapters (`h2`) and sections
@@ -367,11 +394,24 @@ function contentsTree(html: string): ContentsRow[] {
     const ent: Record<string, string> = { quot: '"', lt: "<", gt: ">", "#x27": "'", "#39": "'", amp: "&" };
     return t.replace(/&(quot|lt|gt|#x27|#39|amp);/g, (_m, e: string) => ent[e]!).replace(/\s+/g, " ").trim();
   };
+  // A heading's math is `code.math-inline` until KaTeX runs; read as text, its
+  // TeX source would reach the contents raw. Each is held out by a marker, so
+  // the plain label gets a text fallback and the HTML label keeps the math.
+  const MATH = /<code class="[^"]*\bmath-inline\b[^"]*">([\s\S]*?)<\/code>/g;
+  const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const labels = (h: string): { label: string; html?: string } => {
+    const tex: string[] = [];
+    const marked = text(h.replace(MATH, (_m, t: string) => `\uE000${tex.push(text(t)) - 1}\uE001`));
+    if (!tex.length) return { label: marked };
+    const label = marked.replace(/\uE000(\d+)\uE001/g, (_m, i: string) => texToText(tex[Number(i)]!)).replace(/\s+/g, " ").trim();
+    const html = escHtml(marked).replace(/\uE000(\d+)\uE001/g, (_m, i: string) => `<code class="math-inline">${escHtml(tex[Number(i)]!)}</code>`);
+    return { label, html };
+  };
   let part: ContentsRow | undefined;
   let chapter: ContentsRow | undefined;
   const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\2>/g;
   for (const m of html.matchAll(re)) {
-    const row: ContentsRow = { label: text(m[4]!), href: `#${m[1]}` };
+    const row: ContentsRow = { ...labels(m[4]!), href: `#${m[1]}` };
     if (!row.label) continue;
     if (m[2] === "h2" && /\bclass="[^"]*\bfa-part\b/.test(m[3]!)) {
       part = { ...row, part: true };
@@ -477,9 +517,9 @@ export function contentsList(html: string): string {
   const entries = contentsTree(html);
   if (entries.length < 2) return "";
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  type Row = { label: string; href?: string; items?: readonly Row[] };
+  type Row = { label: string; html?: string; href?: string; items?: readonly Row[] };
   const list = (rows: readonly Row[]): string =>
-    `<ol>${rows.map((r) => `<li><a href="${esc(r.href ?? "")}">${esc(r.label)}</a>${r.items?.length ? list(r.items) : ""}</li>`).join("")}</ol>`;
+    `<ol>${rows.map((r) => `<li><a href="${esc(r.href ?? "")}">${r.html ?? esc(r.label)}</a>${r.items?.length ? list(r.items) : ""}</li>`).join("")}</ol>`;
   const numbered = (kind: string) => {
     const rows: Row[] = [];
     const re = new RegExp(`<strong>(${kind} [^<]+?)\\.?</strong>\\s*(?:<em>([\\s\\S]*?)</em>)?\\s*<a href="#([^"]+)" class="block-anchor"`, "g");
@@ -1122,7 +1162,14 @@ const PAPER_STYLE = `<style>
   ${THEOREMS.map((k) => `.fa-block-${k} :is(strong, .fa-block-kind, a, code, .katex)`).join(", ")} { font-style: normal; }
   ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
   .fa-block-proof .fa-block-kind { font-weight: 400; font-style: italic; }
-  .fa-block :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 600; font-style: normal; margin: .8em 0 .2em; line-height: inherit; }
+  /* The title after "Remark" / "Theorem" is the block's note, set at the text's
+     weight as amsthm sets it; only the kind label is bold (owner, 2026-11-29:
+     "titles of remarks don't need to be bold"). */
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 400; }
+  /* A heading inside a block is a run-in subheading of that block, not a section:
+     it must not inherit h2's centred small caps, which made a remark's subheading
+     read as a new chapter (owner, 2026-11-29: "random centering of text"). */
+  .fa-block :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 600; font-style: normal; font-variant: normal; text-align: start; text-transform: none; letter-spacing: 0; margin: .8em 0 .2em; line-height: inherit; }
   .fa-block .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; text-align: center; }
   .fa-block pre { overflow-x: auto; max-width: 100%; }
   .fa-tex { margin: .75em 0; text-align: center; overflow-x: auto; max-width: 100%; }
@@ -1168,7 +1215,7 @@ export function katexMacros(paperMacros: Record<string, { tex: string }> | undef
 }
 
 /** `\cite{a,b}` -> a muted `[a, b]`, outside fenced code. */
-export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: string } = {}): string {
+export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: string; labels?: ReadonlyMap<string, string>; report?: (message: string) => void } = {}): string {
   // Per fenced/unfenced run rather than per line: a `\cite{a,\n b}` wrapped by
   // the author's line breaks is one citation (qou notation-collisions, found
   // by the rendered-content QA as visible raw TeX).
@@ -1198,11 +1245,19 @@ export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: stri
       // With a bibliography to point at, each key links to its entry's own
       // page there (bean 63q4): `<url>/<key>/`, a slash address, no `#`.
       const base = opts.bibliographyUrl?.replace(/\/*$/, "/");
-      const shown = base
-        ? list.map((k) => `<a href="${esc(base)}${esc(referenceSegment(k))}/">${esc(k)}</a>`).join(", ")
-        : esc(list.join(", "));
+      // A reader sees "Śniady 2005", not the key `sniady2006asymptotics`
+      // (owner, 2026-11-29: raw keys on the page read as broken citations).
+      // A key the bibliography does not hold stays visible, marked, and is
+      // reported, so a broken citation is never silently prettified.
+      const known = (k: string) => !opts.labels || opts.labels.has(k);
+      for (const k of list) if (!known(k)) opts.report?.(`citation key \`${k}\` is not in any declared bibliography`);
+      const text = (k: string) => esc(opts.labels?.get(k) ?? k);
+      const shown = list
+        .map((k) => (base && known(k) ? `<a href="${esc(base)}${esc(referenceSegment(k))}/">${text(k)}</a>` : text(k)))
+        .join(opts.labels ? "; " : ", ");
       const after = note?.trim() ? `, ${esc(note.trim().replace(/~/g, " "))}` : "";
-      return `<span class="cite" data-keys="${esc(list.join(" "))}">[${shown}${after}]</span>`;
+      const unresolved = list.some((k) => !known(k)) ? " cite-unresolved" : "";
+      return `<span class="cite${unresolved}" data-keys="${esc(list.join(" "))}">[${shown}${after}]</span>`;
     });
   }
 }
@@ -1216,6 +1271,25 @@ interface MdNode {
   children?: MdNode[];
   position?: { start: { offset?: number }; end: { offset?: number } };
   data?: { hName?: string; hProperties?: Record<string, unknown> };
+}
+
+/**
+ * Each declared reference's author-year label, `Śniady 2005`, `Jones and
+ * Wenzl 1987`, `Freyd et al. 1985`, keyed by its citation key: the
+ * bibliographies the checkout's instances declare ({@link collect}).
+ */
+export function citationLabels(repoRoot: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of collect(repoRoot).entries) {
+    const r = e.ref;
+    if (out.has(r.id)) continue;
+    const names = (r.author ?? r.editor ?? []).map((n) => n.family ?? n.literal ?? n.given ?? "").filter(Boolean);
+    const who = names.length === 0 ? "" : names.length === 1 ? names[0]! : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]} et al.`;
+    const year = yearOf(r) ?? "";
+    const title = typeof r.title === "string" ? r.title.split(/\s+/).slice(0, 4).join(" ") + (r.title.split(/\s+/).length > 4 ? "…" : "") : "";
+    out.set(r.id, [who || title || r.id, year].filter(Boolean).join(" "));
+  }
+  return out;
 }
 
 /** `:defterm` / `:refterm` -> a definition and its link; any other directive back to its source text. */
@@ -1299,6 +1373,8 @@ export async function renderDocumentHtml(
   opts: {
     math: boolean;
     bibliographyUrl?: string;
+    /** Each citation key's author-year label ({@link citationLabels}); absent, keys are shown as written. */
+    citationLabels?: ReadonlyMap<string, string>;
     termLinks?: readonly TermLink[];
     /** The document's own glossary entries: each Term cell of a glossary table links its row on the glossary-folder page. */
     glossaryEntries?: readonly GlossaryEntry[];
@@ -1310,7 +1386,7 @@ export async function renderDocumentHtml(
   },
 ): Promise<string> {
   const fenced = documentTexFences(markdown, { math: opts.math, svgs: opts.texSvgs ?? new Map(), used: opts.texUsed });
-  const source = citationsToHtml(opts.math ? texInMarkdown(displayMathLines(fenced)) : fenced, { bibliographyUrl: opts.bibliographyUrl });
+  const source = citationsToHtml(opts.math ? texInMarkdown(displayMathLines(fenced)) : fenced, { bibliographyUrl: opts.bibliographyUrl, labels: opts.citationLabels, report: opts.report });
   const base = opts.math ? remark().use(remarkMath) : remark();
   const proc = base.use(remarkGfm).use(remarkDirective).use(glossaryDirectives(source)).use(linkGlossaryTables(opts.glossaryEntries ?? [], opts.report)).use(linkTerms(opts.termLinks ?? [])).use(remarkHtml, { sanitize: false });
   return String(await proc.process(source));
@@ -1631,6 +1707,7 @@ export async function buildDocumentSite(
   const contentType = readHarnessConfig(repoRoot)?.contentType;
   const suggestProfiles = contentType ? await bundleEditorProfiles(repoRoot, contentType, join(outDir, ...SUGGEST_DIR.split("/")), "") : [];
   let library: LibraryLink[] | undefined;
+  let citeLabels: Map<string, string> | undefined;
   /** Every node this site serves at its IRI ({@link writeNodeIris}). */
   const iriNodes: PublishedNode[] = [];
   // A block of one document may link into another of the same folio,
@@ -1677,7 +1754,7 @@ export async function buildDocumentSite(
     const texSvgs = texSvgIndex(dirname(d.path));
     const texUsed = new Set<string>();
     const render = async (md: string) => {
-      const rendered = await renderDocumentHtml(siteCrossDocumentRefs(md, d.slug, crossDocs), { math, bibliographyUrl: opts.bibliographyUrl, termLinks, glossaryEntries: tableEntries, report, texSvgs, texUsed });
+      const rendered = await renderDocumentHtml(siteCrossDocumentRefs(md, d.slug, crossDocs), { math, bibliographyUrl: opts.bibliographyUrl, citationLabels: (citeLabels ??= citationLabels(repoRoot)), termLinks, glossaryEntries: tableEntries, report, texSvgs, texUsed });
       const h = withExternalGlossaries(
         linkedSvgFigures(withLiveFigures(siteCrossDocumentLinks(rendered, d.slug, crossDocs), live), dirname(d.path)),
         firstEntry,
