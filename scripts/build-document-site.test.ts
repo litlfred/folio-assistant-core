@@ -418,6 +418,12 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(f).not.toContain("2026-03-21");
   });
 
+  test("frontMatterLinksTheCommit", async () => {
+    // owner, 2026-11-29: "SHA should be githublilnk".
+    const f = await frontMatter({ authors: ["A"] }, async (m) => m, [], { version: { date: "2026-11-29", commit: "abc1234", commitUrl: "https://github.com/o/r/commit/abc1234ffff" } });
+    expect(f).toContain('(commit <a href="https://github.com/o/r/commit/abc1234ffff"><code>abc1234</code></a>)');
+  });
+
   test("documentVersionIsNeverOlderThanHead", () => {
     const v = documentVersion(import.meta.dir);
     expect(v.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
