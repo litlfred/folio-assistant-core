@@ -289,6 +289,16 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(out).toContain("\\cite{c}");
   });
 
+  test("citedKeysShowAuthorYear", () => {
+    // owner, 2026-11-29: "[sniady2006asymptotics]" on the page reads as a broken citation.
+    const labels = new Map([["sniady2006asymptotics", "Śniady 2005"], ["jw", "Jones and Wenzl 1987"]]);
+    const reports: string[] = [];
+    const out = citationsToHtml("By \\cite[Prop.~3.4]{sniady2006asymptotics} and \\cite{jw, nokey}.", { labels, report: (m) => reports.push(m) });
+    expect(out).toContain('<span class="cite" data-keys="sniady2006asymptotics">[Śniady 2005, Prop. 3.4]</span>');
+    expect(out).toContain('<span class="cite cite-unresolved" data-keys="jw nokey">[Jones and Wenzl 1987; nokey]</span>');
+    expect(reports).toEqual(["citation key `nokey` is not in any declared bibliography"]);
+  });
+
   test("citedKeysLinkBibliography", () => {
     const url = "https://litlfred.github.io/folio-assistant/folio-assistant-core/bibliography/references/";
     const out = citationsToHtml("As in \\cite[p.~3]{garoufalidis2004, a:b}.", { bibliographyUrl: url });
