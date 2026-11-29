@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { leanLinks } from "./build-document-site.ts";
-import { declOf, docsFromIndex, kgIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
+import { declOf, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
 
 describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
   test("a lean.ref names its declaration, package prefix or not", () => {
@@ -18,6 +18,26 @@ describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
     const m = docsFromIndex(idx, "lean", new Set(["QOU.B.y", "QOU.Missing"]));
     expect(m.get("QOU.B.y")).toBe("lean/#/m/QOU.B/QOU.B.y");
     expect(m.has("QOU.Missing")).toBe(false);
+  });
+
+  test("a thin-page render links a paged declaration's page and node, else its module page's anchor (owner, 2026-11-28)", () => {
+    const idx = kgIndex(
+      { modules: [{ name: "QOU.A", page: "m/QOU.A/" }, { name: "QOU.B", page: "m/QOU.B/" }] },
+      [["QOU.A.x", 0, 0, "QOU.A.x"], ["QOU.B.y", 1, 2], ["QOU.B.bad", 1, 0, "../../evil"]],
+    );
+    const m = docsFromIndex(idx, "en/lean/qou", new Set(["QOU.A.x", "QOU.B.y", "QOU.B.bad"]));
+    expect(m.get("QOU.A.x")).toBe("en/lean/qou/d/QOU.A.x/");
+    expect(m.get("QOU.B.y")).toBe("en/lean/qou/m/QOU.B/#QOU.B.y");
+    // A stem that is not a safe path segment is ignored: the module anchor instead.
+    expect(m.get("QOU.B.bad")).toBe("en/lean/qou/m/QOU.B/#QOU.B.bad");
+    expect(nodeFromIndex(idx, "en/lean/qou", "QOU.A.x")).toEqual({
+      node: "en/lean/qou/data/d/QOU.A.x.jsonld",
+      module: "en/lean/qou/data/m/QOU.A.jsonld",
+      render: "en/lean/qou/lean-decl.js",
+      css: "en/lean/qou/style.css",
+    });
+    expect(nodeFromIndex(idx, "en/lean/qou", "QOU.B.y")).toBeUndefined();
+    expect(linkFromPage("en/quantum-observable-universe", "en/lean/qou/data/d/QOU.A.x.jsonld")).toBe("../lean/qou/data/d/QOU.A.x.jsonld");
   });
 
   test("doc-gen4's static HTML is the fallback, and a link out of the render is refused", () => {

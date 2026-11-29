@@ -5,6 +5,11 @@ Feature: links from one document of a folio to another (issue #841)
     When the folio's documents are listed
     Then guide and toolkit are listed and a folder with no manifest is not
 
+  @test:scripts/cross-document-refs.test.ts::the_folio's_documents::folio.ts_orders_them,_and_any_it_does_not_list_follow_by_slug
+  Scenario: the folio says which document comes first
+    When folio.ts lists main, then beta, and the folio also holds alpha
+    Then the documents are main, beta, alpha
+
   @test:scripts/cross-document-refs.test.ts::the_folio's_documents::places_are_counted_in_manifest_order
   Scenario: chapters, sections, subsections and blocks are numbered in manifest order
     When the guide's places are counted

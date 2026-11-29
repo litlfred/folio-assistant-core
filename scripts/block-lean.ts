@@ -62,6 +62,19 @@ export interface BlockLeanFacts {
   status?: "compiled" | "drafted" | "stubbed";
   source?: string;
   docs?: string;
+  /** The declaration's KG node (the rendered declaration), its module shard, the script that draws it and its stylesheet: what the ∀ panel loads. */
+  node?: string;
+  module?: string;
+  render?: string;
+  css?: string;
+}
+
+/** Where a declaration's KG node is, and how to draw it (lean-kg-pages: `data/d/<stem>.jsonld`, `lean-decl.js`). */
+export interface LeanNodeLinks {
+  node: string;
+  module?: string;
+  render: string;
+  css?: string;
 }
 
 /** What every block of one checkout shares: where its sources link, and which declarations have a rendered page. */
@@ -76,6 +89,8 @@ export interface LeanLinkContext {
    * a context that serves several papers' sub-KGs (the glossary's).
    */
   docs?: (decl: string, paperDir?: string) => string | undefined;
+  /** A declaration's KG node, as the block's page links it; undefined when the render has no node for it. */
+  node?: (decl: string, paperDir?: string) => LeanNodeLinks | undefined;
 }
 
 /** The declaration a `lean.ref` names: `qou:QOU.Foo.bar` → `QOU.Foo.bar`. */
@@ -185,19 +200,35 @@ export function leanDocs(repoRoot: string, paperDir?: string): LeanDocsEntry | u
  * - `static` — doc-gen4's own HTML, a non-default fallback: its
  *   `declarations/declaration-data.bmp` gives each name a `docLink`.
  */
-export type LeanIndex = { kind: "kg"; moduleOf: ReadonlyMap<string, string> } | { kind: "static"; docLink: ReadonlyMap<string, string> };
+export type LeanIndex =
+  | {
+      kind: "kg";
+      moduleOf: ReadonlyMap<string, string>;
+      /** A paged declaration's stem (`names.json` row's fourth element; lean-kg-pages): it has a page `d/<stem>/` and a node `data/d/<stem>.jsonld`. */
+      stemOf?: ReadonlyMap<string, string>;
+      /** A module's thin page under the route (`index.json` `modules[].page`), when the render is thin pages. */
+      pageOf?: ReadonlyMap<string, string>;
+    }
+  | { kind: "static"; docLink: ReadonlyMap<string, string> };
 
 /** A {@link LeanIndex} from the KG's `index.json` and `names.json`, or undefined when they do not have that shape. */
 export function kgIndex(index: unknown, names: unknown): LeanIndex | undefined {
   const mods = (index as { modules?: Array<{ name?: unknown }> } | undefined)?.modules;
   if (!Array.isArray(mods) || !Array.isArray(names)) return undefined;
   const moduleOf = new Map<string, string>();
+  const stemOf = new Map<string, string>();
+  const pageOf = new Map<string, string>();
+  const SAFE = /^[A-Za-z0-9_'~-][A-Za-z0-9_.'~-]*$/;
+  for (const m of mods as Array<{ name?: unknown; page?: unknown }>) {
+    if (typeof m?.name === "string" && typeof m.page === "string" && /^m\/[A-Za-z0-9_'~-][A-Za-z0-9_.'~-]*\/$/.test(m.page)) pageOf.set(m.name, m.page);
+  }
   for (const row of names) {
     if (!Array.isArray(row) || typeof row[0] !== "string" || typeof row[1] !== "number") continue;
     const m = mods[row[1]]?.name;
     if (typeof m === "string" && /^[^\s/#?]+$/.test(m)) moduleOf.set(row[0], m);
+    if (typeof row[3] === "string" && SAFE.test(row[3])) stemOf.set(row[0], row[3]);
   }
-  return { kind: "kg", moduleOf };
+  return { kind: "kg", moduleOf, ...(stemOf.size ? { stemOf } : {}), ...(pageOf.size ? { pageOf } : {}) };
 }
 
 /** A {@link LeanIndex} from doc-gen4's `declaration-data.bmp` (`{ declarations: { <name>: { docLink } } }`). */
@@ -224,13 +255,33 @@ export function docsFromIndex(index: LeanIndex | undefined, route: string, wante
   for (const name of wanted) {
     if (index.kind === "kg") {
       const m = index.moduleOf.get(name);
-      if (m) out.set(name, `${route}/#/m/${m}/${encodeURIComponent(name)}`);
+      const stem = index.stemOf?.get(name);
+      const page = m ? index.pageOf?.get(m) : undefined;
+      // Thin pages (lean-kg-pages): the declaration's own page, else its anchor
+      // on its module's page; an older render: the viewer's hash route.
+      if (stem) out.set(name, `${route}/d/${stem}/`);
+      else if (page) out.set(name, `${route}/${page}#${encodeURIComponent(name)}`);
+      else if (m) out.set(name, `${route}/#/m/${m}/${encodeURIComponent(name)}`);
     } else {
       const l = index.docLink.get(name);
       if (l) out.set(name, `${route}/${l}`);
     }
   }
   return out;
+}
+
+/**
+ * A paged declaration's KG node under `route` (site-root links): the node, its
+ * module shard (the fallback the renderer tries), the renderer and the
+ * signature stylesheet. Undefined for a declaration without a node, or a
+ * render that is not thin pages.
+ */
+export function nodeFromIndex(index: LeanIndex | undefined, route: string, name: string): LeanNodeLinks | undefined {
+  if (index?.kind !== "kg") return undefined;
+  const stem = index.stemOf?.get(name);
+  if (!stem) return undefined;
+  const m = index.moduleOf.get(name);
+  return { node: `${route}/data/d/${stem}.jsonld`, ...(m ? { module: `${route}/data/m/${m}.jsonld` } : {}), render: `${route}/lean-decl.js`, css: `${route}/style.css` };
 }
 
 /** A site-root link (`lean/#/m/…`, `lean/QOU/A.html#x`) relative to the page directory `pageDir`. */
@@ -346,5 +397,6 @@ export function blockLean(block: Block, tsPath: string, paperDir: string, repoRo
     source = undefined;
   }
   const docs = ctx.docs?.(decl, paperDir);
-  return { decl, status, ...(source ? { source } : {}), ...(docs ? { docs } : {}) };
+  const node = ctx.node?.(decl, paperDir);
+  return { decl, status, ...(source ? { source } : {}), ...(docs ? { docs } : {}), ...(node ?? {}) };
 }

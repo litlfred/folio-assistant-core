@@ -43,10 +43,13 @@
       <bpmn:outgoing>F1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Task_Review" name="Review and record feedback">
-      <bpmn:documentation>The reviewer this folio binds. authoring-document relaxes the base SME step precisely because no single lane fits every document. Review the rendered folio, not a description of it, and record the feedback. The outcome is iterate — back to authoring — or approved for the publication path.</bpmn:documentation>
+      <bpmn:documentation>The reviewer this folio binds. authoring-document relaxes the base SME step precisely because no single lane fits every document. Review the rendered folio — including negative-voice hygiene (zero agent-to-author/editor/coder discussions), agent-audit-update warnings, author's voice calibrated to the subject-matter audience, and KG-kind-bound empirical paper and trusted-data-observatory references — and record the feedback. The outcome is iterate — back to authoring — or approved for the publication path.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="content-review"/>
         <bootstrap.processes:skill ref="staging-review"/>
+        <bootstrap.processes:skill ref="negative-voice-and-audience-review"/>
+        <bootstrap.processes:skill ref="empirical-paper-results"/>
+        <bootstrap.processes:skill ref="trusted-data-observatory"/>
       </bpmn:extensionElements>
       <bpmn:incoming>F1</bpmn:incoming>
       <bpmn:outgoing>F2</bpmn:outgoing>

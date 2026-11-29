@@ -62,9 +62,24 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 - Skill: `document-authoring`, `normative-statements`.
 - What: Every block edit runs the HCI validation gate — see editing-hci-validation.bpmn.
 - Record it: `workflow_complete` with `node: "Task_AuthorBlocks"`.
+- next: → `GW_NeedsVisual` (Needs a visual?)
+
+### Decide — Needs a visual? (`GW_NeedsVisual`)
+
+- Asked of every block this round touched: does a reader need a picture here (a shape, a deformation, a process, a comparison that prose alone would mislead on)?
+- Call `workflow_complete` with `node: "GW_NeedsVisual"` and `outcome` set to the label that holds:
+  - «yes» → `Call_VisualDevelopment` (Develop the visual)
+  - «no» → `Task_ProfileCheck` (Check the profile)
+
+### 6. Develop the visual (`Call_VisualDevelopment`)
+
+- Who: the `Authoring agent (system)` lane (role `authoring-agent`).
+- Skill: `visual-development`.
+- What: Process_VisualDevelopment: need, spec, two or more candidates, checks, a blind review panel, caption and the author's choice, for a math figure, a sketch or a business diagram alike.
+- A subprocess (`Process_VisualDevelopment`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `Task_ProfileCheck` (Check the profile)
 
-### 6. Check the profile (`Task_ProfileCheck`)
+### 7. Check the profile (`Task_ProfileCheck`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `content-validate`.
@@ -79,7 +94,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
   - «violations» → `Task_AuthorBlocks` (Author blocks)
   - «clean» → `Task_Validate` (Validate)
 
-### 7. Validate (`Task_Validate`)
+### 8. Validate (`Task_Validate`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `content-validate`.
@@ -87,7 +102,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 - Record it: `workflow_complete` with `node: "Task_Validate"`.
 - next: → `Call_PublishStatements` (Publish extracted statements)
 
-### 8. Publish extracted statements (`Call_PublishStatements`)
+### 9. Publish extracted statements (`Call_PublishStatements`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `publish-extracted-statements`.
@@ -95,7 +110,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 - A subprocess (`Process_PublishExtractedStatements`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `Task_Render` (Render MD, HTML and PDF)
 
-### 9. Render MD, HTML and PDF (`Task_Render`)
+### 10. Render MD, HTML and PDF (`Task_Render`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `document-publishing`.
@@ -103,7 +118,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 - Record it: `workflow_complete` with `node: "Task_Render"`.
 - next: → `Call_ReviewPublish` (Review and publish)
 
-### 10. Review and publish (`Call_ReviewPublish`)
+### 11. Review and publish (`Call_ReviewPublish`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `content-review`.
@@ -118,7 +133,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
   - «yes» → `Call_BeanClose` (Close the bean)
   - «no» → `Task_AuthorBlocks` (Author blocks)
 
-### 11. Close the bean (`Call_BeanClose`)
+### 12. Close the bean (`Call_BeanClose`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `todo-manager`.

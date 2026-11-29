@@ -14,8 +14,10 @@ Part of [Folio Assistant Core](../README.md) 0.1.0, declared as `core-tools`, ho
 | file | what it is | used by |
 |---|---|---|
 | [`index.ts`](index.ts) | a file |  |
+| [`tabular-tools.feature`](tabular-tools.feature) | a file |  |
 | [`tabular-tools.test.ts`](tabular-tools.test.ts) | a file |  |
 | [`archimate-from-glossary/`](archimate-from-glossary/) | _nothing declares what this holds_ | |
+| [`as-drawn-svg/`](as-drawn-svg/) | _nothing declares what this holds_ | |
 | [`bibliography-page/`](bibliography-page/) | _nothing declares what this holds_ | |
 | [`block-actions/`](block-actions/) | _nothing declares what this holds_ | |
 | [`c-value-terms/`](c-value-terms/) | _nothing declares what this holds_ | |
@@ -35,6 +37,8 @@ Part of [Folio Assistant Core](../README.md) 0.1.0, declared as `core-tools`, ho
 | [`glossary-table/`](glossary-table/) | _nothing declares what this holds_ | |
 | [`l1-coverage/`](l1-coverage/) | _nothing declares what this holds_ | |
 | [`mesh-authority/`](mesh-authority/) | _nothing declares what this holds_ | |
+| [`public-comment-changesets/`](public-comment-changesets/) | _nothing declares what this holds_ | |
+| [`publish-extracted-statements/`](publish-extracted-statements/) | _nothing declares what this holds_ | |
 | [`references-extract/`](references-extract/) | _nothing declares what this holds_ | |
 | [`references-render/`](references-render/) | _nothing declares what this holds_ | |
 | [`review-log-watch/`](review-log-watch/) | _nothing declares what this holds_ | |

@@ -69,7 +69,9 @@
     {
       "role": "reviewer",
       "skills": [
-        "document-intake"
+        "document-intake",
+        "empirical-paper-results",
+        "trusted-data-observatory"
       ]
     },
     {
@@ -99,18 +101,22 @@
       "role": "ingestion-agent",
       "skills": [
         "document-intake",
-        "l1-document-ingestion"
+        "empirical-paper-results",
+        "l1-document-ingestion",
+        "trusted-data-observatory"
       ]
     },
     {
       "role": "librarian",
       "skills": [
         "document-intake",
+        "empirical-paper-results",
         "filing-dublin-core",
         "archiving-web-pages",
         "archiving-arxiv",
         "l1-document-ingestion",
-        "dublin-core-renderings"
+        "dublin-core-renderings",
+        "trusted-data-observatory"
       ]
     },
     {

@@ -172,6 +172,11 @@ export function nodeServedFiles(rel: string): { html: string; jsonld: string } {
  * resolves the graph's relative `@id`s against the graph file's URL (the
  * document has no `@base` of its own) would place every node beside the
  * graph file, where nothing is served; an absolute `@id` reads one way only.
+ *
+ * The members' contexts are hoisted into ONE `@context` at the top of the
+ * document ({@link sharedContext}) when they can share one, so the layer
+ * context and `@base` are written once rather than once per node. When they
+ * cannot, every member keeps its own, as it is written at its path.
  */
 export function graphDocument(texts: readonly string[]): string {
   const graph = texts.map((t) => {
@@ -181,7 +186,43 @@ export function graphDocument(texts: readonly string[]): string {
     const hash = node["@id"].indexOf("#");
     return { ...node, "@id": hash === -1 ? iri : `${iri}${node["@id"].slice(hash)}` };
   });
-  return `${JSON.stringify({ "@graph": graph })}\n`;
+  const shared = sharedContext(graph.map((n) => n["@context"]));
+  if (shared === undefined) return `${JSON.stringify({ "@graph": graph })}\n`;
+  return `${JSON.stringify({ "@context": shared, "@graph": graph.map(({ "@context": _, ...rest }) => rest) })}\n`;
+}
+
+/**
+ * The one `@context` every member of a graph can share, or `undefined` when
+ * they cannot (owner 2026-11-29: a repository's graph names its layer context
+ * ONCE, at the top, not once per node).
+ *
+ * Every member written by the generator names the same layer context
+ * (`<iriBase>ns/context/v1.jsonld`) followed by one local object holding the
+ * layer's `@base` and the prefixes that member's types need. Those differ
+ * only in WHICH prefixes they bind, so their union is one context. It is
+ * shared only when that changes nothing a member means: every member's
+ * context is that shape, names the same URL and the same `@base`, and no
+ * prefix is bound to two IRIs. That the union expands every member to the
+ * same triples as its own context did is checked by expansion in the test.
+ * Anything else keeps every member's own context, as before.
+ */
+export function sharedContext(contexts: readonly unknown[]): [string, Record<string, string>] | undefined {
+  if (contexts.length === 0) return undefined;
+  let url: string | undefined;
+  const local: Record<string, string> = {};
+  for (const c of contexts) {
+    if (!Array.isArray(c) || c.length !== 2 || typeof c[0] !== "string") return undefined;
+    const obj = c[1] as unknown;
+    if (obj === null || typeof obj !== "object" || Array.isArray(obj) || typeof (obj as Record<string, unknown>)["@base"] !== "string") return undefined;
+    if (url === undefined) url = c[0];
+    else if (url !== c[0]) return undefined;
+    for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+      if (typeof v !== "string") return undefined;
+      if (k in local && local[k] !== v) return undefined;
+      local[k] = v;
+    }
+  }
+  return [url!, local];
 }
 
 /**

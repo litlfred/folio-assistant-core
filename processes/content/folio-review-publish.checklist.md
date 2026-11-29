@@ -15,7 +15,7 @@ Review a rendered folio and publish it, or send it back with changes.
 ### 1. Review and record feedback (`Task_Review`)
 
 - Who: the `Reviewer` lane (role `reviewer`).
-- Skill: `content-review`, `staging-review`.
+- Skill: `content-review`, `staging-review`, `negative-voice-and-audience-review`, `empirical-paper-results`, `trusted-data-observatory`.
 - What: The reviewer this folio binds.
 - Record it: `workflow_complete` with `node: "Task_Review"`.
 - next: → `Gateway_ReviewOutcome` (Ready to publish?)
