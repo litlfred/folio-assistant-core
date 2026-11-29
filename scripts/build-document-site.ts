@@ -101,7 +101,7 @@ import { referenceSegment } from "../schemas/reference.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
 import { LOCALE_STYLE, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
-import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
+import { blockLean, docsFromIndex, nodeFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
@@ -2022,7 +2022,13 @@ export async function leanLinks(
     const at = docsFromIndex(index, declared.route, wanted).get(name) ?? otherIndexes.map((o) => docsFromIndex(o.index, o.route, wanted).get(name)).find((x) => x !== undefined);
     return at === undefined ? undefined : linkFromPage(pageDir, at);
   };
-  return { ...ctx, docs };
+  // The rendered declaration's KG node, for the ∀ panel to load (lean-kg-pages).
+  const node = (name: string) => {
+    const at = nodeFromIndex(index, declared.route, name) ?? otherIndexes.map((o) => nodeFromIndex(o.index, o.route, name)).find((x) => x !== undefined);
+    if (at === undefined) return undefined;
+    return { node: linkFromPage(pageDir, at.node), ...(at.module ? { module: linkFromPage(pageDir, at.module) } : {}), render: linkFromPage(pageDir, at.render), ...(at.css ? { css: linkFromPage(pageDir, at.css) } : {}) };
+  };
+  return { ...ctx, docs, node };
 }
 
 /** A document's title with its status, "Title - Working Draft", or the title alone. */
