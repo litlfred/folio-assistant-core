@@ -120,7 +120,27 @@ in a published guideline. Each:
 - never reviews a candidate it drew.
 
 The designer is never on its own panel. Disagreement on a criterion goes to
-`Process_Adjudication` (answers `stands` or `withdrawn`).
+the general `Process_CriterionAdjudication`, by agents or a person, the same
+one voice review uses (answers `stands`, `scope` or `dispensation`).
+
+### Spec conformance: a QA warning, adjudicated
+
+Every panel also writes the QA criterion `figure-spec-conformance` for each
+candidate that has a `spec`. It reads the RENDERED figure, not the generator:
+
+- every `spec.mustShow` item is visible and legible at print width;
+- labels and values match `spec.parameters` and the spec's wording;
+- each `spec.invariants` entry agrees with the value its witness records;
+- every claim the caption makes has a `spec.claims` entry, and a
+  `conditional` claim is not captioned as proved.
+
+It is not automated, so it is adjudicated like every non-automated criterion:
+one or more agent entries, each blind to the others, or a human entry, and a
+human entry leads. Its verdict is `pass` or `warn`, never `fail`. A warning
+names each item missing, mislabelled or contradicted, travels to the author at
+the choice, and does not block: only the author decides to redraw the figure or
+to revise the spec. Style and layout are not findings here; the perspectives
+below own them.
 
 ### Perspectives and their criteria
 

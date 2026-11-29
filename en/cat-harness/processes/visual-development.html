@@ -287,7 +287,7 @@
 <button type="button" class="pt-mark" data-task="Call_VisualBusiness" style="left:36.86%;top:55.75%" aria-expanded="false" aria-label="About step: Business diagram" title="About: Business diagram">i</button>
 <button type="button" class="pt-mark" data-task="Task_GenericChecks" style="left:45.34%;top:41.95%" aria-expanded="false" aria-label="About step: Run generic checks" title="About: Run generic checks">i</button>
 <button type="button" class="pt-mark" data-task="Task_Panel" style="left:53.81%;top:79.89%" aria-expanded="false" aria-label="About step: Blind panel review" title="About: Blind panel review">i</button>
-<a class="pt-go" href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/adjudication.html" style="left:60.24%;top:86.21%;width:0.68%;height:2.76%" aria-label="Open subprocess: Adjudicate the disagreement" title="Open subprocess: Adjudicate the disagreement"></a>
+<a class="pt-go" href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/criterion-adjudication.html" style="left:60.24%;top:86.21%;width:0.68%;height:2.76%" aria-label="Open subprocess: Adjudicate the disagreement" title="Open subprocess: Adjudicate the disagreement"></a>
 <button type="button" class="pt-mark" data-task="Call_Adjudicate" style="left:62.29%;top:79.89%" aria-expanded="false" aria-label="About step: Adjudicate the disagreement" title="About: Adjudicate the disagreement">i</button>
 <button type="button" class="pt-mark" data-task="Task_Caption" style="left:70.76%;top:41.95%" aria-expanded="false" aria-label="About step: Write title and caption" title="About: Write title and caption">i</button>
 <button type="button" class="pt-mark" data-task="Task_ColdRead" style="left:75%;top:79.89%" aria-expanded="false" aria-label="About step: Cold read" title="About: Cold read">i</button>
@@ -514,7 +514,7 @@
 
 <ul>
   <li><strong>Called by:</strong> <a href="authoring-a-document.html">Authoring a document</a></li>
-  <li><strong>Calls:</strong> <a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/adjudication.html">Adjudication</a>, <a href="visual-business-diagram.html">Draw a business diagram</a>, <a href="visual-computed.html">Draw a math or data visual</a>, <a href="visual-sketch.html">Sketch a visual</a></li>
+  <li><strong>Calls:</strong> <a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/criterion-adjudication.html">Criterion adjudication</a>, <a href="visual-business-diagram.html">Draw a business diagram</a>, <a href="visual-computed.html">Draw a math or data visual</a>, <a href="visual-sketch.html">Sketch a visual</a></li>
   <li><strong>Names the <code class="language-plaintext highlighter-rouge">visual-development</code> skill without calling this process:</strong> <a href="visual-business-diagram.html">Draw a business diagram</a>, <a href="visual-computed.html">Draw a math or data visual</a>, <a href="visual-sketch.html">Sketch a visual</a> — <code class="language-plaintext highlighter-rouge">activity-calls-skill-process</code> asks whether each should be a call activity.</li>
   <li><strong>Presented on:</strong> no docs page section shows this diagram</li>
   <li><strong>Skill:</strong> <a href="../../../en/cat-harness/processes/skills/visual-development.html"><code class="language-plaintext highlighter-rouge">visual-development</code></a></li>
@@ -622,13 +622,13 @@
       <td><a id="step-Task_Panel"></a><strong>Blind panel review</strong><br /><code class="language-plaintext highlighter-rouge">Task_Panel</code></td>
       <td>Review panel (agents)</td>
       <td><a href="../../../en/cat-harness/processes/skills/visual-development.html"><code class="language-plaintext highlighter-rouge">visual-development</code></a><br /><a href="../../../en/cat-harness/processes/skills/visual-diff.html"><code class="language-plaintext highlighter-rouge">visual-diff</code></a></td>
-      <td>Each reviewer sees <code class="language-plaintext highlighter-rouge">need</code>, <code class="language-plaintext highlighter-rouge">spec</code> and the renders, not the other entries. One QA entry per criterion of its perspective: pass, fail with a located finding and its target (draft, spec or need), or not applicable with a reason. The perspectives are the kind’s (visual-development, section Panels). From the second round, each candidate carries a before/after picture.</td>
+      <td>Each reviewer sees <code class="language-plaintext highlighter-rouge">need</code>, <code class="language-plaintext highlighter-rouge">spec</code> and the renders, not the other entries. One QA entry per criterion of its perspective: pass, fail with a located finding and its target (draft, spec or need), or not applicable with a reason. Every panel also writes <code class="language-plaintext highlighter-rouge">figure-spec-conformance</code> for each candidate that has a <code class="language-plaintext highlighter-rouge">spec</code>: one or more agents read the render against <code class="language-plaintext highlighter-rouge">spec.mustShow</code>, parameters, invariants and claims, and its verdict is pass or warn, never fail. A person may write that entry too, and a human entry leads. The perspectives are the kind’s (visual-development, section Panels). From the second round, each candidate carries a before/after picture.</td>
     </tr>
     <tr>
       <td><a id="step-Call_Adjudicate"></a><strong>Adjudicate the disagreement</strong><br /><code class="language-plaintext highlighter-rouge">Call_Adjudicate</code></td>
       <td>Review panel (agents)</td>
-      <td>calls <a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/adjudication.html">Adjudication</a><br /><a href="../../../en/cat-harness/processes/skills/adjudication.html"><code class="language-plaintext highlighter-rouge">adjudication</code></a></td>
-      <td>adjudication.bpmn. Permitted answers: <code class="language-plaintext highlighter-rouge">stands</code> (the finding is right and is routed) and <code class="language-plaintext highlighter-rouge">withdrawn</code> (the finding is wrong and closes). Recorded on the QA entry, not branched.</td>
+      <td>calls <a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/criterion-adjudication.html">Criterion adjudication</a><br /><a href="../../../en/cat-harness/processes/skills/adjudication.html"><code class="language-plaintext highlighter-rouge">adjudication</code></a></td>
+      <td>The general criterion adjudication (criterion-adjudication.bpmn), the same one voice review uses, by agents or a person. Permitted answers: <code class="language-plaintext highlighter-rouge">stands</code> (the finding is right and is routed), <code class="language-plaintext highlighter-rouge">scope</code> (the criterion should not apply to this figure, fixed on the criterion), and <code class="language-plaintext highlighter-rouge">dispensation</code> (it applies and this figure is a stated exception, on a human entry). Recorded on the QA entry with its reason, not branched here.</td>
     </tr>
     <tr>
       <td><a id="step-Task_Caption"></a><strong>Write title and caption</strong><br /><code class="language-plaintext highlighter-rouge">Task_Caption</code></td>
@@ -646,7 +646,7 @@
       <td><a id="step-Task_Choose"></a><strong>Choose and approve</strong><br /><code class="language-plaintext highlighter-rouge">Task_Choose</code></td>
       <td>Author (person)</td>
       <td><a href="../../../en/cat-harness/processes/skills/visual-development.html"><code class="language-plaintext highlighter-rouge">visual-development</code></a><br /><a href="../../../en/cat-harness/processes/skills/before-after-preview.html"><code class="language-plaintext highlighter-rouge">before-after-preview</code></a></td>
-      <td>The author sees the candidates side by side, with captions and the QA summary, and picks one, or sends it back. Also where a stalled panel lands: the author settles it with lettered options.</td>
+      <td>The author sees the candidates side by side, with captions and the QA summary (any <code class="language-plaintext highlighter-rouge">figure-spec-conformance</code> warning shown beside its candidate, as a warning that does not block), and picks one, or sends it back. Also where a stalled panel lands: the author settles it with lettered options.</td>
     </tr>
     <tr>
       <td><a id="step-Task_Record"></a><strong>Record the figure node</strong><br /><code class="language-plaintext highlighter-rouge">Task_Record</code></td>
@@ -698,7 +698,7 @@
     </tr>
     <tr>
       <td><strong>Entries agree?</strong><br /><code class="language-plaintext highlighter-rouge">GW_Agree</code></td>
-      <td><code class="language-plaintext highlighter-rouge">no</code> when two reviewers give opposite verdicts on the same criterion. <code class="language-plaintext highlighter-rouge">yes</code> goes straight to routing.</td>
+      <td><code class="language-plaintext highlighter-rouge">no</code> when two entries, agent or human, give opposite verdicts on the same criterion. <code class="language-plaintext highlighter-rouge">yes</code> goes straight to routing.</td>
       <td><strong>no</strong> → Adjudicate the disagreement<br /><strong>yes</strong> → Where is the fault?</td>
     </tr>
     <tr>

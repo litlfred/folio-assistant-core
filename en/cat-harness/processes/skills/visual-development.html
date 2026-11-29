@@ -159,7 +159,7 @@
 
 <link rel="stylesheet" href="../../../../assets/css/navbar.css"><script src="../../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../../assets/page-layout.css" data-fa-page-layout><script src="../../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../../.."></head>
 
-<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/visual-development.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#1-state-the-need","label":"State the need","icon":"1"},{"href":"#2-write-the-spec","label":"Write the spec","icon":"2"},{"href":"#computed-visuals","label":"Computed visuals"},{"href":"#3-generic-checks","label":"Generic checks","icon":"3"},{"href":"#4-the-panel","label":"The panel","icon":"4","children":[{"href":"#perspectives-and-their-criteria","label":"Perspectives and their criteria","depth":1}],"fold":"1 sub-section"},{"href":"#5-route-the-findings","label":"Route the findings","icon":"5"},{"href":"#6-caption-choice-record","label":"Caption, choice, record","icon":"6"},{"href":"#fields-on-the-figure-node","label":"Fields on the figure node"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/visual-development.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#1-state-the-need","label":"State the need","icon":"1"},{"href":"#2-write-the-spec","label":"Write the spec","icon":"2"},{"href":"#computed-visuals","label":"Computed visuals"},{"href":"#3-generic-checks","label":"Generic checks","icon":"3"},{"href":"#4-the-panel","label":"The panel","icon":"4","children":[{"href":"#spec-conformance-a-qa-warning-adjudicated","label":"Spec conformance: a QA warning, adjudicated","depth":1},{"href":"#perspectives-and-their-criteria","label":"Perspectives and their criteria","depth":1}],"fold":"2 sub-sections"},{"href":"#5-route-the-findings","label":"Route the findings","icon":"5"},{"href":"#6-caption-choice-record","label":"Caption, choice, record","icon":"6"},{"href":"#fields-on-the-figure-node","label":"Fields on the figure node"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
   <a class="skip-to-main" href="#main-content">Skip to main content</a>
   <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
   <symbol id="svg-link" viewBox="0 0 24 24">
@@ -475,7 +475,35 @@ or <code class="language-plaintext highlighter-rouge">n/a</code> with a reason;<
 </ul>
 
 <p>The designer is never on its own panel. Disagreement on a criterion goes to
-<code class="language-plaintext highlighter-rouge">Process_Adjudication</code> (answers <code class="language-plaintext highlighter-rouge">stands</code> or <code class="language-plaintext highlighter-rouge">withdrawn</code>).</p>
+the general <code class="language-plaintext highlighter-rouge">Process_CriterionAdjudication</code>, by agents or a person, the same
+one voice review uses (answers <code class="language-plaintext highlighter-rouge">stands</code>, <code class="language-plaintext highlighter-rouge">scope</code> or <code class="language-plaintext highlighter-rouge">dispensation</code>).</p>
+<h3 id="spec-conformance-a-qa-warning-adjudicated">
+  
+  
+    <a href="#spec-conformance-a-qa-warning-adjudicated" class="anchor-heading" aria-labelledby="spec-conformance-a-qa-warning-adjudicated"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Spec conformance: a QA warning, adjudicated
+  
+  
+</h3>
+    
+
+<p>Every panel also writes the QA criterion <code class="language-plaintext highlighter-rouge">figure-spec-conformance</code> for each
+candidate that has a <code class="language-plaintext highlighter-rouge">spec</code>. It reads the RENDERED figure, not the generator:</p>
+
+<ul>
+  <li>every <code class="language-plaintext highlighter-rouge">spec.mustShow</code> item is visible and legible at print width;</li>
+  <li>labels and values match <code class="language-plaintext highlighter-rouge">spec.parameters</code> and the spec’s wording;</li>
+  <li>each <code class="language-plaintext highlighter-rouge">spec.invariants</code> entry agrees with the value its witness records;</li>
+  <li>every claim the caption makes has a <code class="language-plaintext highlighter-rouge">spec.claims</code> entry, and a
+<code class="language-plaintext highlighter-rouge">conditional</code> claim is not captioned as proved.</li>
+</ul>
+
+<p>It is not automated, so it is adjudicated like every non-automated criterion:
+one or more agent entries, each blind to the others, or a human entry, and a
+human entry leads. Its verdict is <code class="language-plaintext highlighter-rouge">pass</code> or <code class="language-plaintext highlighter-rouge">warn</code>, never <code class="language-plaintext highlighter-rouge">fail</code>. A warning
+names each item missing, mislabelled or contradicted, travels to the author at
+the choice, and does not block: only the author decides to redraw the figure or
+to revise the spec. Style and layout are not findings here; the perspectives
+below own them.</p>
 <h3 id="perspectives-and-their-criteria">
   
   

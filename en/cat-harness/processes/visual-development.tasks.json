@@ -1683,9 +1683,9 @@
     }
    ],
    "calls": {
-    "name": "Adjudication",
-    "href": "adjudication.html",
-    "diagram": "adjudication.html"
+    "name": "Criterion adjudication",
+    "href": "criterion-adjudication.html",
+    "diagram": "criterion-adjudication.html"
    },
    "role": {
     "name": "reviewer",
