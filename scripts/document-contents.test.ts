@@ -8,7 +8,9 @@ const sec = (id: string, title: string) => `<p><a id="${id}"></a></p>\n<h3>${tit
 describe("contentsList", () => {
   test("chaptersAndSectionsLinked", () => {
     const out = contentsList(`<h1>Doc</h1>\n${ch("chap:one", "One")}${sec("sec:1-1", "One &amp; a half")}${ch("chap:two", "Two")}`);
-    expect(out).toContain('<ol><li><a href="#chap:one">One</a><ol><li><a href="#sec:1-1">One &amp; a half</a></li></ol></li><li><a href="#chap:two">Two</a></li></ol>');
+    expect(out).toContain('<ol><li><details class="fa-contents-sub"><summary><a href="#chap:one">One</a></summary><ol><li><a href="#sec:1-1">One &amp; a half</a></li></ol></details></li><li><a href="#chap:two">Two</a></li></ol>');
+    // A chapter with sections folds, closed when the page loads (owner, 2026-11-29).
+    expect(out).not.toContain('class="fa-contents-sub" open');
   });
 
   test("notAHeading", () => {
