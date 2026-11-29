@@ -358,11 +358,14 @@ const INLINE_MATH = /<code class="language-math math-inline">[\s\S]*?<\/code>/g;
  * math kept as the `code.math-inline` element KaTeX renders (owner,
  * 2026-11-29: the card showed `\mathrm{SU}(2)` and `\mathfrak{V}` as raw TeX,
  * because the label was the heading's text and the math lost its element).
- * Every other tag is dropped, as the plain label drops it.
+ * A heading's `.fa-num` number is kept the same way. Every other tag is
+ * dropped, as the plain label drops it.
  */
 export function contentsLabelHtml(h: string): string {
   const kept: string[] = [];
-  const marked = h.replace(INLINE_MATH, (m) => `\u0000${kept.push(m) - 1}\u0000`);
+  // A heading's own number (`<span class="fa-num">II.1</span>`, section-numbers.ts)
+  // is kept as its element too, so the rail can read it from the card.
+  const marked = h.replace(INLINE_MATH, (m) => `\u0000${kept.push(m) - 1}\u0000`).replace(/<span class="fa-num">[^<]*<\/span>/g, (m) => `\u0000${kept.push(m) - 1}\u0000`);
   let t = "";
   let inTag = false;
   for (const ch of marked) {

@@ -43,6 +43,14 @@ describe("contentsList", () => {
     expect(out).toContain('<a href="#chap:two">Two &amp; three</a>');
   });
 
+  test("headingNumberKept", () => {
+    // The rail reads a row's number from the card (cat-harness-tools#2582).
+    const num = '<span class="fa-num">II.1</span>';
+    const out = contentsList(`${ch("chap:one", `${num} Braids`)}${sec("sec:a", '<span class="fa-num">II.1.1</span> <em>Skein</em>')}${ch("chap:two", "Two")}`);
+    expect(out).toContain(`<a href="#chap:one">${num} Braids</a>`);
+    expect(out).toContain('<a href="#sec:a"><span class="fa-num">II.1.1</span> Skein</a>');
+  });
+
   test("oneChapterNone", () => {
     expect(contentsList(ch("chap:one", "One"))).toBe("");
   });
