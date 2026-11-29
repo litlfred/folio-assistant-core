@@ -56,11 +56,19 @@ Build the L1 knowledge graph from what ingestion derived: Dublin Core, the manif
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `l1-document-ingestion`.
-- What: Each reference list of the source (a References, Bibliography or Further reading section, in any of the six UN languages) becomes folio-reference/v1 nodes with the Tool references-extract: one node per cited work, provenance extracted, derivedFrom the section it was read from, and printed the entry 
+- What: Each reference list of the source (a References, Bibliography or Further reading section, in any of the six UN languages) becomes folio-reference/v1 nodes with the Tool references-extract: one node per cited work, associated to KG nodeKind references, provenance extracted, derivedFrom the section it
 - Record it: `workflow_complete` with `node: "Task_References"`.
+- next: → `Task_OverlayExtractedKg` (Overlay extracted KG node kinds)
+
+### 7. Overlay extracted KG node kinds (`Task_OverlayExtractedKg`)
+
+- Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
+- Skill: `trusted-data-observatory`, `empirical-paper-results`, `l1-document-ingestion`.
+- What: Overlay additional extracted KG node kinds (observatory-datasets under folio-observatory-dataset/v1, empirical-results from papers under folio-empirical-results/v1, extracted-statements, glossary) onto the same library/<bib-slug>/ content source node via overlays.json (folio-source-overlays/v1), kee
+- Record it: `workflow_complete` with `node: "Task_OverlayExtractedKg"`.
 - next: → `Task_Link` (Link L1 nodes into the corpus graph)
 
-### 7. Link L1 nodes into the corpus graph (`Task_Link`)
+### 8. Link L1 nodes into the corpus graph (`Task_Link`)
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `document-intake`.

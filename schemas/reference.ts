@@ -156,6 +156,19 @@ export const ReferenceNodeSchema = z
     printed: z.string().min(1).optional(),
     /** Every place the work can be read, beyond `URL`: alternates, mirrors, repository records. Not CSL. */
     sources: z.array(ReferenceSourceSchema).optional(),
+    /**
+     * Explicit KG node kind this reference is associated with. Defaults to
+     * `"references"` (`folio-reference/v1`), and may name a specialized or
+     * overlaid KG kind (`"library"`, `"catalogue"`, `"observatory-datasets"`,
+     * `"empirical-results"`, `"extracted-statements"`, `"glossary"`, etc.).
+     */
+    nodeKind: z.string().min(1).optional(),
+    /**
+     * Additional KG node kinds overlaid onto the same held content source node
+     * (`heldAt`, e.g. `library/<slug>/`), each carrying extracted KG without
+     * duplicating the underlying bibliographic / Dublin Core record.
+     */
+    overlaidNodeKinds: z.array(z.string().min(1)).optional(),
   })
   .passthrough();
 export type ReferenceNode = z.infer<typeof ReferenceNodeSchema>;
@@ -178,6 +191,14 @@ export const referenceSegment = (key: string): string => key.replace(/[^A-Za-z0-
 
 /** The KG IRI of a reference: `references/<key>`, the one `\cite` already points at. */
 export const referenceIri = (key: string): string => resolveReferenceKey(key);
+
+/**
+ * Every reference is associated to a KG node kind. Returns `ref.nodeKind` when
+ * explicitly set, otherwise `"references"` (`folio-reference/v1`).
+ */
+export function referenceNodeKind(ref: Pick<ReferenceNode, "nodeKind">): string {
+  return ref.nodeKind ?? "references";
+}
 
 /**
  * Every place a reference says its work can be read, in the order a reader
@@ -214,6 +235,8 @@ const NODE_FIELDS = new Set([
   "heldAt",
   "printed",
   "sources",
+  "nodeKind",
+  "overlaidNodeKinds",
   "library",
   "_comment",
   "_generated",
