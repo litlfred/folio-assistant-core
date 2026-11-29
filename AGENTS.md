@@ -25,7 +25,7 @@ and the gates that judge content stay here.
 
 <!-- skills:index:begin -->
 
-_56 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
+_59 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
 
 **`skills/`** (1)
 
@@ -33,12 +33,13 @@ _56 skills in 11 directories, generated from each skill's front matter. `bun run
 |---|---|
 | [`deep-document-research`](skills/deep-document-research.md) | Answer a question from a corpus this folio already holds, iteratively, and stop on a stated condition. |
 
-**`skills/content/content-lifecycle-ext/`** (10)
+**`skills/content/content-lifecycle-ext/`** (12)
 
 | Skill | What it is for |
 |---|---|
 | [`block-change-summary`](skills/content/content-lifecycle-ext/block-change-summary.md) | Post-delivery content block change summary for a folio edit-set: extract changed block labels across `.md`, `.ts` and content-type sibling files, present a per-chapter table with `.md`-first GitHub… |
 | [`content-author`](skills/content/content-lifecycle-ext/content-author.md) | Content Authoring |
+| [`content-block-conventions`](skills/content/content-lifecycle-ext/content-block-conventions.md) | Field-level conventions every content block follows and agents keep getting wrong: formalization status is derived, never stored; uses[] lists immediate neighbours only, in three reference scopes;… |
 | [`content-plan`](skills/content/content-lifecycle-ext/content-plan.md) | Content Planning |
 | [`content-publish`](skills/content/content-lifecycle-ext/content-publish.md) | Content Publication |
 | [`content-retire`](skills/content/content-lifecycle-ext/content-retire.md) | Content Retirement |
@@ -47,6 +48,7 @@ _56 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`quality-control`](skills/content/content-lifecycle-ext/quality-control.md) | Apply the publication quality gates to an aggregate of QA output, and decide whether it clears. |
 | [`registry-authority-contract`](skills/content/content-lifecycle-ext/registry-authority-contract.md) | The contract the `external-registry` role is held to when a candidate source is checked against the body that publishes it: resolve the identifier through its own API and return the record, so… |
 | [`review-comments`](skills/content/content-lifecycle-ext/review-comments.md) | Reviewer comments on a folio's edit-set, from a tagged pull-request comment to a structured todo on the review page. |
+| [`visual-development`](skills/content/content-lifecycle-ext/visual-development.md) | Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run… |
 
 **`skills/content/folio-document-adapter/`** (16)
 
@@ -96,7 +98,7 @@ _56 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`mesh-subject-indexing`](skills/library/cataloguing/mesh-subject-indexing.md) | Assign Medical Subject Headings (MeSH) to a work as a DRAFT for a person to review, in the four stages of skill-pipeline-subject-indexing: over-generate concepts, filter them by NLM's own rules,… |
 | [`ontologist`](skills/library/cataloguing/ontologist.md) | Semantic Ontologist — scans narrative text for ambiguous terms, generates a formal glossary/registry, and produces a mapping linking narrative strings to formal identifiers. |
 
-**`skills/library/ingestion/`** (8)
+**`skills/library/ingestion/`** (9)
 
 | Skill | What it is for |
 |---|---|
@@ -106,6 +108,7 @@ _56 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`l1-coverage`](skills/library/ingestion/l1-coverage.md) | Check that an L1 extraction accounted for every normative sentence in its source publication — captured as a node, or excluded for a fixed-list reason a person signed off. |
 | [`l1-document-ingestion`](skills/library/ingestion/l1-document-ingestion.md) | The detailed method for turning a DOCUMENT in `uploads/` into a complete L1 entry in `library/<bib-slug>/` — which rung reads it and why, what a complete L1 entry holds, why an inferred structure is… |
 | [`publish-extracted-statements`](skills/library/ingestion/publish-extracted-statements.md) | The standard step of adding source documents to a folio's working artifact: every statement extracted from a library source is published readably in the artifact's own pages AND in the shared… |
+| [`realisation-layers`](skills/library/ingestion/realisation-layers.md) | Take a statement from a library source (L1) to a precise reading in words (L2) and an executable form (L3), and show all three side by side wherever the source is shown: the library entry's page and… |
 | [`tabular-metadata`](skills/library/ingestion/tabular-metadata.md) | Extract tabular metadata from a CSV or spreadsheet as CSVW — tables, rows, headers, columns, datatypes and location on sheet — recording every field as determined or explicitly undetermined. |
 | [`trusted-data-observatory`](skills/library/ingestion/trusted-data-observatory.md) | Ingest general datasets from trusted data observatories (WHO GHO, World Bank, Eurostat, UN Data, CDC/ECDC, NIST/CODATA, IAEA/AME, PDG, clinical registries) into `library/<slug>/` under… |
 

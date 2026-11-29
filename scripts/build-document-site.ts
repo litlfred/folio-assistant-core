@@ -60,6 +60,7 @@
  * the folio's own workflow, which is the same trust the build command already
  * has.
  */
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { remark } from "remark";
@@ -77,6 +78,7 @@ import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
 import { mergePoSources, poResolveContext, resolvePoSources } from "@litlfred/cat-harness-tools/pipeline/po-resolve.js";
 import { parsePo, translateManifestText } from "@litlfred/cat-harness-tools/pipeline/po-inject.js";
+import { SEARCH_POST_BUILD_META, searchDocumentMeta } from "@litlfred/cat-harness-tools/scripts/lib/search-markers.js";
 import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-module.js";
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
@@ -99,11 +101,12 @@ import { documentTexFences, texSvgIndex } from "./document-tex-fences.ts";
 import { glossaryEntries, linkGlossaryTables, linkTerms, termLinks as glossaryTermLinks, type GlossaryEntry, type TermLink } from "./glossary-term-links.ts";
 import { findReferenceList, libraryLinks, linkCitations, type LibraryLink } from "./citation-links.ts";
 import { externalGlossaries, firstGlossaryLabel, withExternalGlossaries } from "./external-glossaries.ts";
-import { referenceSegment } from "../schemas/reference.ts";
+import { referenceSegment, yearOf } from "../schemas/reference.ts";
+import { collect } from "./bibliography-page.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
 import { LOCALE_STYLE, abstractLabel, partLabel, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
-import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
+import { blockLean, docsFromIndex, nodeFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
@@ -176,7 +179,7 @@ const PAGE_STYLE = `<style>
   h1, h2, h3 { line-height: 1.25; }
 ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
-  dfn.defterm { font-style: normal; font-weight: 600; }
+  dfn.defterm { font-style: italic; font-weight: inherit; }
   .cite { color: var(--muted); }
   .fa-blk:empty { min-height: 3rem; }
   .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
@@ -240,7 +243,7 @@ export { DOC_CLASS };
 const THEMED_STYLE = `
 .${DOC_CLASS} :target, .${DOC_CLASS} [id] { scroll-margin-top: 4rem; }
 .${DOC_CLASS} .katex-display { overflow-x: auto; overflow-y: hidden; }
-.${DOC_CLASS} dfn.defterm { font-style: normal; font-weight: 600; }
+.${DOC_CLASS} dfn.defterm { font-style: italic; font-weight: inherit; }
 .${DOC_CLASS} .cite { opacity: .72; }
 .${DOC_CLASS} .fa-blk:empty { min-height: 3rem; }
 .${DOC_CLASS} .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
@@ -277,12 +280,29 @@ export function headingIds(html: string): string {
 }
 
 /**
+ * The markers that put a page's whole text in the site's search, as a scope
+ * of its own (`search-split.ts` in cat-harness-tools): read after the build,
+ * since the page is out of the theme's index, and indexed as one document
+ * whose hits open at `./`, the page's directory. Owner, 2026-11-28: *"Papers
+ * and folio should have the search that should be part of a harness
+ * feature"*.
+ */
+export const SEARCH_DOCUMENT_MARKERS = SEARCH_POST_BUILD_META + searchDocumentMeta("./");
+
+/** A standalone page with {@link SEARCH_DOCUMENT_MARKERS} in its head. */
+export function searchableDocument(html: string): string {
+  return html.replace("</head>", `${SEARCH_DOCUMENT_MARKERS}\n</head>`);
+}
+
+/**
  * A standalone document page (from {@link page}, actions already injected) as
  * a JEKYLL page in `layout`: front matter, then one Liquid raw block holding
  * the scoped styles, the head's scripts and stylesheet links (KaTeX), the
  * document in a `div.fa-doc`, the page's trailing scripts, and
  * {@link DOCUMENT_END_MARKER} where a later step adds to the page. Out of
- * search (`search_exclude`): the page is far larger than the index wants.
+ * the theme's search (`search_exclude`): the page is far larger than the
+ * theme's index wants. With `search`, it carries {@link SEARCH_DOCUMENT_MARKERS},
+ * so the site's search gives its text a scope of its own instead.
  */
 /** What a themed page's front matter tells the harness chrome about its languages (head_custom.html `fa-translation-meta`). */
 export interface PageLocales {
@@ -293,7 +313,7 @@ export interface PageLocales {
   source?: string;
 }
 
-export function themedDocumentPage(layout: string, title: string, html: string, lang?: string, locales: PageLocales = {}): string {
+export function themedDocumentPage(layout: string, title: string, html: string, lang?: string, locales: PageLocales = {}, search = false): string {
   layoutName(layout, "document");
   const h0 = html.indexOf("<head>\n");
   const h1 = html.indexOf("</head>");
@@ -314,6 +334,7 @@ export function themedDocumentPage(layout: string, title: string, html: string, 
     `<div class="${DOC_CLASS}">`,
     inner.slice(0, end),
     `</div>${inner.slice(end + "\n</main>".length).replace(/\n+$/, "")}`,
+    ...(search ? [SEARCH_DOCUMENT_MARKERS] : []),
     DOCUMENT_END_MARKER,
   ].join("\n");
   // `available_locales` is what the language menu and the coverage badge read:
@@ -348,10 +369,10 @@ export function pageContents(html: string): string {
 }
 
 /** A row of the page's contents: a Part's rows are its chapters, a chapter's its sections. */
-interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[]; html?: string }
+interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[]; /** The label as HTML, its math kept as `code.math-inline` for KaTeX. */ html?: string }
 
 /** A heading's inline math, kept so KaTeX sets it in the Contents card as it does in the heading. */
-const INLINE_MATH = /<code class="language-math math-inline">[\s\S]*?<\/code>/g;
+const INLINE_MATH = /<code class="[^"]*\bmath-inline\b[^"]*">[\s\S]*?<\/code>/g;
 
 /**
  * A heading as the Contents card writes it: its text, escaped, with its inline
@@ -379,6 +400,32 @@ export function contentsLabelHtml(h: string): string {
   return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]!);
 }
 
+/** Greek letters and common operators a contents label can show as text, where KaTeX does not run (the rail's JSON). */
+const TEX_TEXT: Record<string, string> = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", zeta: "ζ", eta: "η", theta: "θ", vartheta: "ϑ", iota: "ι", kappa: "κ",
+  lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π", varpi: "ϖ", rho: "ρ", varrho: "ϱ", sigma: "σ", varsigma: "ς", tau: "τ", upsilon: "υ", phi: "φ", varphi: "φ",
+  chi: "χ", psi: "ψ", omega: "ω", Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ", Upsilon: "Υ", Phi: "Φ", Psi: "Ψ", Omega: "Ω",
+  otimes: "⊗", oplus: "⊕", times: "×", cdot: "·", to: "→", infty: "∞", leq: "≤", geq: "≥", le: "≤", ge: "≥", neq: "≠", in: "∈", partial: "∂", hbar: "ħ", ell: "ℓ",
+};
+
+/**
+ * Inline TeX as plain text, for a place that cannot typeset it: `\chi` -> χ,
+ * `\mathrm{tr}_M` -> tr_M, `\mathfrak{V}` -> V. Never leaves a backslash
+ * command for a reader to see (owner, 2026-11-29: the contents showed
+ * "\Delta\mathrm{tr}_M machinery").
+ */
+export function texToText(tex: string): string {
+  // One pass, command by command: `\Delta\mathrm{tr}` must not first become `\Deltatr`.
+  const FONT = /^(?:mathrm|mathbf|mathit|mathsf|mathcal|mathfrak|mathbb|operatorname|text|textrm|textit|boldsymbol|mathscr)$/;
+  return tex
+    .replace(/\\([A-Za-z]+)\s*(?:\{([^{}]*)\})?/g, (_m, name: string, arg: string | undefined) =>
+      FONT.test(name) ? (arg ?? "") : (TEX_TEXT[name] ?? "") + (arg ?? ""))
+    .replace(/\\[,;:! ]/g, " ")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * The Parts (`h2.fa-part`, {@link withParts}), chapters (`h2`) and sections
  * (`h3`) that carry an anchor, in document order. A chapter after a Part
@@ -402,11 +449,24 @@ function contentsTree(html: string): ContentsRow[] {
     const ent: Record<string, string> = { quot: '"', lt: "<", gt: ">", "#x27": "'", "#39": "'", amp: "&" };
     return t.replace(/&(quot|lt|gt|#x27|#39|amp);/g, (_m, e: string) => ent[e]!).replace(/\s+/g, " ").trim();
   };
+  // A heading's math is `code.math-inline` until KaTeX runs; read as text, its
+  // TeX source would reach the contents raw. Each is held out by a marker, so
+  // the plain label gets a text fallback and the HTML label keeps the math.
+  const MATH = /<code class="[^"]*\bmath-inline\b[^"]*">([\s\S]*?)<\/code>/g;
+  const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const labels = (h: string): { label: string; html?: string } => {
+    const tex: string[] = [];
+    const marked = text(h.replace(MATH, (_m, t: string) => `\uE000${tex.push(text(t)) - 1}\uE001`));
+    if (!tex.length) return { label: marked };
+    const label = marked.replace(/\uE000(\d+)\uE001/g, (_m, i: string) => texToText(tex[Number(i)]!)).replace(/\s+/g, " ").trim();
+    const html = escHtml(marked).replace(/\uE000(\d+)\uE001/g, (_m, i: string) => `<code class="math-inline">${escHtml(tex[Number(i)]!)}</code>`);
+    return { label, html };
+  };
   let part: ContentsRow | undefined;
   let chapter: ContentsRow | undefined;
   const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\2>/g;
   for (const m of html.matchAll(re)) {
-    const row: ContentsRow = { label: text(m[4]!), href: `#${m[1]}`, html: contentsLabelHtml(m[4]!) };
+    const row: ContentsRow = { ...labels(m[4]!), html: contentsLabelHtml(m[4]!), href: `#${m[1]}` };
     if (!row.label) continue;
     if (m[2] === "h2" && /\bclass="[^"]*\bfa-part\b/.test(m[3]!)) {
       part = { ...row, part: true };
@@ -849,6 +909,35 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
   const ix = JSON.parse(document.getElementById("fa-blocks").textContent);
   const pending = new Map();
   let failed = false;
+  // The page and its data are published together but cached apart (GitHub
+  // Pages keeps each for 10 minutes), and chunks are numbered by position, so
+  // one block added shifts every later block into another chunk. A page from
+  // one build reading data from the next left blocks empty for good, and a
+  // chapter's new block asked for chunk "undefined" (2026-11-29: 1,411 of
+  // 3,967 qou blocks changed chunk in one deploy). The data is revalidated on
+  // every fetch, so only the page can be stale: when it is, it is fetched
+  // again, once for this index.
+  const stale = () => {
+    if (failed) return;
+    const key = "fa-stale:" + location.pathname + ":" + document.getElementById("fa-blocks").textContent.length;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { return; }
+    failed = true;
+    // A new address, not a reload: it passes every cache on the way, and the
+    // fresh page lands on the link (a reload would put back this page's
+    // scroll offset, which the other build's layout does not share).
+    const q = new URLSearchParams(location.search);
+    q.set("fa-fresh", String(Date.now()));
+    location.replace(location.pathname + "?" + q + location.hash);
+  };
+  if (/[?&]fa-fresh=/.test(location.search)) {
+    const q = new URLSearchParams(location.search);
+    q.delete("fa-fresh");
+    try { history.replaceState(history.state, "", location.pathname + (String(q) ? "?" + q : "") + location.hash); } catch {}
+  }
+  // A fetch that fails is tried once more before the whole document is
+  // opened instead: a dropped connection is not a reason to load 20 MB.
+  const json = (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  const get = (url) => json(url).catch((e) => (location.protocol === "file:" ? Promise.reject(e) : new Promise((ok) => setTimeout(ok, 1500)).then(() => json(url))));
   const fill = (data) => window.faKeepPlace(() => {
     for (const [label, html] of Object.entries(data)) {
       const ph = document.querySelector('.fa-blk[data-blk="' + CSS.escape(label) + '"]');
@@ -861,8 +950,9 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
   // Fetch fails when the page is opened from disk: the whole document is one
   // page away, so go there rather than show empty blocks.
   const load = (n) => {
-    if (!pending.has(n)) pending.set(n, fetch(${dir} + String(n).padStart(3, "0") + ".json")
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    if (n === undefined) { stale(); return Promise.resolve(); }
+    if (!pending.has(n)) pending.set(n, get(${dir} + String(n).padStart(3, "0") + ".json")
+      .then((d) => { for (const l in ix.of) if (ix.of[l] === n && !(l in d)) { stale(); break; } return d; })
       .catch(() => { if (!failed) { failed = true; location.replace("index.hydrated.html" + location.search + location.hash); } }));
     // Fill on EVERY call, not once per fetch. One chunk can span two
     // chapters, and a chapter's placeholders are inserted only when it is
@@ -877,25 +967,36 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
   // page has kept still for a few seconds.
   let unpin = () => {};
   let pinned = null;
+  // Where keep (below) last scrolled to: its own correction, which the hold
+  // must not read as somebody else's scroll.
+  let keptY = null;
   const pin = (el) => {
     unpin();
     pinned = el;
+    // The hold below is the only anchoring while the target is pinned: the
+    // browser's own picks some other node above it, which a block filling in
+    // then moves, and its correction carried the target off the screen.
+    const anchor = document.documentElement.style.overflowAnchor;
+    document.documentElement.style.overflowAnchor = "none";
     el.scrollIntoView({ behavior: "instant" });
     const top = el.getBoundingClientRect().top;
     let still = performance.now(), frame, lastY = scrollY;
     const hold = (now) => {
+      if (keptY !== null) { lastY = keptY; keptY = null; }
       const d = el.getBoundingClientRect().top - top, dy = scrollY - lastY;
       // A scroll that carried the target the other way is someone's own (a
       // scrollbar drag fires none of the events below, and page-layout lands
       // a link under the stuck bar): let it stand. Text growing above moves
       // the target down, and the browser's anchoring then scrolls down too.
-      if (Math.abs(dy) > 2 && dy * d < 0) return unpin();
+      // Not this loader's own correction (keep, below), which leaves the
+      // target where it was: only a scroll that moved the target counts.
+      if (Math.abs(dy) > 2 && Math.abs(d) > 1 && dy * d < 0) return unpin();
       if (Math.abs(d) > 1) { scrollBy({ top: d, behavior: "instant" }); still = now; }
       lastY = scrollY;
       if (now - still > 4000) unpin(); else frame = requestAnimationFrame(hold);
     };
     const stop = ["wheel", "touchstart", "pointerdown", "keydown"];
-    const off = () => { pinned = null; cancelAnimationFrame(frame); for (const t of stop) removeEventListener(t, off, true); };
+    const off = () => { pinned = null; document.documentElement.style.overflowAnchor = anchor; cancelAnimationFrame(frame); for (const t of stop) removeEventListener(t, off, true); };
     unpin = off;
     for (const t of stop) addEventListener(t, off, { capture: true, passive: true });
     frame = requestAnimationFrame(hold);
@@ -909,7 +1010,7 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
     f();
     if (!t || y >= innerHeight) return;
     const d = t.getBoundingClientRect().top - y;
-    if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: "instant" });
+    if (Math.abs(d) > 0.5) { scrollBy({ top: d, behavior: "instant" }); keptY = scrollY; }
   };
   window.faKeepPlace = keep;
   const blks = [...document.querySelectorAll(".fa-blk")];
@@ -967,10 +1068,10 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
       const ph = document.querySelector('.fa-chap[data-chap="' + c + '"]');
       const btn = ph && ph.querySelector(".fa-chap-open");
       if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
-      chapters.set(c, !ph ? Promise.resolve() : fetch(${chapDir} + String(c).padStart(3, "0") + ".json")
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      chapters.set(c, !ph ? Promise.resolve() : get(${chapDir} + String(c).padStart(3, "0") + ".json")
         .then((d) => {
           keep(() => { ph.innerHTML = d.html; ph.dataset.filled = "1"; });
+          for (const b of ph.querySelectorAll(".fa-blk")) if (ix.of[b.dataset.blk] === undefined) { stale(); break; }
           for (const b of ph.querySelectorAll(".fa-blk")) io.observe(b);
           if (window.faMathObserve) window.faMathObserve(ph);
           ph.dispatchEvent(new CustomEvent("fa:chapter", { bubbles: true, detail: { chapter: c } }));
@@ -1152,7 +1253,14 @@ const PAPER_STYLE = `<style>
   ${THEOREMS.map((k) => `.fa-block-${k} :is(strong, .fa-block-kind, a, code, .katex)`).join(", ")} { font-style: normal; }
   ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
   .fa-block-proof .fa-block-kind { font-weight: 400; font-style: italic; }
-  .fa-block :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 600; font-style: normal; margin: .8em 0 .2em; line-height: inherit; }
+  /* The title after "Remark" / "Theorem" is the block's note, set at the text's
+     weight as amsthm sets it; only the kind label is bold (owner, 2026-11-29:
+     "titles of remarks don't need to be bold"). */
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 400; }
+  /* A heading inside a block is a run-in subheading of that block, not a section:
+     it must not inherit h2's centred small caps, which made a remark's subheading
+     read as a new chapter (owner, 2026-11-29: "random centering of text"). */
+  .fa-block :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 600; font-style: normal; font-variant: normal; text-align: start; text-transform: none; letter-spacing: 0; margin: .8em 0 .2em; line-height: inherit; }
   .fa-block .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; text-align: center; }
   .fa-block pre { overflow-x: auto; max-width: 100%; }
   .fa-tex { margin: .75em 0; text-align: center; overflow-x: auto; max-width: 100%; }
@@ -1198,7 +1306,7 @@ export function katexMacros(paperMacros: Record<string, { tex: string }> | undef
 }
 
 /** `\cite{a,b}` -> a muted `[a, b]`, outside fenced code. */
-export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: string } = {}): string {
+export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: string; labels?: ReadonlyMap<string, string>; report?: (message: string) => void } = {}): string {
   // Per fenced/unfenced run rather than per line: a `\cite{a,\n b}` wrapped by
   // the author's line breaks is one citation (qou notation-collisions, found
   // by the rendered-content QA as visible raw TeX).
@@ -1228,11 +1336,19 @@ export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: stri
       // With a bibliography to point at, each key links to its entry's own
       // page there (bean 63q4): `<url>/<key>/`, a slash address, no `#`.
       const base = opts.bibliographyUrl?.replace(/\/*$/, "/");
-      const shown = base
-        ? list.map((k) => `<a href="${esc(base)}${esc(referenceSegment(k))}/">${esc(k)}</a>`).join(", ")
-        : esc(list.join(", "));
+      // A reader sees "Śniady 2005", not the key `sniady2006asymptotics`
+      // (owner, 2026-11-29: raw keys on the page read as broken citations).
+      // A key the bibliography does not hold stays visible, marked, and is
+      // reported, so a broken citation is never silently prettified.
+      const known = (k: string) => !opts.labels || opts.labels.has(k);
+      for (const k of list) if (!known(k)) opts.report?.(`citation key \`${k}\` is not in any declared bibliography`);
+      const text = (k: string) => esc(opts.labels?.get(k) ?? k);
+      const shown = list
+        .map((k) => (base && known(k) ? `<a href="${esc(base)}${esc(referenceSegment(k))}/">${text(k)}</a>` : text(k)))
+        .join(opts.labels ? "; " : ", ");
       const after = note?.trim() ? `, ${esc(note.trim().replace(/~/g, " "))}` : "";
-      return `<span class="cite" data-keys="${esc(list.join(" "))}">[${shown}${after}]</span>`;
+      const unresolved = list.some((k) => !known(k)) ? " cite-unresolved" : "";
+      return `<span class="cite${unresolved}" data-keys="${esc(list.join(" "))}">[${shown}${after}]</span>`;
     });
   }
 }
@@ -1246,6 +1362,25 @@ interface MdNode {
   children?: MdNode[];
   position?: { start: { offset?: number }; end: { offset?: number } };
   data?: { hName?: string; hProperties?: Record<string, unknown> };
+}
+
+/**
+ * Each declared reference's author-year label, `Śniady 2005`, `Jones and
+ * Wenzl 1987`, `Freyd et al. 1985`, keyed by its citation key: the
+ * bibliographies the checkout's instances declare ({@link collect}).
+ */
+export function citationLabels(repoRoot: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of collect(repoRoot).entries) {
+    const r = e.ref;
+    if (out.has(r.id)) continue;
+    const names = (r.author ?? r.editor ?? []).map((n) => n.family ?? n.literal ?? n.given ?? "").filter(Boolean);
+    const who = names.length === 0 ? "" : names.length === 1 ? names[0]! : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]} et al.`;
+    const year = yearOf(r) ?? "";
+    const title = typeof r.title === "string" ? r.title.split(/\s+/).slice(0, 4).join(" ") + (r.title.split(/\s+/).length > 4 ? "…" : "") : "";
+    out.set(r.id, [who || title || r.id, year].filter(Boolean).join(" "));
+  }
+  return out;
 }
 
 /** `:defterm` / `:refterm` -> a definition and its link; any other directive back to its source text. */
@@ -1329,6 +1464,8 @@ export async function renderDocumentHtml(
   opts: {
     math: boolean;
     bibliographyUrl?: string;
+    /** Each citation key's author-year label ({@link citationLabels}); absent, keys are shown as written. */
+    citationLabels?: ReadonlyMap<string, string>;
     termLinks?: readonly TermLink[];
     /** The document's own glossary entries: each Term cell of a glossary table links its row on the glossary-folder page. */
     glossaryEntries?: readonly GlossaryEntry[];
@@ -1340,10 +1477,29 @@ export async function renderDocumentHtml(
   },
 ): Promise<string> {
   const fenced = documentTexFences(markdown, { math: opts.math, svgs: opts.texSvgs ?? new Map(), used: opts.texUsed });
-  const source = citationsToHtml(opts.math ? texInMarkdown(displayMathLines(fenced)) : fenced, { bibliographyUrl: opts.bibliographyUrl });
+  const source = citationsToHtml(opts.math ? texInMarkdown(displayMathLines(fenced)) : fenced, { bibliographyUrl: opts.bibliographyUrl, labels: opts.citationLabels, report: opts.report });
   const base = opts.math ? remark().use(remarkMath) : remark();
   const proc = base.use(remarkGfm).use(remarkDirective).use(glossaryDirectives(source)).use(linkGlossaryTables(opts.glossaryEntries ?? [], opts.report)).use(linkTerms(opts.termLinks ?? [])).use(remarkHtml, { sanitize: false });
   return String(await proc.process(source));
+}
+
+/**
+ * THE DOCUMENTS LIST, UNCLUTTERED (owner, 2026-11-29: "list document, newline
+ * and small text, not so bright blue links for alternative formats"): each
+ * title on its own line, and its other formats (structured assets, Word, PDF,
+ * each language, the KG) on the line below, small and in the text's colour.
+ * A later step that adds a format (`withDocumentKgLinks`) adds it inside
+ * `.fa-doc-formats`.
+ */
+export const DOC_LIST_STYLE =
+  `<style>.fa-doc-list>li{margin:0 0 .7em}.fa-doc-list>li>a:first-child{font-weight:600}` +
+  `.fa-doc-formats{display:block;font-size:.82em;opacity:.78;line-height:1.4}` +
+  `.fa-doc-formats a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:2px}` +
+  `.fa-doc-formats a:hover{text-decoration-color:currentColor}</style>`;
+
+/** A document's other formats, as the small second line of its row; nothing when it has none. */
+export function docFormats(links: readonly string[]): string {
+  return links.length ? `<span class="fa-doc-formats">${links.join(" · ")}</span>` : "";
 }
 
 /** Every document in the folio: `folio/<slug>/<slug>.ts`, as the adapter resolves them. */
@@ -1497,8 +1653,8 @@ export function downloadLinks(slug: string, from: string): string {
   const at = (f: string) => esc(`${dir}/${f}`);
   return (
     `<p class="fa-downloads">Download the current version: ` +
-    `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
     `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> · ` +
+    `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
     `<a href="${esc(dir)}/">all formats</a></p>\n`
   );
 }
@@ -1524,17 +1680,42 @@ export function texProse(text: string): string {
  * the text's, and a chapter it names links to that chapter
  * ({@link linkChapterMentions}). Empty when the manifest declares none of them.
  */
+/** A built document's version: its commit date (YYYY-MM-DD) and short sha. */
+export interface DocumentVersion { date: string; commit?: string }
+
+/**
+ * The version of the checkout at `cwd`: the committer date and short sha of
+ * `HEAD`. Outside a checkout, the build date with no sha, so a page is never
+ * stamped older than what it shows.
+ */
+export function documentVersion(cwd: string): DocumentVersion {
+  try {
+    const out = execFileSync("git", ["-C", cwd, "log", "-1", "--format=%cs %h", "HEAD"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const [date, commit] = out.split(" ");
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) return { date, ...(commit ? { commit } : {}) };
+  } catch {
+    // not a checkout: the build date
+  }
+  return { date: new Date().toISOString().slice(0, 10) };
+}
+
 export async function frontMatter(
   paper: Pick<Paper, "authors" | "date" | "abstract">,
   render: (md: string) => Promise<string>,
   chapters: { id: string; title: string }[] = [],
   /** On a translated page: the heading in its language, and the source language when the abstract is not translated. */
-  opts: { heading?: string; untranslatedFrom?: string } = {},
+  opts: { heading?: string; untranslatedFrom?: string; version?: DocumentVersion } = {},
 ): Promise<string> {
   const authors = (paper.authors ?? []).filter((a) => a.trim());
   const parts: string[] = [];
   if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
-  if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
+  // The version's date, not the manifest's: the manifest `date` is when the
+  // work began, typed once, and printing it made every version read as that
+  // day (owner, 2026-11-29: "why date messed up", "keeps happening - address
+  // route cause"). Without a version, the manifest date as before.
+  const version = opts.version;
+  if (version) parts.push(`<p class="fa-date">${esc(version.date)}${version.commit ? ` <span class="fa-date-commit">(commit <code>${esc(version.commit)}</code>)</span>` : ""}</p>`);
+  else if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
   if (paper.abstract?.trim()) {
     const heading = opts.heading ?? "Abstract";
     let body = linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters);
@@ -1699,6 +1880,7 @@ export async function buildDocumentSite(
   const contentType = readHarnessConfig(repoRoot)?.contentType;
   const suggestProfiles = contentType ? await bundleEditorProfiles(repoRoot, contentType, join(outDir, ...SUGGEST_DIR.split("/")), "") : [];
   let library: LibraryLink[] | undefined;
+  let citeLabels: Map<string, string> | undefined;
   /** Every node this site serves at its IRI ({@link writeNodeIris}). */
   const iriNodes: PublishedNode[] = [];
   // A block of one document may link into another of the same folio,
@@ -1745,7 +1927,7 @@ export async function buildDocumentSite(
     const texSvgs = texSvgIndex(dirname(d.path));
     const texUsed = new Set<string>();
     const render = async (md: string) => {
-      const rendered = await renderDocumentHtml(siteCrossDocumentRefs(md, d.slug, crossDocs), { math, bibliographyUrl: opts.bibliographyUrl, termLinks, glossaryEntries: tableEntries, report, texSvgs, texUsed });
+      const rendered = await renderDocumentHtml(siteCrossDocumentRefs(md, d.slug, crossDocs), { math, bibliographyUrl: opts.bibliographyUrl, citationLabels: (citeLabels ??= citationLabels(repoRoot)), termLinks, glossaryEntries: tableEntries, report, texSvgs, texUsed });
       const h = withExternalGlossaries(
         linkedSvgFigures(withLiveFigures(siteCrossDocumentLinks(rendered, d.slug, crossDocs), live), dirname(d.path)),
         firstEntry,
@@ -1790,8 +1972,10 @@ export async function buildDocumentSite(
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
-    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole)) : "";
-    const sourceLead = frontWithContents(front, contents) + switcher + downloads;
+    const version = documentVersion(repoRoot);
+    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), { version }) : "";
+    // The download line straight under the title, as main has it (pdfLinkFirst).
+    const sourceLead = downloads + frontWithContents(front, contents) + switcher;
     const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, sourceLead);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
@@ -1839,7 +2023,8 @@ export async function buildDocumentSite(
       const oData = join(outDir, ...o.dataSite.split("/"));
       const act = (h: string, compact = false) => (o.actions ? withActions(h, compact) : h);
       // The whole document on one page, for file://, no-JS readers and tools.
-      writeFileSync(join(o.dir, "index.hydrated.html"), act(page(o.title, pageContents(o.hydrated) + o.hydrated, mathOpts, "", o.meta)));
+      // Searched in full, its hits opening the shell beside it, which loads the chapter they name.
+      writeFileSync(join(o.dir, "index.hydrated.html"), searchableDocument(act(page(o.title, pageContents(o.hydrated) + o.hydrated, mathOpts, "", o.meta))));
       const split = splitBlocks(o.markdown, new Set(blocks.map((b) => b.label)));
       const index: LazyIndex = { chunks: 0, of: {}, ids: {} };
       const idBlock: Record<string, string> = {};
@@ -1900,8 +2085,8 @@ export async function buildDocumentSite(
     // Themed, the theme's sidebar is the page's index, built from heading ids;
     // the rail's declared contents (pageContents) would be a second one.
     if (!lazy) {
-      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, { available: locales }));
-      else writeFileSync(join(dir, "index.html"), withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta)));
+      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, { available: locales }, true));
+      else writeFileSync(join(dir, "index.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
     } else {
       const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, lead: sourceLead, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true, locales: { available: locales } });
       lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
@@ -1960,7 +2145,7 @@ export async function buildDocumentSite(
       // The authors and abstract as on the source page, the abstract in the locale
       // when its catalogue translates it and the source, marked, when it does not.
       const vabs = math ? translatedAbstract(d.path, manifest.abstract, v.locale) : undefined;
-      const vfront = math ? await frontMatter({ ...manifest, abstract: vabs ?? manifest.abstract }, render, chapterAnchors(vwhole), { heading: abstractLabel(v.locale), ...(vabs ? {} : { untranslatedFrom: source }) }) : "";
+      const vfront = math ? await frontMatter({ ...manifest, abstract: vabs ?? manifest.abstract }, render, chapterAnchors(vwhole), { heading: abstractLabel(v.locale), version, ...(vabs ? {} : { untranslatedFrom: source }) }) : "";
       const vlead = frontWithContents(vfront, contentsList(vwhole)) + lead;
       const vlocales: PageLocales = { available: locales, status: "unverified", source: title };
       const vhtml = afterTitle(vbody, vlead);
@@ -1969,7 +2154,7 @@ export async function buildDocumentSite(
       if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r), locales: vlocales });
       else writeFileSync(
         join(vdir, "index.html"),
-        themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, vlocales) : page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta),
+        themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, vlocales, true) : searchableDocument(page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta)),
       );
       translations.push({ locale: v.locale, page: `${vdirSite}/index.html`, translated: v.translated, total: v.total });
     }
@@ -1987,13 +2172,12 @@ export async function buildDocumentSite(
     // A reader looks for the document by its title, not its folder name (owner, 2026-11-01).
     .map(
       (d) =>
-        `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${d.assets ? ` · <a href="${esc(d.assets)}">structured assets</a>` : ""}` +
-        (d.downloads ? ` · download <a href="${esc(d.downloads.docx)}" download>Word (.docx)</a> or <a href="${esc(d.downloads.pdf)}" download>PDF</a>` : "") +
-        // Each translation, named in its own language (document-locales.ts).
-        (d.translations?.length
-          ? ` · ${d.translations.map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`).join(" · ")}`
-          : "") +
-        `</li>`,
+        `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${docFormats([
+          ...(d.assets ? [`<a href="${esc(d.assets)}">structured assets</a>`] : []),
+          ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a>`] : []),
+          // Each translation, named in its own language (document-locales.ts).
+          ...(d.translations ?? []).map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`),
+        ])}</li>`,
     )
     .join("\n");
   const outline: Outline = { $schema: OUTLINE_SCHEMA, documents: [] };
@@ -2014,7 +2198,7 @@ export async function buildDocumentSite(
   const pages = new Set(result.documents.map((d) => dirname(d.page) + "/"));
   const also = landingLinks(readDeclaration(repoRoot), (p) => existsSync(join(repoRoot, p))).filter((l) => !pages.has(l.href.replace(/\/?$/, "/")));
   const landing =
-    `<h1>Documents</h1>\n<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n<ul>\n${list}\n</ul>` +
+    `<h1>Documents</h1>\n<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n${DOC_LIST_STYLE}<ul class="fa-doc-list">\n${list}\n</ul>` +
     (also.length ? `\n<h2>Also on this site</h2>\n<ul>\n${also.map((l) => `<li><a href="${esc(l.href)}">${esc(l.title)}</a></li>`).join("\n")}\n</ul>` : "");
   if (opts.landingLayout) writeFileSync(join(outDir, "index.md"), landingPage(opts.landingLayout, "Documents", landing));
   else writeFileSync(join(outDir, "index.html"), page("Documents", landing));
@@ -2190,7 +2374,13 @@ export async function leanLinks(
     const at = docsFromIndex(index, declared.route, wanted).get(name) ?? otherIndexes.map((o) => docsFromIndex(o.index, o.route, wanted).get(name)).find((x) => x !== undefined);
     return at === undefined ? undefined : linkFromPage(pageDir, at);
   };
-  return { ...ctx, docs };
+  // The rendered declaration's KG node, for the ∀ panel to load (lean-kg-pages).
+  const node = (name: string) => {
+    const at = nodeFromIndex(index, declared.route, name) ?? otherIndexes.map((o) => nodeFromIndex(o.index, o.route, name)).find((x) => x !== undefined);
+    if (at === undefined) return undefined;
+    return { node: linkFromPage(pageDir, at.node), ...(at.module ? { module: linkFromPage(pageDir, at.module) } : {}), render: linkFromPage(pageDir, at.render), ...(at.css ? { css: linkFromPage(pageDir, at.css) } : {}) };
+  };
+  return { ...ctx, docs, node };
 }
 
 /** A document's title with its status, "Title - Working Draft", or the title alone. */

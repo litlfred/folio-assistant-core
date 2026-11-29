@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { contentsList } from "./build-document-site.ts";
+import { contentsList, texToText } from "./build-document-site.ts";
 
 const ch = (id: string, title: string) => `<p><a id="${id}"></a></p>\n<h2>${title}</h2>\n<p>Text.</p>\n`;
 const sec = (id: string, title: string) => `<p><a id="${id}"></a></p>\n<h3>${title}</h3>\n<p>Text.</p>\n`;
@@ -11,6 +11,19 @@ describe("contentsList", () => {
     expect(out).toContain('<ol><li><details class="fa-contents-sub"><summary><a href="#chap:one">One</a></summary><ol><li><a href="#sec:1-1">One &amp; a half</a></li></ol></details></li><li><a href="#chap:two">Two</a></li></ol>');
     // A chapter with sections folds, closed when the page loads (owner, 2026-11-29).
     expect(out).not.toContain('class="fa-contents-sub" open');
+  });
+
+  test("mathInTitlesStaysMath", () => {
+    // owner, 2026-11-29: the contents showed "\\chi-character" and "\\Delta\\mathrm{tr}_M" as raw TeX.
+    const t = 'Per-block <code class="math-inline">\\chi</code> forms and <code class="math-inline">\\Delta\\mathrm{tr}_M</code>';
+    const out = contentsList(`${ch("chap:one", t)}${ch("chap:two", "Two")}`);
+    expect(out).toContain('<a href="#chap:one">Per-block <code class="math-inline">\\chi</code> forms and <code class="math-inline">\\Delta\\mathrm{tr}_M</code></a>');
+  });
+
+  test("texToTextLeavesNoCommand", () => {
+    expect(texToText("\\Delta\\mathrm{tr}_M")).toBe("Δtr_M");
+    expect(texToText("\\mathfrak{V}")).toBe("V");
+    expect(texToText("\\operatorname{Re}/\\operatorname{Im}")).toBe("Re/Im");
   });
 
   test("notAHeading", () => {

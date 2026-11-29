@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, frontWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, frontWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -102,6 +102,15 @@ describe("build-document-site", () => {
     expect(downloadLinks("handbook", "en/handbook/assets")).toContain('href="../export/handbook-public-comment-latest.pdf"');
     expect(afterTitle("<h1>T</h1><p>x</p>", "<p>L</p>")).toBe("<h1>T</h1>\n<p>L</p><p>x</p>");
     expect(afterTitle("<p>x</p>", "<p>L</p>")).toBe("<p>L</p><p>x</p>");
+  });
+
+  // Owner, 2026-11-29: "i expted link to PDF at top to download". The PDF is
+  // the first link of the line, and the line goes straight under the title,
+  // ahead of the authors and abstract (the build passes `downloads + front`).
+  test("pdfLinkFirst", () => {
+    const line = downloadLinks("handbook", "en/handbook");
+    expect(line.indexOf(".pdf")).toBeGreaterThan(0);
+    expect(line.indexOf(".pdf")).toBeLessThan(line.indexOf(".docx"));
   });
 
   test("kgNodesPublished", async () => {
@@ -197,7 +206,15 @@ describe("build-document-site", () => {
     expect(outline.documents[0]!.page).toBe("en/handbook/index.html");
     // The shell fetches its chunks from where they are, relative to itself.
     const shell = readFileSync(join(out, "en", "handbook", "index.html"), "utf-8");
-    expect(shell).toContain('fetch("../../handbook/blocks/" + String(n)');
+    expect(shell).toContain('get("../../handbook/blocks/" + String(n)');
+    // A page from another build than its data asks for its own copy again,
+    // once, rather than leaving blocks empty (2026-11-29); the data is
+    // revalidated on every fetch, and a failed fetch is tried twice.
+    expect(shell).toContain('fetch(url, { cache: "no-cache" })');
+    expect(shell).toContain('if (n === undefined) { stale(); return Promise.resolve(); }');
+    expect(shell).toContain('q.set("fa-fresh", String(Date.now()))');
+    // While a link's target is pinned, the browser's own anchoring stands down.
+    expect(shell).toContain('document.documentElement.style.overflowAnchor = "none"');
   });
 
   test("markdownTableRenders", async () => {
@@ -280,6 +297,16 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     const out = citationsToHtml(md);
     expect(out).toContain('<span class="cite" data-keys="a b">[a, b]</span>');
     expect(out).toContain("\\cite{c}");
+  });
+
+  test("citedKeysShowAuthorYear", () => {
+    // owner, 2026-11-29: "[sniady2006asymptotics]" on the page reads as a broken citation.
+    const labels = new Map([["sniady2006asymptotics", "Śniady 2005"], ["jw", "Jones and Wenzl 1987"]]);
+    const reports: string[] = [];
+    const out = citationsToHtml("By \\cite[Prop.~3.4]{sniady2006asymptotics} and \\cite{jw, nokey}.", { labels, report: (m) => reports.push(m) });
+    expect(out).toContain('<span class="cite" data-keys="sniady2006asymptotics">[Śniady 2005, Prop. 3.4]</span>');
+    expect(out).toContain('<span class="cite cite-unresolved" data-keys="jw nokey">[Jones and Wenzl 1987; nokey]</span>');
+    expect(reports).toEqual(["citation key `nokey` is not in any declared bibliography"]);
   });
 
   test("citedKeysLinkBibliography", () => {
@@ -381,6 +408,20 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(t).toContain('available_locales: ["en","fr"]');
     expect(t).toContain('translation_status: "unverified"');
     expect(themedDocumentPage("default", "T", html)).not.toContain("available_locales");
+  });
+
+  test("frontMatterShowsTheVersionDateNotTheManifestDate", async () => {
+    // owner, 2026-11-29: the manifest date (when the work began) was printed as
+    // every version's date. With a version, the version's commit date shows.
+    const f = await frontMatter({ authors: ["A"], date: "2026-03-21" }, async (m) => m, [], { version: { date: "2026-11-29", commit: "abc1234" } });
+    expect(f).toContain('<p class="fa-date">2026-11-29 <span class="fa-date-commit">(commit <code>abc1234</code>)</span></p>');
+    expect(f).not.toContain("2026-03-21");
+  });
+
+  test("documentVersionIsNeverOlderThanHead", () => {
+    const v = documentVersion(import.meta.dir);
+    expect(v.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(v.commit).toMatch(/^[0-9a-f]{4,}$/);
   });
 
   test("macroTableFromManifest", () => {

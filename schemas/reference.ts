@@ -108,6 +108,21 @@ export const ReferenceSourceSchema = z
     label: z.string().min(1).optional(),
     /** What kind of place it is: `canonical`, `repository`, `pinned`, `handle`, `doi`, `arxiv`, `mirror`. */
     kind: z.string().min(1).optional(),
+    /**
+     * The media type the address serves when it is the work itself rather than
+     * a page about it: `application/pdf`. A reader opens such a source in its
+     * viewer; one without a format is a link.
+     */
+    format: z.string().min(1).optional(),
+    /**
+     * Whether anyone may read it there: `open` (open access: free to read at
+     * that address, whatever its licence) or `restricted`. Only an `open` PDF
+     * is offered in the viewer. Owner, 2026-11-28: the viewer opens held and
+     * open-licence PDFs, *"or open access (and have url in biblio)"*.
+     */
+    access: z.enum(["open", "restricted"]).optional(),
+    /** The licence the copy at this address carries, as an SPDX id or URL, when known (`CC-BY-4.0`). */
+    licence: z.string().min(1).optional(),
   })
   .strict();
 export type ReferenceSource = z.infer<typeof ReferenceSourceSchema>;
@@ -204,6 +219,12 @@ export function referenceNodeKind(ref: Pick<ReferenceNode, "nodeKind">): string 
  * Every place a reference says its work can be read, in the order a reader
  * wants them: `URL`, the DOI and arXiv landing pages, then the node's own
  * `sources`. One entry per address; nothing is guessed from a title.
+ *
+ * A reference may name SEVERAL copies of the work (owner, 2026-11-28: *"make
+ * sure biblio can accommodate multiple redundant sources"*): the arXiv PDF
+ * and its export mirror are added for an arXiv id, and each `sources` entry
+ * keeps its own `format` and `access`. {@link openPdfSources} picks the
+ * copies a viewer may try, in this order, as mirrors.
  */
 export function sourcesOf(ref: ReferenceNode): ReferenceSource[] {
   const out: ReferenceSource[] = [];
@@ -219,9 +240,20 @@ export function sourcesOf(ref: ReferenceNode): ReferenceSource[] {
   if (doiUrl) add({ url: doiUrl, label: `doi:${ref.DOI}`, kind: "doi" });
   const note = typeof ref.note === "string" ? ref.note : "";
   const arxiv = /\barXiv:\s*([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?|[a-z-]+(?:\.[A-Z]{2})?\/[0-9]{7})/.exec(note)?.[1];
-  if (arxiv) add({ url: `https://arxiv.org/abs/${arxiv}`, label: `arXiv:${arxiv}`, kind: "arxiv" });
+  const libArxiv = typeof (ref as { library?: { arxiv?: unknown } }).library?.arxiv === "string" ? (ref as { library: { arxiv: string } }).library.arxiv : undefined;
+  const ax = arxiv ?? (libArxiv && /^([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?|[a-z-]+(?:\.[A-Z]{2})?\/[0-9]{7}(?:v[0-9]+)?)$/.test(libArxiv) ? libArxiv : undefined);
+  if (ax) add({ url: `https://arxiv.org/abs/${ax}`, label: `arXiv:${ax}`, kind: "arxiv" });
   for (const s of ref.sources ?? []) add(s);
+  if (ax) {
+    add({ url: `https://arxiv.org/pdf/${ax}`, label: "arXiv PDF", kind: "arxiv", format: "application/pdf", access: "open" });
+    add({ url: `https://export.arxiv.org/pdf/${ax}`, label: "arXiv PDF (export mirror)", kind: "mirror", format: "application/pdf", access: "open" });
+  }
   return out;
+}
+
+/** The copies of the work a PDF viewer may try, in order: open-access PDFs among {@link sourcesOf}. */
+export function openPdfSources(ref: ReferenceNode): ReferenceSource[] {
+  return sourcesOf(ref).filter((s) => s.format === "application/pdf" && s.access === "open");
 }
 
 /** The fields that are the node's and not CSL's. Dropped from a CSL-JSON export. */
