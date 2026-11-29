@@ -25,7 +25,7 @@ and the gates that judge content stay here.
 
 <!-- skills:index:begin -->
 
-_57 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
+_58 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
 
 **`skills/`** (1)
 
@@ -33,12 +33,13 @@ _57 skills in 11 directories, generated from each skill's front matter. `bun run
 |---|---|
 | [`deep-document-research`](skills/deep-document-research.md) | Answer a question from a corpus this folio already holds, iteratively, and stop on a stated condition. |
 
-**`skills/content/content-lifecycle-ext/`** (11)
+**`skills/content/content-lifecycle-ext/`** (12)
 
 | Skill | What it is for |
 |---|---|
 | [`block-change-summary`](skills/content/content-lifecycle-ext/block-change-summary.md) | Post-delivery content block change summary for a folio edit-set: extract changed block labels across `.md`, `.ts` and content-type sibling files, present a per-chapter table with `.md`-first GitHub… |
 | [`content-author`](skills/content/content-lifecycle-ext/content-author.md) | Content Authoring |
+| [`content-block-conventions`](skills/content/content-lifecycle-ext/content-block-conventions.md) | Field-level conventions every content block follows and agents keep getting wrong: formalization status is derived, never stored; uses[] lists immediate neighbours only, in three reference scopes;… |
 | [`content-plan`](skills/content/content-lifecycle-ext/content-plan.md) | Content Planning |
 | [`content-publish`](skills/content/content-lifecycle-ext/content-publish.md) | Content Publication |
 | [`content-retire`](skills/content/content-lifecycle-ext/content-retire.md) | Content Retirement |
@@ -47,7 +48,7 @@ _57 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`quality-control`](skills/content/content-lifecycle-ext/quality-control.md) | Apply the publication quality gates to an aggregate of QA output, and decide whether it clears. |
 | [`registry-authority-contract`](skills/content/content-lifecycle-ext/registry-authority-contract.md) | The contract the `external-registry` role is held to when a candidate source is checked against the body that publishes it: resolve the identifier through its own API and return the record, so… |
 | [`review-comments`](skills/content/content-lifecycle-ext/review-comments.md) | Reviewer comments on a folio's edit-set, from a tagged pull-request comment to a structured todo on the review page. |
-| [`visual-development`](skills/content/content-lifecycle-ext/visual-development.md) | Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run the generic and… |
+| [`visual-development`](skills/content/content-lifecycle-ext/visual-development.md) | Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run… |
 
 **`skills/content/folio-document-adapter/`** (16)
 
