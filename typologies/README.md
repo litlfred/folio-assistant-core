@@ -16,9 +16,12 @@ Part of [Folio Assistant Core](../README.md) 0.1.0, declared as `folio-assistant
 | [`catalogue.json`](catalogue.json) | Catalogue |  |
 | [`computation-witness.json`](computation-witness.json) | Computation witnesses |  |
 | [`dsa.json`](dsa.json) | Data sharing agreements |  |
+| [`empirical-results.json`](empirical-results.json) | Empirical results from papers |  |
 | [`glossary.json`](glossary.json) | Glossary |  |
+| [`observatory-datasets.json`](observatory-datasets.json) | Trusted data observatory datasets |  |
 | [`public-comments.json`](public-comments.json) | Public comments |  |
 | [`references.json`](references.json) | [References](https://litlfred.github.io/bootstrap/schemas/#reference) |  |
 | [`review-verdicts.json`](review-verdicts.json) | Review verdicts |  |
+| [`source-overlays.json`](source-overlays.json) | [Content](https://litlfred.github.io/bootstrap/schemas/#content) source KG overlays |  |
 
 <!-- kg:subgraph:end -->
