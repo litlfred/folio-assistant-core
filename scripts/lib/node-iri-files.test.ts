@@ -4,6 +4,7 @@
  * and every copy the site publishes names that IRI.
  */
 import { afterAll, describe, expect, test } from "bun:test";
+import jsonld from "jsonld";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +12,7 @@ import { join } from "node:path";
 import { FOLIO_BASE } from "@litlfred/cat-harness-tools/schemas/kg/jsonld.js";
 
 import { writeNodeIris } from "../build-document-site.ts";
-import { atCurrentBase, graphDocument, nodeIri, nodeIriFiles, nodePage, nodeServedFiles, nodeSitePath } from "./node-iri-files.ts";
+import { atCurrentBase, graphDocument, nodeIri, sharedContext, nodeIriFiles, nodePage, nodeServedFiles, nodeSitePath } from "./node-iri-files.ts";
 
 const site = "https://example.org/folio/";
 const node = (id: string, base = `${site}v0/`, extra: Record<string, unknown> = {}) =>
@@ -96,17 +97,75 @@ describe("graphDocument", () => {
   test("each member's @id is the IRI nodeIri mints for it, its fragment kept", () => {
     const g = JSON.parse(graphDocument([node("papers/doc/blocks/a"), node("papers/doc/blocks/b#x"), node("https://other.example/c")])) as { "@graph": Array<Record<string, unknown>> };
     expect(g["@graph"].map((n) => n["@id"])).toEqual([`${site}v0/papers/doc/blocks/a`, `${site}v0/papers/doc/blocks/b#x`, "https://other.example/c"]);
-    // The rest of each node is as written, its context included.
-    expect(g["@graph"][0]!["@context"]).toEqual(["https://example.org/folio/ns/context/v1.jsonld", { "@base": `${site}v0/` }]);
   });
-  test("a member's IRI is the same whether its @base is read from its own context or not", () => {
+  test("the members' shared context is written once, at the top, and no member repeats it", () => {
+    const g = JSON.parse(graphDocument([node("papers/doc/blocks/a"), node("papers/doc/blocks/b")])) as Record<string, unknown> & { "@graph": Array<Record<string, unknown>> };
+    expect(g["@context"]).toEqual(["https://example.org/folio/ns/context/v1.jsonld", { "@base": `${site}v0/` }]);
+    expect(g["@graph"].every((n) => !("@context" in n))).toBe(true);
+  });
+  test("a member's IRI is the same whether its @base is read from the context or not", () => {
     const g = JSON.parse(graphDocument([node("papers/doc/blocks/a")])) as { "@graph": Array<{ "@id": string }> };
-    // Resolved against the graph file's own URL, as a reader that ignores member contexts does.
+    // Resolved against the graph file's own URL, as a reader that ignores the context does.
     expect(new URL(g["@graph"][0]!["@id"], `${site}doc/graph.jsonld`).href).toBe(nodeIri(node("papers/doc/blocks/a"))!);
   });
   test("a blank node keeps its @id", () => {
     const g = JSON.parse(graphDocument([node("_:b0")])) as { "@graph": Array<{ "@id": string }> };
     expect(g["@graph"][0]!["@id"]).toBe("_:b0");
+  });
+  test("members that cannot share a context each keep their own", () => {
+    const g = JSON.parse(graphDocument([node("papers/doc/blocks/a"), node("papers/doc/blocks/b", `${site}v1/`)])) as Record<string, unknown> & { "@graph": Array<Record<string, unknown>> };
+    expect("@context" in g).toBe(false);
+    expect(g["@graph"].map((n) => (n["@context"] as unknown[])[1])).toEqual([{ "@base": `${site}v0/` }, { "@base": `${site}v1/` }]);
+  });
+
+  // The hoisting must not change one triple: the graph expands to exactly the
+  // members expanded one by one, each under its own context.
+  test("the shared-context graph expands to the same RDF as its members, each under its own context", async () => {
+    const ctxUrl = "https://example.org/folio/ns/context/v1.jsonld";
+    const layerContext = {
+      "@context": {
+        "@version": 1.1,
+        "@protected": true,
+        dcterms: "http://purl.org/dc/terms/",
+        "cat-harness": "https://example.org/cat-harness/v0/ns/",
+        "folio-assistant-core": "https://example.org/folio-assistant-core/v0/ns/",
+        title: "dcterms:title",
+        uses: { "@id": "cat-harness:uses", "@type": "@id", "@container": "@set" },
+      },
+    };
+    const documentLoader = async (url: string) => {
+      if (url !== ctxUrl) throw new Error(`no network in this test: ${url}`);
+      return { contextUrl: null, documentUrl: url, document: layerContext };
+    };
+    const member = (id: string, prefix: [string, string], type: string, uses: string[]) =>
+      `${JSON.stringify({ "@context": [ctxUrl, { "@base": `${site}v0/`, [prefix[0]]: prefix[1] }], "@id": id, "@type": [type], title: id, uses }, null, 2)}\n`;
+    const texts = [
+      member("papers/doc/blocks/a", ["folio-assistant-core", "https://example.org/folio-assistant-core/v0/ns/"], "folio-assistant-core:Remark", ["papers/doc/blocks/b"]),
+      member("papers/doc/blocks/b", ["folio-assistant-sci", "https://example.org/folio-assistant-sci/v0/ns/"], "folio-assistant-sci:Proposition", ["papers/doc/blocks/a", "papers/doc/blocks/a#p"]),
+    ];
+    const graph = JSON.parse(graphDocument(texts)) as Record<string, unknown>;
+    expect(Array.isArray(graph["@context"])).toBe(true);
+    const nquads = async (doc: unknown) => (await jsonld.toRDF(doc as never, { format: "application/n-quads", documentLoader } as never)) as unknown as string;
+    const sorted = (s: string) => s.split("\n").filter(Boolean).sort();
+    const before = (await Promise.all(texts.map((t) => nquads(JSON.parse(t))))).flatMap(sorted).sort();
+    const after = sorted(await nquads(graph));
+    expect(after.length).toBeGreaterThan(0);
+    expect(after).toEqual(before);
+  });
+});
+
+describe("sharedContext", () => {
+  const url = "https://example.org/folio/ns/context/v1.jsonld";
+  test("one layer context and one @base, with every member's prefixes", () => {
+    expect(sharedContext([[url, { "@base": "b/", p: "P" }], [url, { "@base": "b/", q: "Q" }]])).toEqual([url, { "@base": "b/", p: "P", q: "Q" }]);
+  });
+  test("no shared context when a URL, a @base or a prefix differs, or a member has no @base", () => {
+    expect(sharedContext([[url, { "@base": "b/" }], ["https://other/ctx", { "@base": "b/" }]])).toBeUndefined();
+    expect(sharedContext([[url, { "@base": "b/" }], [url, { "@base": "c/" }]])).toBeUndefined();
+    expect(sharedContext([[url, { "@base": "b/", p: "P" }], [url, { "@base": "b/", p: "Q" }]])).toBeUndefined();
+    expect(sharedContext([[url, { "@base": "b/" }], [url, { p: "P" }]])).toBeUndefined();
+    expect(sharedContext([url])).toBeUndefined();
+    expect(sharedContext([])).toBeUndefined();
   });
 });
 
