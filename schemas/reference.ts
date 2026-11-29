@@ -240,7 +240,8 @@ export function sourcesOf(ref: ReferenceNode): ReferenceSource[] {
   if (doiUrl) add({ url: doiUrl, label: `doi:${ref.DOI}`, kind: "doi" });
   const note = typeof ref.note === "string" ? ref.note : "";
   const arxiv = /\barXiv:\s*([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?|[a-z-]+(?:\.[A-Z]{2})?\/[0-9]{7})/.exec(note)?.[1];
-  const libArxiv = typeof (ref as { library?: { arxiv?: unknown } }).library?.arxiv === "string" ? (ref as { library: { arxiv: string } }).library.arxiv : undefined;
+  const libArxivRaw = (ref as { library?: { arxiv?: unknown } }).library?.arxiv;
+  const libArxiv = typeof libArxivRaw === "string" ? libArxivRaw : undefined;
   const ax = arxiv ?? (libArxiv && /^([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?|[a-z-]+(?:\.[A-Z]{2})?\/[0-9]{7}(?:v[0-9]+)?)$/.test(libArxiv) ? libArxiv : undefined);
   if (ax) add({ url: `https://arxiv.org/abs/${ax}`, label: `arXiv:${ax}`, kind: "arxiv" });
   for (const s of ref.sources ?? []) add(s);
