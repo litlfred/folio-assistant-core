@@ -60,7 +60,7 @@ One file per library entry, `library-realisation/v1`
 
 | content type | producer |
 |---|---|
-| math paper (Lean) | folio-assistant-sci `cited-result-audit.py --realisations` ([`cited-result-escalation`](../../../../folio-assistant-sci/skills/content/folio-paper-adapter/cited-result-escalation.md)) |
+| math paper (Lean) | folio-assistant-sci `cited-result-audit.py --realisations` (its `cited-result-escalation` skill) |
 | guideline (DMN, CQL) | the guideline adapter's own producer, writing the same shape |
 
 Links in the file are site-root routes, so one file is right on every page

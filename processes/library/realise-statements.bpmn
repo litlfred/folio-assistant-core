@@ -32,7 +32,7 @@ THE SAME PROCESS FOR EVERY CONTENT TYPE. In a math paper folio the L2 reading is
       <cat-harness.processes:policy enforcement="advisory" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="Process_RealiseStatements_LaneSet">
-      <bpmn:lane id="Lane_Author" name="Folio author (person or agent)" partitionElementRef="folio-author">
+      <bpmn:lane id="Lane_Author" name="Folio author (person or agent)" partitionElementRef="author">
         <bpmn:documentation>Writing the L2 reading and the L3 form is authoring: each needs judgement about what the source says, so it is the folio author's, checked by the folio's own review.</bpmn:documentation>
         <bpmn:flowNodeRef>StartEvent_Cited</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_CiteStatement</bpmn:flowNodeRef>
