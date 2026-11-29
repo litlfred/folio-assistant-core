@@ -2,17 +2,17 @@
   "$schema": "folio-search-manifest/v1",
   "source": {
     "path": "assets/js/search-data.json",
-    "sha256": "980f28a8d65e7e1a3924828e906522fab0c69caf12b7fa993379b6474a69b486",
-    "entries": 3676,
-    "bytes": 4535240
+    "sha256": "5c7a6c1d54adc5d15305a98fd63f8fc455b34c111c25eae28fefd44990f18d41",
+    "entries": 3584,
+    "bytes": 4471464
   },
   "scopes": [
     {
       "id": "_platform",
       "kind": "platform",
       "path": "assets/js/search/_platform.json",
-      "entries": 67,
-      "bytes": 45029
+      "entries": 5,
+      "bytes": 5886
     },
     {
       "id": "cat-harness",
@@ -24,41 +24,6 @@
         "path": "assets/js/search/cat-harness.idx.json",
         "bytes": 13879695
       }
-    },
-    {
-      "id": "locale-ar",
-      "kind": "locale",
-      "path": "assets/js/search/locale-ar.json",
-      "entries": 6,
-      "bytes": 4669
-    },
-    {
-      "id": "locale-es",
-      "kind": "locale",
-      "path": "assets/js/search/locale-es.json",
-      "entries": 6,
-      "bytes": 4051
-    },
-    {
-      "id": "locale-fr",
-      "kind": "locale",
-      "path": "assets/js/search/locale-fr.json",
-      "entries": 6,
-      "bytes": 4042
-    },
-    {
-      "id": "locale-ru",
-      "kind": "locale",
-      "path": "assets/js/search/locale-ru.json",
-      "entries": 6,
-      "bytes": 5175
-    },
-    {
-      "id": "locale-zh",
-      "kind": "locale",
-      "path": "assets/js/search/locale-zh.json",
-      "entries": 6,
-      "bytes": 3873
     }
   ],
   "layers": [

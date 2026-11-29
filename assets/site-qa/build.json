@@ -1,4 +1,13 @@
 {
  "$schema": "site-build-qa/v1",
- "findings": []
+ "findings": [
+  {
+   "check": "coverage",
+   "detail": "en/folio-assistant-core/glossary/ (folio-assistant-core declares `glossary`)"
+  },
+  {
+   "check": "coverage",
+   "detail": "en/folio-assistant-core/glossary/instance/folio-assistant-core/ (folio-assistant-core declares `glossary`; folio-assistant-core has entries)"
+  }
+ ]
 }
