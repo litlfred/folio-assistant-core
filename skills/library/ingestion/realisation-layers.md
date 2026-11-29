@@ -51,8 +51,9 @@ One file per library entry, `library-realisation/v1`
 
 - each **statement**: its claim id (`<entry>#<kind>:<number>`, the source's
   own number, which may be a Roman numeral or a letter), its section and
-  pages, the entry block it was extracted to, and an **excerpt** of the
-  source's text;
+  pages, the entry block it was extracted to, an **excerpt** of the
+  source's text, and a **snapshot**: the statement as printed, a PNG cropped
+  from its page;
 - each **realisation** of it: layer, form (`lean`, `dmn`, `cql`), name,
   status, its page on the site, its L2 reading, and the folio blocks that
   **formalise** it or **cite** it, each with its page.
@@ -65,13 +66,23 @@ One file per library entry, `library-realisation/v1`
 Links in the file are site-root routes, so one file is right on every page
 that reads it. Nothing in it names a content type the viewer must know.
 
-## The excerpt is a quotation for identification
+## The excerpt and the snapshot are for identification
 
 The L1 text shown is a **short excerpt**: enough to identify the result
 beside its forms, cut at a fixed length (400 characters for a theorem), and
 said to be an excerpt. It is never the source's full text, and an entry
 whose text the site withholds for rights reasons shows no excerpt. The
 source itself is reached through the entry's page and its view panel.
+
+The **snapshot** shows the same statement as printed, because a formula
+seldom survives text extraction. It is cropped to that one statement, on one
+page, and never more than half the page's height (a longer one is cut, and
+said to be). Where the statement cannot be found on the page with confidence
+there is no snapshot, since a wrong crop would show another result under this
+one's name. Only a statement with an excerpt gets one, so a withheld entry
+shows neither. The producer crops from a PDF the library holds, or from the
+entry's open-access copy. Owner, 2026-11-29: *"i also want to see png
+snapshot from sourc"*.
 
 ## Where the reader sees it
 
@@ -111,6 +122,7 @@ The executable form is
 3. **Write the L3 form** and link it to the statement. It starts as
    `stated` (a named hypothesis, a draft table) and ends `proved`
    (`validated`). A `sorry` or an `axiom` is a `defect`, not a statement.
-4. **Produce the file** at site build, after the library pages.
+4. **Produce the file** at site build, after the library pages, with each
+   statement's snapshot cropped from its source page.
 5. **Check the pages**: the entry shows the statement with all three layers,
    each form links to its page and to the blocks that use it.
