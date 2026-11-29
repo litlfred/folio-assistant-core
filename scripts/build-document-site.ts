@@ -403,6 +403,21 @@ export function contentsLabelHtml(h: string): string {
   return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]!);
 }
 
+/** The characters outside tags, by a scan, so nothing half-stripped is left to read as markup. */
+function outsideTags(h: string): string {
+  let t = "";
+  let inTag = false;
+  for (const ch of h) {
+    if (ch === "<") inTag = true;
+    else if (ch === ">" && inTag) inTag = false;
+    else if (!inTag) t += ch;
+  }
+  return t;
+}
+
+/** An origin remote on github.com itself, by its host, not a substring anywhere in the URL. */
+const GITHUB_ORIGIN = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)/;
+
 /** Greek letters and common operators a contents label can show as text, where KaTeX does not run (the rail's JSON). */
 const TEX_TEXT: Record<string, string> = {
   alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", zeta: "ζ", eta: "η", theta: "θ", vartheta: "ϑ", iota: "ι", kappa: "κ",
@@ -629,7 +644,7 @@ export function contentsList(html: string): string {
       // "q \to 0" and "\sigma_0^4\sigma_1^{-1}" as raw TeX, because the
       // caption was read as text and its math lost its element).
       const raw = words ?? "";
-      const caption = raw.replace(INLINE_MATH, (c) => texToText(c.replace(/<[^>]*>/g, ""))).split(/<[^>]*>/).join("").trim();
+      const caption = outsideTags(raw.replace(INLINE_MATH, (c) => texToText(outsideTags(c)))).trim();
       const captionHtml = contentsLabelHtml(raw);
       rows.push({ label: caption ? `${m[1]}. ${caption}` : m[1]!, href: `#${m[3]}`, ...(captionHtml ? { html: `${esc(m[1]!)}. ${captionHtml}` } : {}) });
     }
@@ -1638,7 +1653,7 @@ export async function documentBlocks(
  */
 export function defaultBlockActions(repoRoot: string, over: Partial<BlockActionsConfig> = {}): BlockActionsConfig {
   const origin = detectRepoUrl(repoRoot);
-  const repo = over.repo ?? process.env.GITHUB_REPOSITORY ?? (origin?.includes("github.com") ? ownerRepo(origin) : undefined);
+  const repo = over.repo ?? process.env.GITHUB_REPOSITORY ?? (origin && GITHUB_ORIGIN.test(origin) ? ownerRepo(origin) : undefined);
   const template = over.template ?? DEFAULT_TEMPLATE;
   const fields = readIssueForm(repoRoot, template);
   return {
@@ -1714,7 +1729,7 @@ export function documentVersion(cwd: string): DocumentVersion {
       // The sha links to its commit (owner, 2026-11-29: "SHA should be githublilnk"),
       // on the repository [edit] links to: GITHUB_REPOSITORY in CI, else origin.
       const origin = detectRepoUrl(cwd);
-      const repo = process.env.GITHUB_REPOSITORY ?? (origin?.includes("github.com") ? ownerRepo(origin) : undefined);
+      const repo = process.env.GITHUB_REPOSITORY ?? (origin && GITHUB_ORIGIN.test(origin) ? ownerRepo(origin) : undefined);
       const commitUrl = repo && full ? `https://github.com/${repo}/commit/${full}` : undefined;
       return { date, ...(commit ? { commit } : {}), ...(commitUrl ? { commitUrl } : {}) };
     }
