@@ -15,7 +15,7 @@
     <bpmn:participant id="Participant_Process_VisualDevelopment" name="Visual development" processRef="Process_VisualDevelopment"/>
   </bpmn:collaboration>
   <bpmn:process id="Process_VisualDevelopment" name="Visual development" isExecutable="false">
-    <bpmn:documentation>How every visual in a folio is made: a mathematical figure, a sketch, a business diagram or a BPMN process. One meta-process, from the business need to a recorded figure node, with the kind-specific work in three called subprocesses: Process_VisualMath (folio-assistant-sci), Process_VisualSketch and Process_VisualBusinessDiagram (this layer). Generalises WireGen (cat-harness wireframe-design-review.bpmn) from wireframes to every visual: a stated need, at least two candidates, mechanical checks, a blind review per criterion, adjudication where reviewers disagree, and a recorded choice. Four fields stay apart on the figure node: `need` (why the visual exists), `spec` (what it must show), `computation` (how it is made) and `caption` (what the reader is told), with the review record in the `.qa.json` sidecar. Every finding goes back to the stage that owns the fault (decision visual-finding-route.dmn), so a spec fault is never patched in the drawing. Called from Author blocks in authoring-a-document.bpmn and authoring-a-paper.bpmn. Operating skill: visual-development.</bpmn:documentation>
+    <bpmn:documentation>How every visual in a folio is made: a mathematical figure, a sketch, a business diagram or a BPMN process. One meta-process, from the business need to a recorded figure node, with the kind-specific work in three called subprocesses: Process_VisualComputed, Process_VisualSketch and Process_VisualBusinessDiagram, all in this layer; a content type refines a slot through its skills, not by redrawing it (a math paper's computed figures follow folio-assistant-sci's mathematical-illustration). Generalises WireGen (cat-harness wireframe-design-review.bpmn) from wireframes to every visual: a stated need, at least two candidates, mechanical checks, a blind review per criterion, adjudication where reviewers disagree, and a recorded choice. Four fields stay apart on the figure node: `need` (why the visual exists), `spec` (what it must show), `computation` (how it is made) and `caption` (what the reader is told), with the review record in the `.qa.json` sidecar. Every finding goes back to the stage that owns the fault (decision visual-finding-route.dmn), so a spec fault is never patched in the drawing. Called from Author blocks in authoring-a-document.bpmn and authoring-a-paper.bpmn. Operating skill: visual-development.</bpmn:documentation>
     <bpmn:extensionElements>
       <cat-harness.processes:policy enforcement="advisory"/>
     </bpmn:extensionElements>
@@ -35,7 +35,7 @@
         <bpmn:flowNodeRef>Task_Spec</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GW_SpecOk</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GW_Kind</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Call_VisualMath</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Call_VisualComputed</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Call_VisualSketch</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Call_VisualBusiness</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GW_Drawn</bpmn:flowNodeRef>
@@ -118,8 +118,8 @@
       <bpmn:outgoing>V11</bpmn:outgoing>
       <bpmn:outgoing>V12</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:callActivity id="Call_VisualMath" name="Math visual" calledElement="Process_VisualMath">
-      <bpmn:documentation>Process_VisualMath (folio-assistant-sci): derive exact closed forms, generate with exact arithmetic and a witness, assert the identities and `spec.invariants`, render and inspect. Ends with two or more candidates.</bpmn:documentation>
+    <bpmn:callActivity id="Call_VisualComputed" name="Math or data visual" calledElement="Process_VisualComputed">
+      <bpmn:documentation>Process_VisualComputed: every mark computed from a definition or a dataset. Derive the closed forms or bind the data, generate with a witness, assert the identities and `spec.invariants`, render and inspect. In a paper folio the method is mathematical-illustration (exact arithmetic, illustrative values labelled, Tufte-based design rules). Ends with two or more candidates.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="visual-development"/>
       </bpmn:extensionElements>
@@ -264,10 +264,10 @@
     <bpmn:sequenceFlow id="V07" sourceRef="Task_Spec" targetRef="GW_SpecOk"/>
     <bpmn:sequenceFlow id="V08" sourceRef="GW_SpecOk" targetRef="Task_Spec" name="no"/>
     <bpmn:sequenceFlow id="V09" sourceRef="GW_SpecOk" targetRef="GW_Kind" name="yes"/>
-    <bpmn:sequenceFlow id="V10" sourceRef="GW_Kind" targetRef="Call_VisualMath" name="math"/>
+    <bpmn:sequenceFlow id="V10" sourceRef="GW_Kind" targetRef="Call_VisualComputed" name="math"/>
     <bpmn:sequenceFlow id="V11" sourceRef="GW_Kind" targetRef="Call_VisualSketch" name="sketch"/>
     <bpmn:sequenceFlow id="V12" sourceRef="GW_Kind" targetRef="Call_VisualBusiness" name="business diagram"/>
-    <bpmn:sequenceFlow id="V13" sourceRef="Call_VisualMath" targetRef="GW_Drawn"/>
+    <bpmn:sequenceFlow id="V13" sourceRef="Call_VisualComputed" targetRef="GW_Drawn"/>
     <bpmn:sequenceFlow id="V14" sourceRef="Call_VisualSketch" targetRef="GW_Drawn"/>
     <bpmn:sequenceFlow id="V15" sourceRef="Call_VisualBusiness" targetRef="GW_Drawn"/>
     <bpmn:sequenceFlow id="V16" sourceRef="GW_Drawn" targetRef="Task_GenericChecks"/>
@@ -331,7 +331,7 @@
       <bpmndi:BPMNShape id="Shape_GW_Kind" bpmnElement="GW_Kind" isMarkerVisible="true">
         <dc:Bounds x="1125" y="435" width="50" height="50"/>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_Call_VisualMath" bpmnElement="Call_VisualMath">
+      <bpmndi:BPMNShape id="Shape_Call_VisualComputed" bpmnElement="Call_VisualComputed">
         <dc:Bounds x="1240" y="300" width="120" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Call_VisualSketch" bpmnElement="Call_VisualSketch">

@@ -314,32 +314,6 @@ Review, publish and committee feedback are core's shared Process_FolioReviewPubl
         <di:waypoint x="585" y="435"/>
         <di:waypoint x="615" y="435"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNShape id="Shape_GW_NeedsVisual" bpmnElement="GW_NeedsVisual" isMarkerVisible="true">
-        <dc:Bounds x="770" y="410" width="50" height="50"/>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_Call_VisualDevelopment" bpmnElement="Call_VisualDevelopment">
-        <dc:Bounds x="860" y="395" width="120" height="80"/>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Edge_A08" bpmnElement="A08">
-        <di:waypoint x="735" y="435"/>
-        <di:waypoint x="770" y="435"/>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_A08a" bpmnElement="A08a">
-        <di:waypoint x="820" y="435"/>
-        <di:waypoint x="860" y="435"/>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_A08b" bpmnElement="A08b">
-        <di:waypoint x="795" y="460"/>
-        <di:waypoint x="795" y="500"/>
-        <di:waypoint x="700" y="500"/>
-        <di:waypoint x="700" y="525"/>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_A08d" bpmnElement="A08d">
-        <di:waypoint x="920" y="475"/>
-        <di:waypoint x="920" y="515"/>
-        <di:waypoint x="720" y="515"/>
-        <di:waypoint x="720" y="525"/>
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_A09" bpmnElement="A09">
         <di:waypoint x="735" y="585"/>
         <di:waypoint x="765" y="585"/>
@@ -381,9 +355,35 @@ Review, publish and committee feedback are core's shared Process_FolioReviewPubl
       <bpmndi:BPMNEdge id="Edge_A17" bpmnElement="A17">
         <di:waypoint x="1370" y="735"/>
         <di:waypoint x="1425" y="735"/>
-        <di:waypoint x="1425" y="405"/>
-        <di:waypoint x="735" y="405"/>
-        <bpmndi:BPMNLabel><dc:Bounds x="1380" y="712" width="35" height="18"/></bpmndi:BPMNLabel>
+        <di:waypoint x="1425" y="370"/>
+        <di:waypoint x="680" y="370"/>
+        <di:waypoint x="680" y="375"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Shape_GW_NeedsVisual" bpmnElement="GW_NeedsVisual" isMarkerVisible="true">
+        <dc:Bounds x="975" y="415" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Call_VisualDevelopment" bpmnElement="Call_VisualDevelopment">
+        <dc:Bounds x="1100" y="400" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_A08" bpmnElement="A08">
+        <di:waypoint x="735" y="440"/>
+        <di:waypoint x="975" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A08a" bpmnElement="A08a">
+        <di:waypoint x="1025" y="440"/>
+        <di:waypoint x="1100" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A08b" bpmnElement="A08b">
+        <di:waypoint x="1000" y="465"/>
+        <di:waypoint x="1000" y="503"/>
+        <di:waypoint x="700" y="503"/>
+        <di:waypoint x="700" y="525"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A08d" bpmnElement="A08d">
+        <di:waypoint x="1160" y="480"/>
+        <di:waypoint x="1160" y="515"/>
+        <di:waypoint x="720" y="515"/>
+        <di:waypoint x="720" y="525"/>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

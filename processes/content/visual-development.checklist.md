@@ -59,16 +59,16 @@ How every visual in a folio is made: a mathematical figure, a sketch, a business
 
 - Answered by visual-kind.dmn from `need.kind`.
 - Computed by the DMN table `decisions/visual-kind.dmn#Decision_VisualKind`: call `workflow_complete` with `node: "GW_Kind"` and the `facts` it reads — the table returns the branch; pass no `outcome`.
-  - «math» → `Call_VisualMath` (Math visual)
+  - «math» → `Call_VisualComputed` (Math or data visual)
   - «sketch» → `Call_VisualSketch` (Sketch)
   - «business diagram» → `Call_VisualBusiness` (Business diagram)
 
-### 4. Math visual (`Call_VisualMath`)
+### 4. Math or data visual (`Call_VisualComputed`)
 
 - Who: the `Visual designer (agent)` lane (role `authoring-agent`).
 - Skill: `visual-development`.
-- What: Process_VisualMath (folio-assistant-sci): derive exact closed forms, generate with exact arithmetic and a witness, assert the identities and `spec.invariants`, render and inspect.
-- A subprocess (`Process_VisualMath`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
+- What: Process_VisualComputed: every mark computed from a definition or a dataset.
+- A subprocess (`Process_VisualComputed`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `GW_Drawn` (Candidates drawn)
 
 ### 5. Sketch (`Call_VisualSketch`)

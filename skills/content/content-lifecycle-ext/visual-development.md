@@ -23,12 +23,15 @@ two or more candidates and check them):
 
 | Kind | Subprocess | Lives in | Method skill |
 |---|---|---|---|
-| `math` | `Process_VisualMath` | folio-assistant-sci | `mathematical-illustration`, and `scientific-visualization` for plots of a quantity |
+| `math` (math or data) | [`visual-computed.bpmn`](../../../processes/content/visual-computed.bpmn) | this layer | section "Computed visuals" below; in a math paper, folio-assistant-sci's `mathematical-illustration`, and `scientific-visualization` for plots |
 | `sketch` | [`visual-sketch.bpmn`](../../../processes/content/visual-sketch.bpmn) | this layer | `figure-rebuild`, the as-drawn route |
 | `business-diagram` | [`visual-business-diagram.bpmn`](../../../processes/content/visual-business-diagram.bpmn) | this layer | `figure-rebuild`, the model routes |
 
 Everything else (need, spec, generic checks, panel, routing, caption, choice,
-record) is drawn once, in the meta-process, and never redrawn per kind.
+record) is drawn once, in the meta-process, and never redrawn per kind. All
+three subprocesses live in this layer so that the meta-process can call
+them; a content type refines a slot through its own skills, never by
+redrawing the diagram.
 
 ## 1. State the need
 
@@ -71,6 +74,24 @@ still `business-diagram`.
 In a mathematical figure no empirical value enters as if derived, and an
 interpretive reading is drawn beside the exact object and labelled as a
 construction (`mathematical-illustration`, section 2).
+
+## Computed visuals
+
+A math or data visual is made by a generator, never by hand:
+
+- Compute every algebraic value exactly; use arbitrary precision only for
+  transcendental steps; write a decimal only into the SVG.
+- The generator asserts the identities the drawing depends on and every
+  `spec.invariants` entry, and writes a JSON witness of each quoted value and
+  residual.
+- A dataset is bound by its library entry and version, never pasted.
+- Illustrative values are simple and exact, inside the valid range, and the
+  caption says they are illustrative. A calibrated or measured value is
+  never used as an illustrative one in a mathematical figure.
+- Same parameters, same bytes: a figure is reproducible from the witness.
+
+A math paper refines these with `mathematical-illustration` (exact-arithmetic
+tooling, placement criteria, Tufte-based design rules).
 
 ## 3. Generic checks
 
