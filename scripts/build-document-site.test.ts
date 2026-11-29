@@ -9,7 +9,8 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
+import { partLabel } from "./document-locales.ts";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, frontWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -353,7 +354,7 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(html).toContain('<span class="fa-part-num">Part II</span> <span class="fa-part-title">Structural &lt;Mechanics&gt;</span></h2>\n<p><a id="chap:braids">');
     // The in-page contents: the introduction, then each Part with its chapters and their sections.
     const list = contentsList(html);
-    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><a href="#part-1">Part I Foundations</a><ol><li><a href="#chap:qu">Quantum Universes</a><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></li><li><a href="#chap:models">Models</a></li></ol></li>');
+    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><details class="fa-contents-sub"><summary><a href="#part-1">Part I Foundations</a></summary><ol><li><details class="fa-contents-sub"><summary><a href="#chap:qu">Quantum Universes</a></summary><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></details></li><li><a href="#chap:models">Models</a></li></ol></details></li>');
     // The rail: two levels, a Part's rows its chapters.
     const decl = JSON.parse(/>(\[[\s\S]*\])<\/script>/.exec(pageContents(html))![1]!);
     expect(decl.map((r: { label: string }) => r.label)).toEqual(["Introduction", "Part I Foundations", "Part II Structural <Mechanics>"]);
@@ -364,6 +365,10 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     // A Part whose chapter is not on the page is skipped, not misplaced.
     expect(withParts(body, [{ chapter: "chap:none", n: 3, title: "X" }])).toBe(body);
     expect([1, 2, 3, 4, 9, 14].map(romanNumeral)).toEqual(["I", "II", "III", "IV", "IX", "XIV"]);
+    // A translation names the Part in its own language (owner, 2026-11-29).
+    expect(withParts(body, [{ chapter: "chap:qu", n: 1, title: "Fondements" }], undefined, (r) => partLabel("fr", r))).toContain('<span class="fa-part-num">Partie I</span> <span class="fa-part-title">Fondements</span>');
+    expect(partLabel("ru", "II")).toBe("Часть II");
+    expect(partLabel("de", "II")).toBe("Part II");
   });
 
   test("abstractTexProse", () => {
@@ -379,10 +384,36 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(await frontMatter({ authors: [] }, async (m) => m)).toBe("");
   });
 
+  // Owner, 2026-11-29: the abstract shown on a translated page, in its words when translated, else marked.
+  test("frontMatterOnATranslatedPage", async () => {
+    const f = await frontMatter({ authors: [], abstract: "Let $q$ vary." }, (md) => renderDocumentHtml(md, { math: true }), [], { heading: "Résumé", untranslatedFrom: "en" });
+    expect(f).toContain('<p class="fa-abstract-title">Résumé</p>');
+    expect(f).toContain('<div class="fa-untranslated" lang="en" dir="ltr">');
+  });
+
+  // Owner, 2026-11-29: "TOC should be a card to right of abstract".
+  test("contentsBesideTheAbstract", () => {
+    const front = '<div class="fa-front">\n<section class="fa-abstract">x</section>\n</div>\n';
+    const g = frontWithContents(front, '<nav class="fa-contents">c</nav>\n');
+    expect(g).toMatch(/^<div class="fa-front-grid">\n<div class="fa-front-main">[\s\S]*fa-abstract[\s\S]*<div class="fa-front-side">\n<nav class="fa-contents">/);
+    // Without an abstract, or without contents, nothing is wrapped.
+    expect(frontWithContents("", "<nav>c</nav>")).toBe("<nav>c</nav>");
+    expect(frontWithContents('<div class="fa-front"><p class="fa-authors">A</p></div>', "<nav>c</nav>")).not.toContain("fa-front-grid");
+  });
+
+  // Owner, 2026-11-29: "shows no translations" — the menu reads available_locales from front matter.
+  test("themedPageDeclaresItsLanguages", () => {
+    const html = page("T", "<h1>T</h1>");
+    const t = themedDocumentPage("default", "T", html, "fr", { available: ["en", "fr"], status: "unverified", source: "T" });
+    expect(t).toContain('available_locales: ["en","fr"]');
+    expect(t).toContain('translation_status: "unverified"');
+    expect(themedDocumentPage("default", "T", html)).not.toContain("available_locales");
+  });
+
   test("frontMatterShowsTheVersionDateNotTheManifestDate", async () => {
     // owner, 2026-11-29: the manifest date (when the work began) was printed as
     // every version's date. With a version, the version's commit date shows.
-    const f = await frontMatter({ authors: ["A"], date: "2026-03-21" }, async (m) => m, [], { date: "2026-11-29", commit: "abc1234" });
+    const f = await frontMatter({ authors: ["A"], date: "2026-03-21" }, async (m) => m, [], { version: { date: "2026-11-29", commit: "abc1234" } });
     expect(f).toContain('<p class="fa-date">2026-11-29 <span class="fa-date-commit">(commit <code>abc1234</code>)</span></p>');
     expect(f).not.toContain("2026-03-21");
   });

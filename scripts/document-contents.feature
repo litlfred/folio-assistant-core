@@ -19,6 +19,16 @@ Feature: a Contents list in the document page
     When the page already has a "Table of contents" heading
     Then no Contents list is added
 
+  @test:scripts/document-contents.test.ts::contentsList::cardFoldsOpen
+  Scenario: the Contents card folds
+    When the Contents list is written
+    Then it is a details element, open when the page loads, closed by its "Contents" title
+
+  @test:scripts/document-contents.test.ts::contentsList::inlineMathKept
+  Scenario: a heading's inline math is set in the Contents card
+    When a section heading holds inline math
+    Then its Contents row keeps the math element KaTeX renders, and drops every other tag
+
   @test:scripts/document-contents.test.ts::contentsList::oneChapterNone
   Scenario: a one-chapter document gets no Contents list
     When the page has a single anchored chapter
@@ -27,4 +37,4 @@ Feature: a Contents list in the document page
   @test:scripts/document-contents.test.ts::contentsList_figures_and_tables::figuresAndTablesListed
   Scenario: numbered figures and tables are listed by caption
     When a page has a numbered figure and a numbered table
-    Then the Contents list has a Figures list and a Tables list, each item linking to its block
+    Then the Contents list has a Figures list and a Tables list, each folded under its title with its count, each item linking to its block

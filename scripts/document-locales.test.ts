@@ -167,6 +167,26 @@ describe("a site per declared locale", () => {
     expect(fr).toContain('href="../../en/handbook/export/">all formats</a>');
   }, 60_000);
 
+  test("translatedPageIsLazyAsTheSourceIs", async () => {
+    // Owner, 2026-11-29 ("slow load"): qou's French page was the whole
+    // document, 16 MB. A lazy source makes a lazy translation, its blocks as data.
+    const d = twoLocaleFolio();
+    const out = join(d, "_site");
+    const r = await buildDocumentSite(d, out, { lazy: "always" });
+    expect(r.errors).toEqual([]);
+    const fr = readFileSync(join(out, "fr", "handbook", "index.html"), "utf-8");
+    expect(fr).toContain(`<html lang="fr">`);
+    expect(fr).toContain('<script type="application/json" id="fa-blocks">');
+    expect(fr).toContain('"../../handbook/i18n/fr/blocks/"');
+    expect(fr).not.toContain("Ceci est le premier bloc du manuel.");
+    const chunk = readFileSync(join(out, "handbook", "i18n", "fr", "blocks", "000.json"), "utf-8");
+    expect(chunk).toContain("Ceci est le premier bloc du manuel.");
+    const whole = readFileSync(join(out, "fr", "handbook", "index.hydrated.html"), "utf-8");
+    expect(whole).toContain("Ceci est le premier bloc du manuel.");
+    // No [edit]/[feedback] on a translation: they open the English source.
+    expect(fr).not.toContain('id="fa-edit-cfg"');
+  }, 60_000);
+
   test("noDeclarationNoLocalePages", async () => {
     const d = twoLocaleFolio();
     const cfgPath = join(d, "index.config.json");

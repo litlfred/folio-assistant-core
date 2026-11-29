@@ -62,7 +62,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { remark } from "remark";
 import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
@@ -76,6 +76,8 @@ import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/g
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
+import { mergePoSources, poResolveContext, resolvePoSources } from "@litlfred/cat-harness-tools/pipeline/po-resolve.js";
+import { parsePo, translateManifestText } from "@litlfred/cat-harness-tools/pipeline/po-inject.js";
 import { SEARCH_POST_BUILD_META, searchDocumentMeta } from "@litlfred/cat-harness-tools/scripts/lib/search-markers.js";
 import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-module.js";
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
@@ -102,12 +104,13 @@ import { externalGlossaries, firstGlossaryLabel, withExternalGlossaries } from "
 import { referenceSegment, yearOf } from "../schemas/reference.ts";
 import { collect } from "./bibliography-page.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
-import { LOCALE_STYLE, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
+import { LOCALE_STYLE, abstractLabel, partLabel, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
 import { blockLean, docsFromIndex, nodeFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
+import { documentNumbering, numberHeadings } from "./section-numbers.ts";
 import { crossDocumentIndex, folioDocuments, siteCrossDocumentLinks, siteCrossDocumentRefs } from "./cross-document-refs.ts";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -154,7 +157,12 @@ export const CONTENTS_CARD_STYLE = `
   .fa-contents .fa-contents-title { margin: .25rem 0 .5rem; }
   .fa-contents ol { margin: 0 0 .5rem; padding-inline-start: 1.5rem; }
   .fa-contents ol ol { margin: .15rem 0; font-size: .92em; }
-  .fa-contents li { margin: .1rem 0; }`;
+  .fa-contents li { margin: .1rem 0; }
+  .fa-contents summary { cursor: pointer; }
+  .fa-contents summary.fa-contents-title { margin: .25rem 0 .5rem; }
+  .fa-contents details:not([open]) > summary.fa-contents-title { margin-bottom: .25rem; }
+  .fa-contents details.fa-contents-sub > summary { list-style-position: outside; }
+  .fa-contents details.fa-contents-sub > ol { margin-top: .15rem; }`;
 
 const PAGE_STYLE = `<style>
   :root { color-scheme: light dark; --fg: #1b1b1b; --bg: #fdfdfb; --muted: #5b5b5b; --link: #0b5cad; }
@@ -200,7 +208,7 @@ export interface PageMeta {
 }
 
 /** A readable page shell. Light and dark follow the reader's system setting. */
-function page(title: string, body: string, math?: MathOptions, tail = "", meta: PageMeta = {}): string {
+export function page(title: string, body: string, math?: MathOptions, tail = "", meta: PageMeta = {}): string {
   return `<!doctype html>
 <html lang="${esc(meta.lang ?? "en")}"${meta.dir === "rtl" ? ` dir="rtl"` : ""}>
 <head>
@@ -296,7 +304,16 @@ export function searchableDocument(html: string): string {
  * theme's index wants. With `search`, it carries {@link SEARCH_DOCUMENT_MARKERS},
  * so the site's search gives its text a scope of its own instead.
  */
-export function themedDocumentPage(layout: string, title: string, html: string, lang?: string, search = false): string {
+/** What a themed page's front matter tells the harness chrome about its languages (head_custom.html `fa-translation-meta`). */
+export interface PageLocales {
+  /** Every language the page is published in, the source included. */
+  available?: readonly string[];
+  /** On a translated page: its review state and the source it was translated from. */
+  status?: string;
+  source?: string;
+}
+
+export function themedDocumentPage(layout: string, title: string, html: string, lang?: string, locales: PageLocales = {}, search = false): string {
   layoutName(layout, "document");
   const h0 = html.indexOf("<head>\n");
   const h1 = html.indexOf("</head>");
@@ -320,7 +337,15 @@ export function themedDocumentPage(layout: string, title: string, html: string, 
     ...(search ? [SEARCH_DOCUMENT_MARKERS] : []),
     DOCUMENT_END_MARKER,
   ].join("\n");
-  return [`---`, `layout: ${layout}`, `title: ${JSON.stringify(title)}`, ...(lang ? [`lang: ${JSON.stringify(lang)}`] : []), `search_exclude: true`, `---`, ...wrapRaw(body), ``].join("\n");
+  // `available_locales` is what the language menu and the coverage badge read:
+  // without it every translation showed struck through and the badge read
+  // "1/6 languages" (owner, 2026-11-29: "shows no translations").
+  const loc = [
+    ...(locales.available?.length ? [`available_locales: ${JSON.stringify([...locales.available])}`] : []),
+    ...(locales.status ? [`translation_status: ${JSON.stringify(locales.status)}`] : []),
+    ...(locales.source ? [`translation_source: ${JSON.stringify(locales.source)}`] : []),
+  ];
+  return [`---`, `layout: ${layout}`, `title: ${JSON.stringify(title)}`, ...(lang ? [`lang: ${JSON.stringify(lang)}`] : []), ...loc, `search_exclude: true`, `---`, ...wrapRaw(body), ``].join("\n");
 }
 
 /**
@@ -345,6 +370,35 @@ export function pageContents(html: string): string {
 
 /** A row of the page's contents: a Part's rows are its chapters, a chapter's its sections. */
 interface ContentsRow { label: string; href: string; part?: boolean; items?: ContentsRow[]; /** The label as HTML, its math kept as `code.math-inline` for KaTeX. */ html?: string }
+
+/** A heading's inline math, kept so KaTeX sets it in the Contents card as it does in the heading. */
+const INLINE_MATH = /<code class="[^"]*\bmath-inline\b[^"]*">[\s\S]*?<\/code>/g;
+
+/**
+ * A heading as the Contents card writes it: its text, escaped, with its inline
+ * math kept as the `code.math-inline` element KaTeX renders (owner,
+ * 2026-11-29: the card showed `\mathrm{SU}(2)` and `\mathfrak{V}` as raw TeX,
+ * because the label was the heading's text and the math lost its element).
+ * A heading's `.fa-num` number is kept the same way. Every other tag is
+ * dropped, as the plain label drops it.
+ */
+export function contentsLabelHtml(h: string): string {
+  const kept: string[] = [];
+  // A heading's own number (`<span class="fa-num">II.1</span>`, section-numbers.ts)
+  // is kept as its element too, so the rail can read it from the card.
+  const marked = h.replace(INLINE_MATH, (m) => `\u0000${kept.push(m) - 1}\u0000`).replace(/<span class="fa-num">[^<]*<\/span>/g, (m) => `\u0000${kept.push(m) - 1}\u0000`);
+  let t = "";
+  let inTag = false;
+  for (const ch of marked) {
+    if (ch === "<") inTag = true;
+    else if (ch === ">" && inTag) inTag = false;
+    else if (!inTag) t += ch;
+  }
+  // The text between tags is already HTML (its entities encoded), so it is
+  // written back as it stands; only a bare "<" or "&" is escaped.
+  t = t.replace(/&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)/gi, "&amp;").replace(/\s+/g, " ").trim();
+  return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]!);
+}
 
 /** Greek letters and common operators a contents label can show as text, where KaTeX does not run (the rail's JSON). */
 const TEX_TEXT: Record<string, string> = {
@@ -412,7 +466,7 @@ function contentsTree(html: string): ContentsRow[] {
   let chapter: ContentsRow | undefined;
   const re = /<p><a id="([^"]+)"><\/a><\/p>\s*<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\2>/g;
   for (const m of html.matchAll(re)) {
-    const row: ContentsRow = { ...labels(m[4]!), href: `#${m[1]}` };
+    const row: ContentsRow = { ...labels(m[4]!), html: contentsLabelHtml(m[4]!), href: `#${m[1]}` };
     if (!row.label) continue;
     if (m[2] === "h2" && /\bclass="[^"]*\bfa-part\b/.test(m[3]!)) {
       part = { ...row, part: true };
@@ -451,7 +505,7 @@ export function romanNumeral(n: number): string {
 }
 
 /** Where each Part of a paper begins: the chapter that carries its `partTitle`. */
-export interface PartStart { chapter: string; n: number; title: string }
+export interface PartStart { chapter: string; n: number; title: string; dir?: string }
 
 /**
  * The Parts a paper declares (`partTitle` on a chapter reference: the PDF
@@ -471,7 +525,7 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
     const chPath = join(docDir, chRef.dir, `${chRef.dir}.ts`);
     if (!existsSync(chPath)) continue;
     const label = ((await import(chPath)).default as Chapter).label;
-    if (label) parts.push({ chapter: label, n, title });
+    if (label) parts.push({ chapter: label, n, title, dir: chRef.dir });
   }
   return parts;
 }
@@ -483,15 +537,33 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
  * its own anchor, so the contents and the rail list it as the top level, and
  * reads "Part II Structural Mechanics", which the rail shows as `II`.
  */
-export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText): string {
+export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText, label: (roman: string) => string = (r) => `Part ${r}`): string {
   let out = html;
   for (const p of parts) {
     const at = out.indexOf(`<p><a id="${p.chapter}"></a></p>`);
     if (at < 0) continue;
-    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Part ${romanNumeral(p.n)}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
+    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">${render(label(romanNumeral(p.n)))}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
     out = out.slice(0, at) + head + out.slice(at);
   }
   return out;
+}
+
+/**
+ * Each Part's title in `locale`, from the catalogue of the chapter that opens
+ * it (`translations/<locale>/<chapter>.po`, then the folio-wide and inherited
+ * ones, as a chapter title is resolved), msgctxt "title". A title with no
+ * translation stays the source's.
+ */
+export function translatedParts(manifestPath: string, parts: readonly PartStart[], locale: string): PartStart[] {
+  if (!parts.length) return [...parts];
+  const docDir = dirname(manifestPath);
+  const folioRoot = [resolve(docDir, "..", ".."), resolve(docDir, "..")].find((p) => existsSync(join(p, "translations"))) ?? docDir;
+  const ctx = poResolveContext(folioRoot);
+  return parts.map((p) => {
+    if (!p.dir) return p;
+    const map = mergePoSources(resolvePoSources({ folioRoot, locale, chapterSlug: p.dir, blockStem: p.dir }, ctx), parsePo);
+    return { ...p, title: translateManifestText(p.title, map, "title") };
+  });
 }
 
 const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -518,9 +590,15 @@ export function contentsList(html: string): string {
   const entries = contentsTree(html);
   if (entries.length < 2) return "";
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  type Row = { label: string; html?: string; href?: string; items?: readonly Row[] };
+  type Row = { label: string; href?: string; items?: readonly Row[]; html?: string };
+  // A Part's or a chapter's entries fold, closed when the page loads (owner,
+  // 2026-11-29: "sub-vol/top-levle should be intially collapsed"); its own
+  // link stays in the summary, so the entry is still one click from its text.
   const list = (rows: readonly Row[]): string =>
-    `<ol>${rows.map((r) => `<li><a href="${esc(r.href ?? "")}">${r.html ?? esc(r.label)}</a>${r.items?.length ? list(r.items) : ""}</li>`).join("")}</ol>`;
+    `<ol>${rows.map((r) => {
+      const link = `<a href="${esc(r.href ?? "")}">${r.html ?? esc(r.label)}</a>`;
+      return `<li>${r.items?.length ? `<details class="fa-contents-sub"><summary>${link}</summary>${list(r.items)}</details>` : link}</li>`;
+    }).join("")}</ol>`;
   const numbered = (kind: string) => {
     const rows: Row[] = [];
     const re = new RegExp(`<strong>(${kind} [^<]+?)\\.?</strong>\\s*(?:<em>([\\s\\S]*?)</em>)?\\s*<a href="#([^"]+)" class="block-anchor"`, "g");
@@ -537,9 +615,14 @@ export function contentsList(html: string): string {
       const caption = (words ?? "").split(/<[^>]*>/).join("").trim();
       rows.push({ label: caption ? `${m[1]}. ${caption}` : m[1]!, href: `#${m[3]}` });
     }
-    return rows.length ? `<p class="fa-contents-title"><strong>${kind === "Figure" ? "Figures" : "Tables"}</strong></p>\n${list(rows)}\n` : "";
+    // Folded: a paper's figures and tables run to hundreds of rows, and the
+    // card is read for its chapters first.
+    return rows.length ? `<details class="fa-contents-more"><summary class="fa-contents-title"><strong>${kind === "Figure" ? "Figures" : "Tables"}</strong> (${rows.length})</summary>\n${list(rows)}\n</details>\n` : "";
   };
-  return `<nav class="fa-contents" aria-label="Contents">\n<p class="fa-contents-title"><strong>Contents</strong></p>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}</nav>\n`;
+  // The card folds (owner, 2026-11-29: "make content panelcard collapsbel"):
+  // open when the page loads, closed by its title. A summary is not a
+  // heading, so the side panel and a lazy page's folding still do not count it.
+  return `<nav class="fa-contents" aria-label="Contents">\n<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}</details>\n</nav>\n`;
 }
 
 // ── Lazy pages: the block text as data (bean v433, owner 2026-10-06) ────────
@@ -1139,6 +1222,7 @@ const PAPER_STYLE = `<style>
   /* A Part opens like a book's part page: a rule, the number spaced out above, the title larger than a chapter's. */
   h2.fa-part { font-size: 1.9em; font-variant: normal; margin: 4.5rem 0 2.5rem; padding-top: 2.5rem; border-top: 1px solid rgba(128, 128, 128, .45); }
   h2.fa-part .fa-part-num { display: block; font-size: .5em; letter-spacing: .25em; text-transform: uppercase; margin-bottom: .4em; opacity: .75; }
+  .fa-num { margin-inline-end: .4em; font-variant-numeric: lining-nums; }
   /* !important only to beat the theme's own (just-the-docs sets h4-h6 at 11-12px !important). */
   h4, h5, h6 { font-size: 1em !important; font-weight: 700; margin: 1.5em 0 .5em; }
   .fa-front { text-align: center; margin: 0 0 2rem; }
@@ -1146,6 +1230,12 @@ const PAPER_STYLE = `<style>
   .fa-date { font-size: .85em; margin: .25em 0; text-align: center; }
   .fa-abstract { margin: 1.75rem clamp(0rem, 6%, 4rem) 0; font-size: .92em; text-align: start; }
   .fa-abstract .fa-abstract-title { font-size: 1em; font-weight: 700; font-variant: small-caps; text-align: center; margin: 0 0 .4em; }
+  /* The abstract left, the contents card right; one column when narrow. */
+  .fa-front-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem); gap: 1.5rem; align-items: start; margin: 0 0 1.5rem; }
+  .fa-front-grid .fa-front { margin-bottom: 0; }
+  .fa-front-grid .fa-abstract { margin-inline: 0; }
+  .fa-front-grid .fa-contents { margin: 1.75rem 0 0; }
+  @media (max-width: 52rem) { .fa-front-grid { grid-template-columns: minmax(0, 1fr); } .fa-front-grid .fa-contents { margin-top: 0; } }
   a.fa-block-kind, .fa-block-kind { color: inherit; text-decoration: none; font-family: inherit; }
   .cite, .cite a { color: inherit; opacity: 1; }
   :is(p, li) a:not(.fa-block-kind, .ba-edit, .ba-suggest, .ba-feedback) { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .15em; }
@@ -1609,7 +1699,13 @@ export function documentVersion(cwd: string): DocumentVersion {
   return { date: new Date().toISOString().slice(0, 10) };
 }
 
-export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstract">, render: (md: string) => Promise<string>, chapters: { id: string; title: string }[] = [], version?: DocumentVersion): Promise<string> {
+export async function frontMatter(
+  paper: Pick<Paper, "authors" | "date" | "abstract">,
+  render: (md: string) => Promise<string>,
+  chapters: { id: string; title: string }[] = [],
+  /** On a translated page: the heading in its language, and the source language when the abstract is not translated. */
+  opts: { heading?: string; untranslatedFrom?: string; version?: DocumentVersion } = {},
+): Promise<string> {
   const authors = (paper.authors ?? []).filter((a) => a.trim());
   const parts: string[] = [];
   if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
@@ -1617,10 +1713,43 @@ export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstr
   // work began, typed once, and printing it made every version read as that
   // day (owner, 2026-11-29: "why date messed up", "keeps happening - address
   // route cause"). Without a version, the manifest date as before.
+  const version = opts.version;
   if (version) parts.push(`<p class="fa-date">${esc(version.date)}${version.commit ? ` <span class="fa-date-commit">(commit <code>${esc(version.commit)}</code>)</span>` : ""}</p>`);
   else if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
-  if (paper.abstract?.trim()) parts.push(`<section class="fa-abstract" aria-label="Abstract"><p class="fa-abstract-title">Abstract</p>\n${linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters)}</section>`);
+  if (paper.abstract?.trim()) {
+    const heading = opts.heading ?? "Abstract";
+    let body = linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters);
+    // Not translated: the source text, marked, in its own language (as an untranslated block is).
+    if (opts.untranslatedFrom) body = `<div class="fa-untranslated" lang="${esc(opts.untranslatedFrom)}" dir="${directionOf(opts.untranslatedFrom)}">\n<p class="fa-untranslated-mark">(untranslated)</p>\n${body}\n</div>`;
+    parts.push(`<section class="fa-abstract" aria-label="${esc(heading)}"><p class="fa-abstract-title">${esc(heading)}</p>\n${body}</section>`);
+  }
   return parts.length ? `<div class="fa-front">\n${parts.join("\n")}\n</div>\n` : "";
+}
+
+/**
+ * The paper's abstract in `locale`, from the catalogue named after the paper's
+ * manifest (`translations/<locale>/<paper>.po`, msgctxt "abstract"); undefined
+ * when the catalogue does not translate it.
+ */
+export function translatedAbstract(manifestPath: string, abstract: string | undefined, locale: string): string | undefined {
+  if (!abstract?.trim()) return undefined;
+  const docDir = dirname(manifestPath);
+  const folioRoot = [resolve(docDir, "..", ".."), resolve(docDir, "..")].find((p) => existsSync(join(p, "translations"))) ?? docDir;
+  const stem = basename(manifestPath).replace(/\.ts$/, "");
+  const map = mergePoSources(resolvePoSources({ folioRoot, locale, chapterSlug: stem, blockStem: stem }, poResolveContext(folioRoot)), parsePo);
+  const t = translateManifestText(abstract, map, "abstract");
+  return t === abstract ? undefined : t;
+}
+
+/**
+ * The paper's front matter with its contents card beside it (owner,
+ * 2026-11-29: *"TOC should be a card to right of abstract"*): the abstract on
+ * the left, the card on the right, one column on a narrow screen. Either half
+ * alone is returned as it is.
+ */
+export function frontWithContents(front: string, contents: string): string {
+  if (!front || !contents || !front.includes("fa-abstract")) return front + contents;
+  return `<div class="fa-front-grid">\n<div class="fa-front-main">\n${front}</div>\n<div class="fa-front-side">\n${contents}</div>\n</div>\n`;
 }
 
 /** Each chapter heading (`h2`) with the anchor the assembly writes before it, in order: `{ id, title }`, the title as text. */
@@ -1824,6 +1953,14 @@ export async function buildDocumentSite(
       const h1 = /^# (.+)$/m.exec(m.markdown)?.[1]?.trim();
       versions.push({ locale: loc, markdown: m.markdown, translated: m.translated, total: m.total, title: withStatus(h1 ?? title, undefined) });
     }
+    // A paper's chapters, sections and numbered blocks carry their
+    // hierarchical numbers (II.1, II.1.3, "Proposition II.1.4"; section-numbers.ts),
+    // after the translations are compared with the source, so the comparison sees neither.
+    if (math) {
+      const numbers = await documentNumbering(d.path);
+      built.markdown = numberHeadings(built.markdown, numbers);
+      for (const v of versions) v.markdown = numberHeadings(v.markdown, numbers);
+    }
     const locales = versions.length ? [source, ...versions.map((v) => v.locale)] : [];
     const localeHead = locales.length ? hreflangLinks(source, locales, d.slug, routeOf) + `<style>${LOCALE_STYLE}</style>\n` : "";
     const sourceMeta: PageMeta = { lang: source, dir: directionOf(source), head: localeHead };
@@ -1835,8 +1972,11 @@ export async function buildDocumentSite(
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
-    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), documentVersion(repoRoot)) : "";
-    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, downloads + front + switcher + contents);
+    const version = documentVersion(repoRoot);
+    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), { version }) : "";
+    // The download line straight under the title, as main has it (pdfLinkFirst).
+    const sourceLead = downloads + frontWithContents(front, contents) + switcher;
+    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, sourceLead);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
@@ -1865,26 +2005,36 @@ export async function buildDocumentSite(
       const r = injectBlockActions(h, blocks, cfg, { compact });
       return compact || r.inserted === 0 ? r.html : r.html.replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`);
     };
-    const lazy = opts.lazy === "always" || ((opts.lazy ?? "auto") === "auto" && blocks.length >= LAZY_THRESHOLD);
-    // Themed, the theme's sidebar is the page's index, built from heading ids;
-    // the rail's declared contents (pageContents) would be a second one.
-    if (!lazy) {
-      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, true));
-      else writeFileSync(join(dir, "index.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
-    } else {
+    // A lazy page (bean v433): `index.hydrated.html` is the whole document;
+    // `index.html` is a shell whose blocks (and, with --lazy-chapters, whose
+    // chapters) load as data from `data`. The source page and, since
+    // 2026-11-29, every translation are built this way: a translation was the
+    // whole document on one page, 16 MB for qou's French, which took 14 s to
+    // open and which the browser then failed to paint (owner: "slow load",
+    // "TOC was visible, then scrolled away, then back and now gone").
+    // `rebase` moves the source page's relative links to a translation's
+    // directory; `actions` adds [edit]/[feedback], which only the source has.
+    const lazyPage = async (o: {
+      markdown: string; whole: string; hydrated: string; lead: string; dir: string; dataSite: string; pageDir: string;
+      title: string; meta: PageMeta; actions: boolean; locale?: string; rebase?: (h: string) => string;
+      parts?: readonly PartStart[]; partLabel?: (roman: string) => string; locales?: PageLocales;
+    }): Promise<LazyIndex> => {
+      const rebase = o.rebase ?? ((h: string) => h);
+      const oData = join(outDir, ...o.dataSite.split("/"));
+      const act = (h: string, compact = false) => (o.actions ? withActions(h, compact) : h);
       // The whole document on one page, for file://, no-JS readers and tools.
       // Searched in full, its hits opening the shell beside it, which loads the chapter they name.
-      writeFileSync(join(dir, "index.hydrated.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
-      const split = splitBlocks(built.markdown, new Set(blocks.map((b) => b.label)));
+      writeFileSync(join(o.dir, "index.hydrated.html"), searchableDocument(act(page(o.title, pageContents(o.hydrated) + o.hydrated, mathOpts, "", o.meta))));
+      const split = splitBlocks(o.markdown, new Set(blocks.map((b) => b.label)));
       const index: LazyIndex = { chunks: 0, of: {}, ids: {} };
       const idBlock: Record<string, string> = {};
-      mkdirSync(join(data, "blocks"), { recursive: true });
+      mkdirSync(join(oData, "blocks"), { recursive: true });
       // Rendered first, so a citation in one chunk and the reference list in
       // another are numbered and linked together.
       const parts: { label: string; html: string }[] = [];
       for (const b of split.blocks) parts.push({ label: b.label, html: await render(b.markdown) });
-      const refs = findReferenceList(whole)?.anchors.filter((a) => parts.some((p) => p.label === a)).pop();
-      const linked = refs ? linkCitations(parts, { refBlock: refs, library }) : parts.map((p) => p.html);
+      const refs = findReferenceList(o.whole)?.anchors.filter((a) => parts.some((p) => p.label === a)).pop();
+      const linked = (refs ? linkCitations(parts, { refBlock: refs, library }) : parts.map((p) => p.html)).map(rebase);
       for (let i = 0; i < split.blocks.length; i += LAZY_CHUNK) {
         const n = index.chunks++;
         const chunk: Record<string, string> = {};
@@ -1894,42 +2044,52 @@ export async function buildDocumentSite(
           index.of[b.label] = n;
           for (const id of idsIn(h)) { index.ids[id] ??= n; idBlock[id] ??= b.label; }
         }
-        writeFileSync(join(data, "blocks", `${String(n).padStart(3, "0")}.json`), JSON.stringify(chunk));
+        writeFileSync(join(oData, "blocks", `${String(n).padStart(3, "0")}.json`), JSON.stringify(chunk));
       }
-      lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
       // One chapter at a time (owner, 2026-11-27): the shell keeps the title and
       // the chapter headings; each chapter's sections, block placeholders and
-      // [edit]/[feedback] rows are `<slug>/chapters/NNN.json`, loaded when the
+      // [edit]/[feedback] rows are `<data>/chapters/NNN.json`, loaded when the
       // reader reaches the chapter, opens it, or follows a link into it.
       const chaps = opts.lazyChapters ? splitChapters(split.shell) : { head: split.shell, chapters: [] };
       let shellMd = split.shell;
       if (chaps.chapters.length) {
         const chap = { n: chaps.chapters.length, of: {} as Record<string, number> };
-        mkdirSync(join(data, "chapters"), { recursive: true });
+        mkdirSync(join(oData, "chapters"), { recursive: true });
         shellMd = [chaps.head, ...chaps.chapters.map((c, n) =>
           `${c.lead}\n\n<div class="fa-chap" data-chap="${n}"><button type="button" class="fa-chap-open">Show this chapter</button></div>\n`)].join("\n");
         for (const [n, c] of chaps.chapters.entries()) {
-          let h = await render(c.body);
+          let h = rebase(await render(c.body));
           if (themed) h = headingIds(h);
-          if (cfg) h = injectBlockActions(h, blocks, cfg, { compact: true }).html;
-          writeFileSync(join(data, "chapters", `${String(n).padStart(3, "0")}.json`), JSON.stringify({ html: h }));
+          if (o.actions && cfg) h = injectBlockActions(h, blocks, cfg, { compact: true }).html;
+          writeFileSync(join(oData, "chapters", `${String(n).padStart(3, "0")}.json`), JSON.stringify({ html: h }));
           for (const id of idsIn(h)) chap.of[id] ??= n;
           for (const m of h.matchAll(/data-blk="([^"]+)"/g)) chap.of[m[1]!] ??= n;
         }
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(withParts(await render(shellMd), partStarts), downloads + front + switcher + contents);
+      const shellHtml = afterTitle(rebase(withParts(await render(shellMd), o.parts ?? partStarts, undefined, o.partLabel)), o.lead);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
-      const dataDir = fromPageDir(documentPageDir(d.slug), documentDataDir(d.slug));
+      const dataDir = fromPageDir(o.pageDir, o.dataSite);
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
       // The shell holds no block, so the actions runtime and styles that the
       // chapters' rows need are added here rather than by injection.
       const actionsRuntime = (h: string) =>
-        !index.chap || !cfg || h.includes('id="fa-edit-cfg"') ? h
+        !o.actions || !index.chap || !cfg || h.includes('id="fa-edit-cfg"') ? h
           : h.replace("</head>", `<style>${BLOCK_ACTIONS_CSS}</style></head>`).replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`);
-      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, actionsRuntime(withActions(page(title, note + headingIds(shellHtml), mathOpts, loader, sourceMeta), true))));
-      else writeFileSync(join(dir, "index.html"), actionsRuntime(withActions(page(title, pageContents(shellHtml) + note + shellHtml, mathOpts, loader, sourceMeta), true)));
+      if (themed) writeFileSync(join(o.dir, "index.html"), themedDocumentPage(themed, o.title, actionsRuntime(act(page(o.title, note + headingIds(shellHtml), mathOpts, loader, o.meta), true)), o.locale, o.locales));
+      else writeFileSync(join(o.dir, "index.html"), actionsRuntime(act(page(o.title, pageContents(shellHtml) + note + shellHtml, mathOpts, loader, o.meta), true)));
+      return index;
+    };
+    const lazy = opts.lazy === "always" || ((opts.lazy ?? "auto") === "auto" && blocks.length >= LAZY_THRESHOLD);
+    // Themed, the theme's sidebar is the page's index, built from heading ids;
+    // the rail's declared contents (pageContents) would be a second one.
+    if (!lazy) {
+      if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, { available: locales }, true));
+      else writeFileSync(join(dir, "index.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
+    } else {
+      const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, lead: sourceLead, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true, locales: { available: locales } });
+      lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
     }
     if (assets.length) {
       const assetsDir = join(dir, ASSETS_DIR);
@@ -1974,17 +2134,27 @@ export async function buildDocumentSite(
     for (const v of versions) {
       const vdir = join(outDir, v.locale, d.slug);
       mkdirSync(vdir, { recursive: true });
-      const vwhole = withParts(await render(v.markdown), partStarts);
+      // The Parts in the locale: "Partie I", its title from the chapter's catalogue (msgctxt "title").
+      const vparts = translatedParts(d.path, partStarts, v.locale);
+      const vwhole = withParts(await render(v.markdown), vparts, undefined, (r) => partLabel(v.locale, r));
       // The same Download line as the source page, linking the source-language
       // Word and PDF: a reader of a translation can still reach every rendering.
       const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`) : "");
       const vdirSite = `${v.locale}/${d.slug}`;
       const vbody = rebaseHtmlUrls(linkCitations([{ html: vwhole }], { library })[0]!, pageDirOf, vdirSite);
-      const vhtml = afterTitle(vbody, lead + contentsList(vwhole));
+      // The authors and abstract as on the source page, the abstract in the locale
+      // when its catalogue translates it and the source, marked, when it does not.
+      const vabs = math ? translatedAbstract(d.path, manifest.abstract, v.locale) : undefined;
+      const vfront = math ? await frontMatter({ ...manifest, abstract: vabs ?? manifest.abstract }, render, chapterAnchors(vwhole), { heading: abstractLabel(v.locale), version, ...(vabs ? {} : { untranslatedFrom: source }) }) : "";
+      const vlead = frontWithContents(vfront, contentsList(vwhole)) + lead;
+      const vlocales: PageLocales = { available: locales, status: "unverified", source: title };
+      const vhtml = afterTitle(vbody, vlead);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
-      writeFileSync(
+      // Lazy as the source page is, its data under `<data>/i18n/<locale>/`.
+      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r), locales: vlocales });
+      else writeFileSync(
         join(vdir, "index.html"),
-        themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, true) : searchableDocument(page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta)),
+        themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, vlocales, true) : searchableDocument(page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta)),
       );
       translations.push({ locale: v.locale, page: `${vdirSite}/index.html`, translated: v.translated, total: v.total });
     }
