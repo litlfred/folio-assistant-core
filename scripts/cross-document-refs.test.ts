@@ -57,6 +57,17 @@ describe("the folio's documents", () => {
     expect(folioDocuments(join(root, "missing"))).toEqual([]);
   });
 
+  test("folio.ts orders them, and any it does not list follow by slug", () => {
+    const f = mkdtempSync(join(tmpdir(), "folio-order-"));
+    try {
+      for (const s of ["alpha", "beta", "main"]) put(join(f, s, `${s}.ts`), {});
+      writeFileSync(join(f, "folio.ts"), `export default folio({ papers: [paperRef({ dir: "main" }), paperRef({ dir: 'beta' })] });\n`);
+      expect(folioDocuments(f).map((d) => d.slug)).toEqual(["main", "beta", "alpha"]);
+    } finally {
+      rmSync(f, { recursive: true, force: true });
+    }
+  });
+
   test("places are counted in manifest order", () => {
     const g = index.get("guide")!;
     expect(g.title).toBe("Cybersecurity Guidance");
