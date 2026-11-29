@@ -134656,6 +134656,42 @@
             "string": "https://zod.dev/api#strings"
           },
           "doc": "What kind of place it is: `canonical`, `repository`, `pinned`, `handle`, `doi`, `arxiv`, `mirror`."
+        },
+        {
+          "name": "format",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The media type the address serves when it is the work itself rather than"
+        },
+        {
+          "name": "access",
+          "type": "z.enum([\"open\", \"restricted\"]).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          },
+          "doc": "Whether anyone may read it there: `open` (open access: free to read at"
+        },
+        {
+          "name": "licence",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The licence the copy at this address carries, as an SPDX id or URL, when known (`CC-BY-4.0`)."
         }
       ],
       "extendsNames": [],
