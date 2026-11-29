@@ -1392,6 +1392,25 @@ export async function renderDocumentHtml(
   return String(await proc.process(source));
 }
 
+/**
+ * THE DOCUMENTS LIST, UNCLUTTERED (owner, 2026-11-29: "list document, newline
+ * and small text, not so bright blue links for alternative formats"): each
+ * title on its own line, and its other formats (structured assets, Word, PDF,
+ * each language, the KG) on the line below, small and in the text's colour.
+ * A later step that adds a format (`withDocumentKgLinks`) adds it inside
+ * `.fa-doc-formats`.
+ */
+export const DOC_LIST_STYLE =
+  `<style>.fa-doc-list>li{margin:0 0 .7em}.fa-doc-list>li>a:first-child{font-weight:600}` +
+  `.fa-doc-formats{display:block;font-size:.82em;opacity:.78;line-height:1.4}` +
+  `.fa-doc-formats a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:2px}` +
+  `.fa-doc-formats a:hover{text-decoration-color:currentColor}</style>`;
+
+/** A document's other formats, as the small second line of its row; nothing when it has none. */
+export function docFormats(links: readonly string[]): string {
+  return links.length ? `<span class="fa-doc-formats">${links.join(" · ")}</span>` : "";
+}
+
 /** Every document in the folio: `folio/<slug>/<slug>.ts`, as the adapter resolves them. */
 export function documentManifests(repoRoot: string): { slug: string; path: string }[] {
   return folioDocuments(folioDir(repoRoot));
@@ -1958,13 +1977,12 @@ export async function buildDocumentSite(
     // A reader looks for the document by its title, not its folder name (owner, 2026-11-01).
     .map(
       (d) =>
-        `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${d.assets ? ` · <a href="${esc(d.assets)}">structured assets</a>` : ""}` +
-        (d.downloads ? ` · download <a href="${esc(d.downloads.docx)}" download>Word (.docx)</a> or <a href="${esc(d.downloads.pdf)}" download>PDF</a>` : "") +
-        // Each translation, named in its own language (document-locales.ts).
-        (d.translations?.length
-          ? ` · ${d.translations.map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`).join(" · ")}`
-          : "") +
-        `</li>`,
+        `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${docFormats([
+          ...(d.assets ? [`<a href="${esc(d.assets)}">structured assets</a>`] : []),
+          ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a>`] : []),
+          // Each translation, named in its own language (document-locales.ts).
+          ...(d.translations ?? []).map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`),
+        ])}</li>`,
     )
     .join("\n");
   const outline: Outline = { $schema: OUTLINE_SCHEMA, documents: [] };
@@ -1985,7 +2003,7 @@ export async function buildDocumentSite(
   const pages = new Set(result.documents.map((d) => dirname(d.page) + "/"));
   const also = landingLinks(readDeclaration(repoRoot), (p) => existsSync(join(repoRoot, p))).filter((l) => !pages.has(l.href.replace(/\/?$/, "/")));
   const landing =
-    `<h1>Documents</h1>\n<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n<ul>\n${list}\n</ul>` +
+    `<h1>Documents</h1>\n<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n${DOC_LIST_STYLE}<ul class="fa-doc-list">\n${list}\n</ul>` +
     (also.length ? `\n<h2>Also on this site</h2>\n<ul>\n${also.map((l) => `<li><a href="${esc(l.href)}">${esc(l.title)}</a></li>`).join("\n")}\n</ul>` : "");
   if (opts.landingLayout) writeFileSync(join(outDir, "index.md"), landingPage(opts.landingLayout, "Documents", landing));
   else writeFileSync(join(outDir, "index.html"), page("Documents", landing));

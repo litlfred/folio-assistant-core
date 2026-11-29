@@ -31,7 +31,7 @@
  * No runtime import from cat-harness-tools: the manifests are read
  * structurally, so this module is testable on its own.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 
 /** One sibling document: its title, and where each label sits in it ("Section 2.3"). */
@@ -161,14 +161,35 @@ interface ManifestPaper {
   chapters?: readonly { dir: string }[];
 }
 
-/** Every document in the folio directory: `<folio>/<slug>/<slug>.ts`, sorted by slug. */
+/**
+ * The folio's own order for its documents: the `dir` of each `paperRef` in
+ * `<folio>/folio.ts`, as written. Read as text, as the README generator reads
+ * it, since the file's builders import from the folio's own schema. No file,
+ * no order.
+ */
+export function folioDocumentOrder(folioRoot: string): string[] {
+  const f = join(folioRoot, "folio.ts");
+  if (!existsSync(f)) return [];
+  return [...readFileSync(f, "utf-8").matchAll(/\bdir:\s*["'`]([^"'`]+)["'`]/g)].map((m) => m[1]!);
+}
+
+/**
+ * Every document in the folio directory: `<folio>/<slug>/<slug>.ts`. In the
+ * order `folio.ts` lists them, so the folio says which comes first (owner,
+ * 2026-11-29: "list MECOU as first item"); any it does not list follow, by slug.
+ */
 export function folioDocuments(folioRoot: string): { slug: string; path: string }[] {
   if (!existsSync(folioRoot)) return [];
+  const order = folioDocumentOrder(folioRoot);
+  const rank = (slug: string) => {
+    const i = order.indexOf(slug);
+    return i < 0 ? order.length : i;
+  };
   return readdirSync(folioRoot, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => ({ slug: d.name, path: join(folioRoot, d.name, `${d.name}.ts`) }))
     .filter((d) => existsSync(d.path))
-    .sort((a, b) => a.slug.localeCompare(b.slug));
+    .sort((a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug));
 }
 
 const load = async <T>(path: string): Promise<T> => (await import(path)).default as T;
