@@ -60,6 +60,7 @@
  * the folio's own workflow, which is the same trust the build command already
  * has.
  */
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { remark } from "remark";
@@ -1589,11 +1590,35 @@ export function texProse(text: string): string {
  * the text's, and a chapter it names links to that chapter
  * ({@link linkChapterMentions}). Empty when the manifest declares none of them.
  */
-export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstract">, render: (md: string) => Promise<string>, chapters: { id: string; title: string }[] = []): Promise<string> {
+/** A built document's version: its commit date (YYYY-MM-DD) and short sha. */
+export interface DocumentVersion { date: string; commit?: string }
+
+/**
+ * The version of the checkout at `cwd`: the committer date and short sha of
+ * `HEAD`. Outside a checkout, the build date with no sha, so a page is never
+ * stamped older than what it shows.
+ */
+export function documentVersion(cwd: string): DocumentVersion {
+  try {
+    const out = execFileSync("git", ["-C", cwd, "log", "-1", "--format=%cs %h", "HEAD"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const [date, commit] = out.split(" ");
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) return { date, ...(commit ? { commit } : {}) };
+  } catch {
+    // not a checkout: the build date
+  }
+  return { date: new Date().toISOString().slice(0, 10) };
+}
+
+export async function frontMatter(paper: Pick<Paper, "authors" | "date" | "abstract">, render: (md: string) => Promise<string>, chapters: { id: string; title: string }[] = [], version?: DocumentVersion): Promise<string> {
   const authors = (paper.authors ?? []).filter((a) => a.trim());
   const parts: string[] = [];
   if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
-  if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
+  // The version's date, not the manifest's: the manifest `date` is when the
+  // work began, typed once, and printing it made every version read as that
+  // day (owner, 2026-11-29: "why date messed up", "keeps happening - address
+  // route cause"). Without a version, the manifest date as before.
+  if (version) parts.push(`<p class="fa-date">${esc(version.date)}${version.commit ? ` <span class="fa-date-commit">(commit <code>${esc(version.commit)}</code>)</span>` : ""}</p>`);
+  else if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
   if (paper.abstract?.trim()) parts.push(`<section class="fa-abstract" aria-label="Abstract"><p class="fa-abstract-title">Abstract</p>\n${linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters)}</section>`);
   return parts.length ? `<div class="fa-front">\n${parts.join("\n")}\n</div>\n` : "";
 }
@@ -1810,7 +1835,7 @@ export async function buildDocumentSite(
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
-    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole)) : "";
+    const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), documentVersion(repoRoot)) : "";
     const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, downloads + front + switcher + contents);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
