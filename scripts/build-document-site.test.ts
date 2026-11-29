@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -377,6 +377,20 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(f).toContain('<p class="fa-abstract-title">Abstract</p>');
     expect(f).toContain("math-inline");
     expect(await frontMatter({ authors: [] }, async (m) => m)).toBe("");
+  });
+
+  test("frontMatterShowsTheVersionDateNotTheManifestDate", async () => {
+    // owner, 2026-11-29: the manifest date (when the work began) was printed as
+    // every version's date. With a version, the version's commit date shows.
+    const f = await frontMatter({ authors: ["A"], date: "2026-03-21" }, async (m) => m, [], { date: "2026-11-29", commit: "abc1234" });
+    expect(f).toContain('<p class="fa-date">2026-11-29 <span class="fa-date-commit">(commit <code>abc1234</code>)</span></p>');
+    expect(f).not.toContain("2026-03-21");
+  });
+
+  test("documentVersionIsNeverOlderThanHead", () => {
+    const v = documentVersion(import.meta.dir);
+    expect(v.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(v.commit).toMatch(/^[0-9a-f]{4,}$/);
   });
 
   test("macroTableFromManifest", () => {
