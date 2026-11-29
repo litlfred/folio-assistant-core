@@ -196,7 +196,15 @@ describe("build-document-site", () => {
     expect(outline.documents[0]!.page).toBe("en/handbook/index.html");
     // The shell fetches its chunks from where they are, relative to itself.
     const shell = readFileSync(join(out, "en", "handbook", "index.html"), "utf-8");
-    expect(shell).toContain('fetch("../../handbook/blocks/" + String(n)');
+    expect(shell).toContain('get("../../handbook/blocks/" + String(n)');
+    // A page from another build than its data asks for its own copy again,
+    // once, rather than leaving blocks empty (2026-11-29); the data is
+    // revalidated on every fetch, and a failed fetch is tried twice.
+    expect(shell).toContain('fetch(url, { cache: "no-cache" })');
+    expect(shell).toContain('if (n === undefined) { stale(); return Promise.resolve(); }');
+    expect(shell).toContain('q.set("fa-fresh", String(Date.now()))');
+    // While a link's target is pinned, the browser's own anchoring stands down.
+    expect(shell).toContain('document.documentElement.style.overflowAnchor = "none"');
   });
 
   test("markdownTableRenders", async () => {
