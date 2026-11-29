@@ -9,6 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { partLabel } from "./document-locales.ts";
 import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
@@ -337,6 +338,10 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     // A Part whose chapter is not on the page is skipped, not misplaced.
     expect(withParts(body, [{ chapter: "chap:none", n: 3, title: "X" }])).toBe(body);
     expect([1, 2, 3, 4, 9, 14].map(romanNumeral)).toEqual(["I", "II", "III", "IV", "IX", "XIV"]);
+    // A translation names the Part in its own language (owner, 2026-11-29).
+    expect(withParts(body, [{ chapter: "chap:qu", n: 1, title: "Fondements" }], undefined, (r) => partLabel("fr", r))).toContain('<span class="fa-part-num">Partie I</span> <span class="fa-part-title">Fondements</span>');
+    expect(partLabel("ru", "II")).toBe("Часть II");
+    expect(partLabel("de", "II")).toBe("Part II");
   });
 
   test("abstractTexProse", () => {

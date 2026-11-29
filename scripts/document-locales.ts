@@ -71,6 +71,22 @@ export function nativeName(locale: string): string {
   }
 }
 
+/**
+ * A Part's number as a heading prints it in `locale` ("Part II", "Partie II",
+ * "Часть II"); English, and any locale not listed, read "Part II". Owner,
+ * 2026-11-29: chapter and section titles stay English on translated pages.
+ */
+const PART_WORD: Record<string, (n: string) => string> = {
+  ar: (n) => `الجزء ${n}`,
+  es: (n) => `Parte ${n}`,
+  fr: (n) => `Partie ${n}`,
+  ru: (n) => `Часть ${n}`,
+  zh: (n) => `第 ${n} 部分`,
+};
+export function partLabel(locale: string, roman: string): string {
+  return (PART_WORD[locale.split("-")[0]!] ?? ((n: string) => `Part ${n}`))(roman);
+}
+
 /** Where a document's page is in `locale`: `<locale>/<slug>`. */
 export function localePageDir(locale: string, slug: string): string {
   return `${locale}/${slug}`;

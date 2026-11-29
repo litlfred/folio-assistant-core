@@ -75,6 +75,8 @@ import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/g
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
+import { mergePoSources, poResolveContext, resolvePoSources } from "@litlfred/cat-harness-tools/pipeline/po-resolve.js";
+import { parsePo, translateManifestText } from "@litlfred/cat-harness-tools/pipeline/po-inject.js";
 import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-module.js";
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
@@ -99,7 +101,7 @@ import { findReferenceList, libraryLinks, linkCitations, type LibraryLink } from
 import { externalGlossaries, firstGlossaryLabel, withExternalGlossaries } from "./external-glossaries.ts";
 import { referenceSegment } from "../schemas/reference.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
-import { LOCALE_STYLE, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
+import { LOCALE_STYLE, partLabel, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
 import { blockLean, docsFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
@@ -420,7 +422,7 @@ export function romanNumeral(n: number): string {
 }
 
 /** Where each Part of a paper begins: the chapter that carries its `partTitle`. */
-export interface PartStart { chapter: string; n: number; title: string }
+export interface PartStart { chapter: string; n: number; title: string; dir?: string }
 
 /**
  * The Parts a paper declares (`partTitle` on a chapter reference: the PDF
@@ -440,7 +442,7 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
     const chPath = join(docDir, chRef.dir, `${chRef.dir}.ts`);
     if (!existsSync(chPath)) continue;
     const label = ((await import(chPath)).default as Chapter).label;
-    if (label) parts.push({ chapter: label, n, title });
+    if (label) parts.push({ chapter: label, n, title, dir: chRef.dir });
   }
   return parts;
 }
@@ -452,15 +454,33 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
  * its own anchor, so the contents and the rail list it as the top level, and
  * reads "Part II Structural Mechanics", which the rail shows as `II`.
  */
-export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText): string {
+export function withParts(html: string, parts: readonly PartStart[], render: (t: string) => string = escapeText, label: (roman: string) => string = (r) => `Part ${r}`): string {
   let out = html;
   for (const p of parts) {
     const at = out.indexOf(`<p><a id="${p.chapter}"></a></p>`);
     if (at < 0) continue;
-    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Part ${romanNumeral(p.n)}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
+    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">${render(label(romanNumeral(p.n)))}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
     out = out.slice(0, at) + head + out.slice(at);
   }
   return out;
+}
+
+/**
+ * Each Part's title in `locale`, from the catalogue of the chapter that opens
+ * it (`translations/<locale>/<chapter>.po`, then the folio-wide and inherited
+ * ones, as a chapter title is resolved), msgctxt "title". A title with no
+ * translation stays the source's.
+ */
+export function translatedParts(manifestPath: string, parts: readonly PartStart[], locale: string): PartStart[] {
+  if (!parts.length) return [...parts];
+  const docDir = dirname(manifestPath);
+  const folioRoot = [resolve(docDir, "..", ".."), resolve(docDir, "..")].find((p) => existsSync(join(p, "translations"))) ?? docDir;
+  const ctx = poResolveContext(folioRoot);
+  return parts.map((p) => {
+    if (!p.dir) return p;
+    const map = mergePoSources(resolvePoSources({ folioRoot, locale, chapterSlug: p.dir, blockStem: p.dir }, ctx), parsePo);
+    return { ...p, title: translateManifestText(p.title, map, "title") };
+  });
 }
 
 const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1730,6 +1750,7 @@ export async function buildDocumentSite(
     const lazyPage = async (o: {
       markdown: string; whole: string; hydrated: string; lead: string; dir: string; dataSite: string; pageDir: string;
       title: string; meta: PageMeta; actions: boolean; locale?: string; rebase?: (h: string) => string;
+      parts?: readonly PartStart[]; partLabel?: (roman: string) => string;
     }): Promise<LazyIndex> => {
       const rebase = o.rebase ?? ((h: string) => h);
       const oData = join(outDir, ...o.dataSite.split("/"));
@@ -1779,7 +1800,7 @@ export async function buildDocumentSite(
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(rebase(withParts(await render(shellMd), partStarts)), o.lead);
+      const shellHtml = afterTitle(rebase(withParts(await render(shellMd), o.parts ?? partStarts, undefined, o.partLabel)), o.lead);
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
       const dataDir = fromPageDir(o.pageDir, o.dataSite);
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
@@ -1845,7 +1866,9 @@ export async function buildDocumentSite(
     for (const v of versions) {
       const vdir = join(outDir, v.locale, d.slug);
       mkdirSync(vdir, { recursive: true });
-      const vwhole = withParts(await render(v.markdown), partStarts);
+      // The Parts in the locale: "Partie I", its title from the chapter's catalogue (msgctxt "title").
+      const vparts = translatedParts(d.path, partStarts, v.locale);
+      const vwhole = withParts(await render(v.markdown), vparts, undefined, (r) => partLabel(v.locale, r));
       // The same Download line as the source page, linking the source-language
       // Word and PDF: a reader of a translation can still reach every rendering.
       const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`) : "");
@@ -1855,7 +1878,7 @@ export async function buildDocumentSite(
       const vhtml = afterTitle(vbody, vlead);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
       // Lazy as the source page is, its data under `<data>/i18n/<locale>/`.
-      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite) });
+      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r) });
       else writeFileSync(
         join(vdir, "index.html"),
         themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale) : page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta),
