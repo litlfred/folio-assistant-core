@@ -2237,12 +2237,30 @@ export async function buildDocumentSite(
   // The documents are listed above, by title; a second "The document" link to the same page only confuses.
   const pages = new Set(result.documents.map((d) => dirname(d.page) + "/"));
   const also = landingLinks(readDeclaration(repoRoot), (p) => existsSync(join(repoRoot, p))).filter((l) => !pages.has(l.href.replace(/\/?$/, "/")));
+  const preamble = await landingPreamble(repoRoot);
   const landing =
-    `<h1>Documents</h1>\n<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n${DOC_LIST_STYLE}<ul class="fa-doc-list">\n${list}\n</ul>` +
+    `<h1>Documents</h1>\n${preamble}<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n${DOC_LIST_STYLE}<ul class="fa-doc-list">\n${list}\n</ul>` +
     (also.length ? `\n<h2>Also on this site</h2>\n<ul>\n${also.map((l) => `<li><a href="${esc(l.href)}">${esc(l.title)}</a></li>`).join("\n")}\n</ul>` : "");
   if (opts.landingLayout) writeFileSync(join(outDir, "index.md"), landingPage(opts.landingLayout, "Documents", landing));
   else writeFileSync(join(outDir, "index.html"), page("Documents", landing));
   return result;
+}
+
+/**
+ * The landing's PREAMBLE: the repository root's `INDEX.md`, rendered, when one
+ * exists. It is the folio owner's own text, placed above the document list, so
+ * the owner decides what the front page says and links — the work plan's or
+ * QA's branch, a reading guide, anything — without a platform change (owner,
+ * qou, 2026-11-30: "in root on repo, if there is an INDEX.md then put that as
+ * preamble under user control"). No INDEX.md, no preamble: the landing is
+ * unchanged. Rendered with the same remark + GFM stack as the documents, raw
+ * HTML allowed, since the file is the owner's.
+ */
+export async function landingPreamble(repoRoot: string): Promise<string> {
+  const file = join(repoRoot, "INDEX.md");
+  if (!existsSync(file)) return "";
+  const html = String(await remark().use(remarkGfm).use(remarkHtml, { sanitize: false }).process(readFileSync(file, "utf-8")));
+  return html.trim() ? `<div class="fa-landing-preamble">\n${html.trim()}\n</div>\n` : "";
 }
 
 /**
