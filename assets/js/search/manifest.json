@@ -2,9 +2,9 @@
   "$schema": "folio-search-manifest/v1",
   "source": {
     "path": "assets/js/search-data.json",
-    "sha256": "e6f16d937777b47a7bf1b8509bd0f4127c2c4b16e1081373f6b7b72b7a477782",
+    "sha256": "1eef4d274818d26615d18b138881807dddc0a4184feafe51af146b513d3d19ed",
     "entries": 3658,
-    "bytes": 4583811
+    "bytes": 4583808
   },
   "scopes": [
     {
@@ -19,10 +19,10 @@
       "kind": "instance",
       "path": "assets/js/search/cat-harness.json",
       "entries": 3653,
-      "bytes": 4467352,
+      "bytes": 4467349,
       "index": {
         "path": "assets/js/search/cat-harness.idx.json",
-        "bytes": 14265766
+        "bytes": 14265699
       }
     }
   ],
