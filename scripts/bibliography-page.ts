@@ -64,6 +64,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { libraryEntries } from "./lib/library-entries.ts";
 import { buildSearchIndex, searchHtml, type SearchRecord } from "./bibliography-search.ts";
+import { nodeIriFiles, type PublishedNode } from "./lib/node-iri-files.ts";
 
 import { instanceDirectoryForGraph, instanceRootsIn, readDeclaration, repoRootFor, resolveDirectories } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.ts";
 import { safeHref } from "@litlfred/cat-harness-tools/schemas/ui/safe-url.ts";
@@ -181,6 +182,8 @@ export interface Collected {
    * shared `FOLIO_BASE`.
    */
   bases?: Record<string, string>;
+  /** The checkout's own `iriBase`: the address the site being built is published at. */
+  ownIriBase?: string;
 }
 
 const rel = (repo: string, p: string) => relative(repo, p).split("\\").join("/");
@@ -214,8 +217,11 @@ export function collect(repo: string = REPO): Collected {
   for (const root of instanceRootsIn(repo)) {
     const decl = readDeclaration(root);
     if (!decl) continue;
-    if (resolve(root) === resolve(repo)) out.own = decl.name;
     const { iriBase, version } = decl as { iriBase?: string; version?: string };
+    if (resolve(root) === resolve(repo)) {
+      out.own = decl.name;
+      if (iriBase) out.ownIriBase = iriBase;
+    }
     if (iriBase) {
       try {
         out.bases![decl.name] = instanceKgBase(iriBase, version);
@@ -1020,7 +1026,7 @@ export function forInstance(c: Collected, instance: string, needsOf: (name: stri
  * served under inside a composed site (`/<instance>` for `--instance
  * <instance>`), so each page's permalink lands where its links point.
  */
-export function outputs(c: Collected, prefix = ""): Map<string, string> {
+export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }): Map<string, string> {
   const out = new Map<string, string>();
   // The layer a prefixed site belongs to: its titles name it (see BIB_TITLE).
   const layer = prefix.replace(/^\/+|\/+$/g, "") || undefined;
@@ -1177,7 +1183,33 @@ export function outputs(c: Collected, prefix = ""): Map<string, string> {
   // folio-assistant-uldr, owner option "1", 2026-11-06): the host site lists
   // none of it, and the marker keeps it out of git and the mount digest.
   out.set(join(ROOT, ".gitignore"), ROUTE_IGNORE);
+  // Each reference served at its IRI, `<iriBase>v<major>/references/<key>`
+  // (owner ruling 2026-11-30, "2A Publish ref pages"): the exports mint that
+  // IRI, and no site served it (check-site-iris on qou: every reference IRI
+  // unserved). Only on a site being built (`--site`), whose address is the
+  // checkout's own `iriBase`; a reference of another layer is that layer's
+  // site's to serve, and `nodeIriFiles` leaves it out.
+  if (nodeIris !== undefined && c.ownIriBase !== undefined) {
+    for (const [rel, text] of referenceIriFiles(c, (e) => `${ROUTE}/${pageOf(e)}`, c.ownIriBase)) out.set(join(nodeIris.site, ...rel.split("/")), text);
+  }
   return out;
+}
+
+/**
+ * The files that serve each reference at its IRI on the site published at
+ * `siteBase`, site-relative path → content (`v<major>/references/<key>/`
+ * `index.html` and `index.jsonld`, by `node-iri-files.ts`). The node is the
+ * reference as `references.jsonld` exports it, with its context; its page
+ * links to the reference's place in the bibliography (`pageOf`, site-relative).
+ * A reference listed in two sub-graphs with different content keeps the first.
+ */
+export function referenceIriFiles(c: Collected, pageOf: (e: Entry) => string, siteBase: string): Map<string, string> {
+  const nodes: PublishedNode[] = c.entries.map((e) => {
+    const doc = JSON.parse(toJsonLdGraph([e.ref], () => c.bases?.[e.instance])) as { "@context": unknown; "@graph": Record<string, unknown>[] };
+    const page = pageOf(e);
+    return { text: `${JSON.stringify({ "@context": doc["@context"], ...doc["@graph"][0] }, null, 2)}\n`, source: `${e.instance}:${e.subgraph}:${e.ref.id}`, ...(page ? { page } : {}) };
+  });
+  return nodeIriFiles(nodes, siteBase).files;
 }
 
 function filesUnder(dir: string): string[] {
@@ -1223,7 +1255,7 @@ if (import.meta.main) {
     for (const f of c.invalid) console.error(`  ${f}`);
     process.exit(1);
   }
-  const files = outputs(c, instance !== undefined ? `/${instance}` : "");
+  const files = outputs(c, instance !== undefined ? `/${instance}` : "", process.argv.includes("--site") ? { site: SITE } : undefined);
   const orphans = filesUnder(ROOT).filter((p) => !files.has(p));
   const stale = [...files].filter(([p, s]) => !existsSync(p) || readFileSync(p, "utf-8") !== s).map(([p]) => p);
   const summary = `${c.entries.length} reference(s) in ${c.subgraphs.length} sub-graph(s)`;

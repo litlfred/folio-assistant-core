@@ -27,6 +27,7 @@ import {
   linksHtml,
   newReferenceUrl,
   outputs,
+  referenceIriFiles,
   forInstance,
   renderPage,
 } from "./bibliography-page.ts";
@@ -144,6 +145,26 @@ describe("pages and exports", () => {
     const g = JSON.parse(text) as { "@context": Record<string, unknown>; "@graph": Record<string, unknown>[] };
     expect(g["@context"]).not.toHaveProperty("@base");
     expect(g["@graph"].map((n) => n["@id"])).toContain("https://example.org/folio-x/v0/references/garoufalidis2004");
+  });
+
+  test("eachReferenceIsServedAtItsIri (owner ruling 2026-11-30, 2A)", () => {
+    // The export mints <iriBase>v0/references/<key>; the site published at that iriBase serves it.
+    const files = referenceIriFiles(c, (e) => `en/bib/${e.subgraph}/${e.ref.id}/`, "https://example.org/folio-x/");
+    expect([...files.keys()].sort()).toEqual([
+      "v0/references/aaronson2013/index.html",
+      "v0/references/aaronson2013/index.jsonld",
+      "v0/references/garoufalidis2004/index.html",
+      "v0/references/garoufalidis2004/index.jsonld",
+    ]); // iris-x mints under no iriBase of this site: not served here
+    const node = JSON.parse(files.get("v0/references/garoufalidis2004/index.jsonld")!) as Record<string, unknown>;
+    expect(node["@id"]).toBe("https://example.org/folio-x/v0/references/garoufalidis2004");
+    expect(node["@context"]).not.toHaveProperty("@base");
+    expect(files.get("v0/references/garoufalidis2004/index.html")).toContain("en/bib/folio-x-references/garoufalidis2004/");
+    // outputs writes them under the site only when one is being built.
+    expect([...outputs(c).keys()].some((k) => k.includes("/v0/references/"))).toBe(false);
+    expect([...outputs(c, "", { site: "/site" }).keys()].some((k) => k.includes("/v0/references/"))).toBe(false); // the checkout root declares no iriBase
+    const site = [...outputs({ ...c, ownIriBase: "https://example.org/folio-x/" }, "", { site: "/site" }).keys()].filter((k) => k.startsWith("/site/v0/references/"));
+    expect(site).toHaveLength(4);
   });
 
   test("fiveExportsPerPage", () => {
