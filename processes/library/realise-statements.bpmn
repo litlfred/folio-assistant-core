@@ -19,7 +19,7 @@
                   targetNamespace="https://litlfred.github.io/folio-assistant/workflows"
                   exporter="folio-assistant" exporterVersion="1">
   <bpmn:import namespace="https://litlfred.github.io/bootstrap/v0/processes/ns/" location="https://litlfred.github.io/bootstrap/v0/processes/ns.jsonld" importType="http://www.w3.org/ns/json-ld"/>
-  <bpmn:resource id="folio-author" name="Folio author"/>
+  <bpmn:resource id="author" name="Folio author"/>
   <bpmn:resource id="ingestion-agent" name="Ingestion engine"/>
   <bpmn:collaboration id="Collaboration_RealiseStatements">
     <bpmn:participant id="Participant_RealiseStatements" name="Realise a source's statements in layers" processRef="Process_RealiseStatements" />

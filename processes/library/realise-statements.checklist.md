@@ -14,7 +14,7 @@ Takes a statement a folio cites from a library source (L1) to a precise reading 
 
 ### 1. Cite the statement by its claim id (`Task_CiteStatement`)
 
-- Who: the `Folio author (person or agent)` lane (role `folio-author`).
+- Who: the `Folio author (person or agent)` lane (role `author`).
 - Skill: `realisation-layers`.
 - What: Name the statement, not the work: its claim id, entry#kind:number, with the source's own number (arabic, Roman or a letter).
 - Record it: `workflow_complete` with `node: "Task_CiteStatement"`.
@@ -22,7 +22,7 @@ Takes a statement a folio cites from a library source (L1) to a precise reading 
 
 ### 2. Write the L2 reading (doc comment, DMN) (`Task_WriteL2`)
 
-- Who: the `Folio author (person or agent)` lane (role `folio-author`).
+- Who: the `Folio author (person or agent)` lane (role `author`).
 - Skill: `realisation-layers`.
 - What: State the result in words that name its hypotheses (a Lean doc comment), or lay the figure's branches out as rows (a decision table).
 - Record it: `workflow_complete` with `node: "Task_WriteL2"`.
@@ -30,7 +30,7 @@ Takes a statement a folio cites from a library source (L1) to a precise reading 
 
 ### 3. Write the L3 form, linked to the claim (`Task_WriteL3`)
 
-- Who: the `Folio author (person or agent)` lane (role `folio-author`).
+- Who: the `Folio author (person or agent)` lane (role `author`).
 - Skill: `realisation-layers`.
 - What: The executable form (a Lean declaration; CQL), linked to the claim id.
 - Record it: `workflow_complete` with `node: "Task_WriteL3"`.
