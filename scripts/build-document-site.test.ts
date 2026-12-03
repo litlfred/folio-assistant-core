@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, frontWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, frontWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -609,5 +609,37 @@ describe("pageContents — the document's index for the harness rail", () => {
       { label: "Second", href: "#chap:b" },
     ]);
     expect(pageContents(`<p><a id="chap:a"></a></p>\n<h2>Only</h2>`)).toBe("");
+  });
+});
+
+// Owner, 2026-12-01: "Shuold have a back up way to see source ifload failes..
+// each content block has an IRI and should have its own visdualiser/page".
+describe("a block that cannot load links to its own page (bean qou-ur83)", () => {
+  test("blockIriIndex: one shared directory, and only the blocks elsewhere spelled out", () => {
+    const at = new Map([
+      ["prose:a", "v0/papers/doc/blocks/prose-a"],
+      ["def:b", "v0/papers/doc/blocks/def-b"],
+      ["thm:c", "v0/papers/doc/blocks/c-renamed"],
+      ["other:d", "v0/papers/other/blocks/other-d"],
+    ]);
+    expect(blockIriIndex(at, "en/doc")).toEqual({
+      at: "../../v0/papers/doc/blocks/",
+      x: { "thm:c": "../../v0/papers/doc/blocks/c-renamed", "other:d": "../../v0/papers/other/blocks/other-d" },
+    });
+    expect(blockIriIndex(new Map(), "en/doc")).toBeUndefined();
+  });
+  test("sourceUrlOf: the .md the node names, on the forge, only with a repository", () => {
+    const n = JSON.stringify({ "@id": "papers/doc/blocks/a", text: "a b.md" });
+    expect(sourceUrlOf("/r", "/r/folio/doc/ch/a.jsonld", n, { repo: "o/r", branch: "main" })).toBe("https://github.com/o/r/blob/main/folio/doc/ch/a%20b.md");
+    expect(sourceUrlOf("/r", "/r/folio/doc/ch/a.jsonld", n, {})).toBeUndefined();
+    expect(sourceUrlOf("/r", "/r/folio/doc/ch/a.jsonld", JSON.stringify({ text: "../../../../x.md" }), { repo: "o/r" })).toBeUndefined();
+    expect(sourceUrlOf("/r", "/r/folio/doc/ch/a.jsonld", "{}", { repo: "o/r" })).toBeUndefined();
+  });
+  test("the loader carries the index of own pages and no longer leaves for the whole document on a failed fetch over http", () => {
+    const js = lazyLoader({ chunks: 1, of: { "prose:a": 0 }, ids: {}, iri: { at: "../../v0/papers/doc/blocks/", x: {} } }, "../../doc/blocks");
+    expect(js).toContain('"iri":{"at":"../../v0/papers/doc/blocks/","x":{}}');
+    expect(js).toContain("This block did not load.");
+    // Only a page opened from disk, where no fetch can work, leaves for the whole document.
+    expect(js).toContain('if (location.protocol !== "file:") { lose(');
   });
 });

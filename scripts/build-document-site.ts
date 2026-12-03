@@ -62,7 +62,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, posix, relative, resolve } from "node:path";
 import { remark } from "remark";
 import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
@@ -83,7 +83,7 @@ import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-modu
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { atInstanceContext } from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
-import { graphDocument, libraryNodes, nodeIriFiles, type PublishedNode } from "./lib/node-iri-files.ts";
+import { graphDocument, libraryNodes, nodeIri, nodeIriFiles, nodeSitePath, type PublishedNode } from "./lib/node-iri-files.ts";
 import { writeValuesJsonLd } from "@litlfred/cat-harness-tools/pipeline/gen-values-jsonld.js";
 import { bundleEditorProfiles } from "@litlfred/cat-harness-tools/pipeline/editor-profiles.js";
 import { ContributionRegistry, type FolioContribution } from "@litlfred/cat-harness-tools/schemas/content/contributions.js";
@@ -188,6 +188,7 @@ ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
   .fa-chap-open { font: inherit; font-size: .85rem; cursor: pointer; }
   .fa-blk:not([data-filled]):empty::before { content: "Loading…"; display: block; padding: .75rem 0; color: var(--muted); font-size: .9rem; }
+  .fa-blk-lost { padding: .75rem 0; color: var(--muted); font-size: .9rem; }
   .fa-one-page { font-size: .85rem; color: var(--muted); }
   .fa-downloads { font-size: .9rem; color: var(--muted); }
 ${CONTENTS_CARD_STYLE}
@@ -252,6 +253,7 @@ const THEMED_STYLE = `
 .${DOC_CLASS} .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
 .${DOC_CLASS} .fa-chap-open { font: inherit; font-size: .85rem; cursor: pointer; }
 .${DOC_CLASS} .fa-blk:not([data-filled]):empty::before { content: "Loading…"; display: block; padding: .75rem 0; opacity: .6; font-size: .9rem; }
+.${DOC_CLASS} .fa-blk-lost { padding: .75rem 0; opacity: .75; font-size: .9rem; }
 .${DOC_CLASS} .fa-one-page { font-size: .85rem; opacity: .72; }
 .${DOC_CLASS} .fa-downloads { font-size: .9rem; }
 ${scopeCss(CONTENTS_CARD_STYLE, `.${DOC_CLASS}`)}
@@ -739,9 +741,8 @@ export async function documentGraph(
  * errors: two sources publishing different nodes at one IRI.
  */
 export function writeNodeIris(repoRoot: string, outDir: string, nodes: readonly PublishedNode[]): string[] {
-  const declFile = findDeclarationFile(repoRoot);
-  const iriBase = declFile === undefined ? undefined : (JSON.parse(readFileSync(join(repoRoot, declFile), "utf-8")) as { iriBase?: unknown }).iriBase;
-  if (typeof iriBase !== "string" || iriBase === "") return [];
+  const iriBase = siteIriBase(repoRoot);
+  if (iriBase === undefined) return [];
   const { files, collisions } = nodeIriFiles(nodes, iriBase);
   for (const [rel, content] of files) {
     const at = join(outDir, ...rel.split("/"));
@@ -749,6 +750,54 @@ export function writeNodeIris(repoRoot: string, outDir: string, nodes: readonly 
     writeFileSync(at, content);
   }
   return collisions;
+}
+
+/**
+ * Where a block's source text is kept on the forge: the `.md` its node names
+ * (`text`, beside the node), on the branch the [edit] links open. Undefined
+ * without a GitHub repository or a named text.
+ */
+export function sourceUrlOf(repoRoot: string, nodePath: string, nodeText: string, cfg?: Pick<BlockActionsConfig, "repo" | "branch">): string | undefined {
+  if (!cfg?.repo) return undefined;
+  let md: unknown;
+  try {
+    md = (JSON.parse(nodeText) as Record<string, unknown>)["text"];
+  } catch {
+    return undefined;
+  }
+  if (typeof md !== "string" || md === "" || /^[a-z][a-z0-9+.-]*:/i.test(md)) return undefined;
+  const rel = relative(repoRoot, join(dirname(nodePath), md)).split(/[\\/]/).join("/");
+  if (rel.startsWith("..")) return undefined;
+  return `https://github.com/${cfg.repo}/blob/${encodeURI(cfg.branch ?? "main")}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** The `iriBase` the folio at `repoRoot` declares: where its site, and every IRI it mints, is published. Undefined when it declares none. */
+export function siteIriBase(repoRoot: string): string | undefined {
+  const declFile = findDeclarationFile(repoRoot);
+  const iriBase = declFile === undefined ? undefined : (JSON.parse(readFileSync(join(repoRoot, declFile), "utf-8")) as { iriBase?: unknown }).iriBase;
+  return typeof iriBase === "string" && iriBase !== "" ? iriBase : undefined;
+}
+
+/** The leaf a block's IRI usually ends in: its label, `:` as `-` (the loader's guess, {@link blockIriIndex}). */
+export const iriLeafGuess = (label: string): string => label.replace(/:/g, "-");
+
+/**
+ * Where each block's own page is, for the loader's fallback ({@link LazyIndex}
+ * `iri`): relative to the page in `pageDir`, as the directory most blocks share
+ * (`at`, to which the loader adds {@link iriLeafGuess}) and the whole relative
+ * path of every block whose page is elsewhere (`x`). Compact, because the shell
+ * carries it for every block. Undefined when no block has a page.
+ */
+export function blockIriIndex(sitePaths: ReadonlyMap<string, string>, pageDir: string): LazyIndex["iri"] {
+  const rel = new Map([...sitePaths].map(([label, p]) => [label, posix.relative(pageDir, p)] as const));
+  const dirs = new Map<string, number>();
+  for (const r of rel.values()) dirs.set(posix.dirname(r), (dirs.get(posix.dirname(r)) ?? 0) + 1);
+  const top = [...dirs].sort((a, b) => b[1] - a[1])[0];
+  if (top === undefined) return undefined;
+  const at = `${top[0]}/`;
+  const x: Record<string, string> = {};
+  for (const [label, r] of rel) if (r !== at + iriLeafGuess(label)) x[label] = r;
+  return { at, x };
 }
 
 /** Errors past this many are counted, not listed: one cause usually explains them all. */
@@ -929,9 +978,15 @@ export interface LazyIndex {
   ids: Record<string, number>;
   /** Chapter mode: how many chapters, and the chapter of every id and block label. */
   chap?: { n: number; of: Record<string, number> };
+  /**
+   * Each block's own page, at its IRI ({@link blockIriIndex}): where a block
+   * that cannot be loaded here sends the reader, instead of "Loading…" for good
+   * (owner, 2026-12-01: "Shuold have a back up way to see source ifload failes").
+   */
+  iri?: { at: string; x: Record<string, string> };
 }
 
-function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string {
+export function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string {
   const json = JSON.stringify(index).replace(/</g, "\\u003c");
   const dir = JSON.stringify(`${blocks}/`).replace(/</g, "\\u003c");
   const chapDir = JSON.stringify(`${chapters ?? ""}/`).replace(/</g, "\\u003c");
@@ -967,8 +1022,32 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
     q.delete("fa-fresh");
     try { history.replaceState(history.state, "", location.pathname + (String(q) ? "?" + q : "") + location.hash); } catch {}
   }
-  // A fetch that fails is tried once more before the whole document is
-  // opened instead: a dropped connection is not a reason to load 20 MB.
+  // A block that cannot be loaded here (its chunk failed twice, or this page
+  // and its data are from different builds and the one fresh fetch is spent)
+  // says so and links to its own page, at its IRI, and to its place in the
+  // whole document, rather than showing "Loading…" for good (owner,
+  // 2026-12-01). A later fill still replaces the note: it marks no block filled.
+  const lost = new Set();
+  const lostHref = (l) => !ix.iri ? null : (ix.iri.x[l] ?? ix.iri.at + l.replace(/:/g, "-"));
+  const showLost = () => {
+    for (const l of lost) {
+      const ph = document.querySelector('.fa-blk[data-blk="' + CSS.escape(l) + '"]');
+      if (!ph || ph.dataset.filled || ph.dataset.lost) continue;
+      const p = document.createElement("p");
+      p.className = "fa-blk-lost";
+      p.append("This block did not load. ");
+      const own = lostHref(l);
+      const link = (href, text) => { const a = document.createElement("a"); a.href = href; a.textContent = text; return a; };
+      if (own) p.append(link(own, "Open it on its own page"), " or ");
+      p.append(link("index.hydrated.html#" + l, own ? "in the whole document" : "Read it in the whole document on one page"), ".");
+      ph.replaceChildren(p);
+      ph.dataset.lost = "1";
+    }
+  };
+  const lose = (labels) => { if (failed) return; for (const l of labels) lost.add(l); window.faKeepPlace ? window.faKeepPlace(showLost) : showLost(); };
+  // A fetch that fails is tried once more before the block says so (above);
+  // a dropped connection is not a reason to load 20 MB. Opened from disk,
+  // where no fetch can work, the whole document opens instead.
   const json = (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
   const get = (url) => json(url).catch((e) => (location.protocol === "file:" ? Promise.reject(e) : new Promise((ok) => setTimeout(ok, 1500)).then(() => json(url))));
   const fill = (data) => window.faKeepPlace(() => {
@@ -977,6 +1056,7 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
       if (!ph || ph.dataset.filled) continue;
       ph.innerHTML = html;
       ph.dataset.filled = "1";
+      delete ph.dataset.lost;
       if (window.faMathObserve) window.faMathObserve(ph);
     }
   });
@@ -985,8 +1065,15 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
   const load = (n) => {
     if (n === undefined) { stale(); return Promise.resolve(); }
     if (!pending.has(n)) pending.set(n, get(${dir} + String(n).padStart(3, "0") + ".json")
-      .then((d) => { for (const l in ix.of) if (ix.of[l] === n && !(l in d)) { stale(); break; } return d; })
-      .catch(() => { if (!failed) { failed = true; location.replace("index.hydrated.html" + location.search + location.hash); } }));
+      .then((d) => {
+        const miss = Object.keys(ix.of).filter((l) => ix.of[l] === n && !(l in d));
+        if (miss.length) { stale(); lose(miss); }
+        return d;
+      })
+      .catch(() => {
+        if (location.protocol !== "file:") { lose(Object.keys(ix.of).filter((l) => ix.of[l] === n)); return; }
+        if (!failed) { failed = true; location.replace("index.hydrated.html" + location.search + location.hash); }
+      }));
     // Fill on EVERY call, not once per fetch. One chunk can span two
     // chapters, and a chapter's placeholders are inserted only when it is
     // loaded: a chunk fetched for the first chapter must still fill the
@@ -1104,7 +1191,9 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
       chapters.set(c, !ph ? Promise.resolve() : get(${chapDir} + String(c).padStart(3, "0") + ".json")
         .then((d) => {
           keep(() => { ph.innerHTML = d.html; ph.dataset.filled = "1"; });
-          for (const b of ph.querySelectorAll(".fa-blk")) if (ix.of[b.dataset.blk] === undefined) { stale(); break; }
+          const unknown = [...ph.querySelectorAll(".fa-blk")].map((b) => b.dataset.blk).filter((l) => ix.of[l] === undefined);
+          if (unknown.length) { stale(); lose(unknown); }
+          showLost();
           for (const b of ph.querySelectorAll(".fa-blk")) io.observe(b);
           if (window.faMathObserve) window.faMathObserve(ph);
           ph.dispatchEvent(new CustomEvent("fa:chapter", { bubbles: true, detail: { chapter: c } }));
@@ -1152,7 +1241,11 @@ function lazyLoader(index: LazyIndex, blocks: string, chapters?: string): string
   };
   addEventListener("hashchange", go);
   const io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); load(ix.of[e.target.dataset.blk]); }
+    for (const e of entries) if (e.isIntersecting) {
+      io.unobserve(e.target);
+      const n = ix.of[e.target.dataset.blk];
+      if (n === undefined) { stale(); lose([e.target.dataset.blk]); } else load(n);
+    }
   }, { rootMargin: "2000px 0px" });
   for (const ph of blks) if (!folded.has(ph)) io.observe(ph);
   const went = go();
@@ -1301,7 +1394,7 @@ const PAPER_STYLE = `<style>
   .fa-tex .tex-ph { text-align: start; }
 </style>`;
 
-function mathHead(math: MathOptions): string {
+export function mathHead(math: MathOptions): string {
   const macros = JSON.stringify(math.macros).replace(/</g, "\\u003c");
   return `
 <link rel="stylesheet" href="${KATEX}/katex.min.css">
@@ -2058,6 +2151,10 @@ export async function buildDocumentSite(
       markdown: string; whole: string; hydrated: string; lead: string; dir: string; dataSite: string; pageDir: string;
       title: string; meta: PageMeta; actions: boolean; locale?: string; rebase?: (h: string) => string;
       parts?: readonly PartStart[]; partLabel?: (roman: string) => string; locales?: PageLocales;
+      /** Each block's own page (site-relative), for the loader's fallback. */
+      iri?: ReadonlyMap<string, string>;
+      /** Filled with each block's rendered HTML, relative to `pageDir`: the text its own page shows. */
+      blockHtml?: Map<string, string>;
     }): Promise<LazyIndex> => {
       const rebase = o.rebase ?? ((h: string) => h);
       const oData = join(outDir, ...o.dataSite.split("/"));
@@ -2067,6 +2164,9 @@ export async function buildDocumentSite(
       writeFileSync(join(o.dir, "index.hydrated.html"), searchableDocument(act(page(o.title, pageContents(o.hydrated) + o.hydrated, mathOpts, "", o.meta))));
       const split = splitBlocks(o.markdown, new Set(blocks.map((b) => b.label)));
       const index: LazyIndex = { chunks: 0, of: {}, ids: {} };
+      const here = new Set(split.blocks.map((b) => b.label));
+      const iri = o.iri === undefined ? undefined : blockIriIndex(new Map([...o.iri].filter(([l]) => here.has(l))), o.pageDir);
+      if (iri) index.iri = iri;
       const idBlock: Record<string, string> = {};
       mkdirSync(join(oData, "blocks"), { recursive: true });
       // Rendered first, so a citation in one chunk and the reference list in
@@ -2081,6 +2181,7 @@ export async function buildDocumentSite(
         for (const [j, b] of split.blocks.slice(i, i + LAZY_CHUNK).entries()) {
           const h = linked[i + j]!;
           chunk[b.label] = h;
+          o.blockHtml?.set(b.label, h);
           index.of[b.label] = n;
           for (const id of idsIn(h)) { index.ids[id] ??= n; idBlock[id] ??= b.label; }
         }
@@ -2122,13 +2223,25 @@ export async function buildDocumentSite(
       return index;
     };
     const lazy = opts.lazy === "always" || ((opts.lazy ?? "auto") === "auto" && blocks.length >= LAZY_THRESHOLD);
+    // The document's KG nodes, read before its pages so a lazy page knows
+    // where each block's own page, at its IRI, is (its loader's fallback).
+    const graph = await documentGraph(dirname(d.path), d.slug, contributions);
+    const iriBase = siteIriBase(repoRoot);
+    const blockIris = new Map<string, string>();
+    for (const n of iriBase === undefined ? [] : graph.nodes) {
+      const at = nodeIri(n.current);
+      const path = at === undefined ? undefined : nodeSitePath(at, iriBase!);
+      if (path !== undefined) blockIris.set(n.label, path);
+    }
+    // The text of each block, for its page at its IRI (the source page's).
+    const blockHtml = new Map<string, string>();
     // Themed, the theme's sidebar is the page's index, built from heading ids;
     // the rail's declared contents (pageContents) would be a second one.
     if (!lazy) {
       if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, { available: locales }, true));
       else writeFileSync(join(dir, "index.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
     } else {
-      const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, lead: sourceLead, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true, locales: { available: locales } });
+      const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, lead: sourceLead, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true, locales: { available: locales }, iri: blockIris, blockHtml });
       lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
     }
     if (assets.length) {
@@ -2141,7 +2254,6 @@ export async function buildDocumentSite(
     // A document's images live in `folio/<slug>/media/` and its blocks link
     // them as `media/<file>`, relative to the document's page, so they go
     // beside the page. Copied, so a figure in the preview is the figure in the folio.
-    const graph = await documentGraph(dirname(d.path), d.slug, contributions);
     for (const e of graph.errors.slice(0, GRAPH_ERRORS_LISTED)) result.errors.push(`${d.slug}: ${e}`);
     if (graph.errors.length > GRAPH_ERRORS_LISTED) result.errors.push(`${d.slug}: … and ${graph.errors.length - GRAPH_ERRORS_LISTED} more KG node errors`);
     // Every copy of a node is the node as the generator writes it now, so each
@@ -2153,7 +2265,20 @@ export async function buildDocumentSite(
       writeFileSync(join(data, "kg", n.rel), n.current);
     }
     // Each node at its IRI too (below), read on this page at its block's anchor.
-    for (const n of graph.nodes) iriNodes.push({ text: n.current, source: n.source, page: `${documentPageDir(d.slug)}/#${n.label}` });
+    // A lazy document's block also shows its text there, with a link to its
+    // source, so it can be read when the document page does not load.
+    // The math renderer only, not the paper's typesetting (PAPER_STYLE, ~6 KB):
+    // the head is repeated on every block's page, ~4,000 on a large paper.
+    const head = mathOpts ? mathHead(mathOpts).replace(PAPER_STYLE, "") : undefined;
+    for (const n of graph.nodes) {
+      const text = blockHtml.get(n.label);
+      const src = sourceUrlOf(repoRoot, n.source, n.current, cfg);
+      iriNodes.push({
+        text: n.current, source: n.source, page: `${documentPageDir(d.slug)}/#${n.label}`,
+        ...(text === undefined ? {} : { html: text, htmlDir: documentPageDir(d.slug), ...(head ? { head } : {}) }),
+        ...(src === undefined ? {} : { sourceUrl: src }),
+      });
+    }
     mkdirSync(data, { recursive: true });
     writeFileSync(join(data, "graph.jsonld"), graphDocument(graph.nodes.map((n) => n.current)));
     const media = join(dirname(d.path), "media");
@@ -2191,7 +2316,7 @@ export async function buildDocumentSite(
       const vhtml = afterTitle(vbody, vlead);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
       // Lazy as the source page is, its data under `<data>/i18n/<locale>/`.
-      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r), locales: vlocales });
+      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r), locales: vlocales, iri: blockIris });
       else writeFileSync(
         join(vdir, "index.html"),
         themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, vlocales, true) : searchableDocument(page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta)),
