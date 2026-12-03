@@ -42,6 +42,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { rebaseHtmlUrls } from "../document-site-route.js";
+
 import { corpusDirectoriesForGraph } from "@litlfred/cat-harness-tools/schemas/kg/harness-config.ts";
 import { libraryEntriesIn } from "@litlfred/cat-harness-tools/pipeline/gen-library-jsonld.ts";
 import { atInstanceContext } from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
@@ -54,6 +56,19 @@ export interface PublishedNode {
   source: string;
   /** Site-relative path of the page showing the node, with any `#anchor`. */
   page?: string;
+  /**
+   * The node's own text, rendered (a block's body as its document page shows
+   * it), so the page at its IRI can be read when the document page cannot
+   * (owner, 2026-12-01: "each content block has an IRI and should have its own
+   * visdualiser/page"). Its relative links are written for {@link htmlDir}.
+   */
+  html?: string;
+  /** Site-relative directory {@link html}'s relative links resolve from: the document page's. */
+  htmlDir?: string;
+  /** Where the node's source text is kept (its `.md` on the forge), linked as "Source". */
+  sourceUrl?: string;
+  /** Added to the page's head: what {@link html} needs to show (the math renderer and the paper's style). */
+  head?: string;
 }
 
 /** The `@base` a node's context declares, when it declares one. */
@@ -117,7 +132,7 @@ function valueHtml(v: unknown): string {
  * and properties, the node embedded as JSON-LD, its data file beside it, and
  * the page a person reads it on, when it has one.
  */
-export function nodePage(iri: string, rel: string, text: string, page?: string): string {
+export function nodePage(iri: string, rel: string, text: string, page?: string, more: Pick<PublishedNode, "html" | "htmlDir" | "sourceUrl" | "head"> = {}): string {
   let doc: Record<string, unknown> = {};
   try {
     const parsed = JSON.parse(text) as unknown;
@@ -129,6 +144,11 @@ export function nodePage(iri: string, rel: string, text: string, page?: string):
   const up = "../".repeat(rel.split("/").length);
   const read = page === undefined ? "" : `<p>Read it in context: <a href="${escHtml(up + page)}">${escHtml(page)}</a>.</p>\n`;
   const t = doc["@type"];
+  // The node's own text, its links moved from the document page to this one:
+  // an in-page link (`#label`) names a block of the document, so it goes there.
+  const body = more.html === undefined ? ""
+    : `<section class="fa-node-text">\n${rebaseHtmlUrls(more.html.replace(/(\shref=)(["'])#/g, "$1$2./#"), more.htmlDir ?? "", rel)}\n</section>\n`;
+  const source = more.sourceUrl === undefined ? "" : `<p>Source: <a href="${escHtml(more.sourceUrl)}">${escHtml(more.sourceUrl)}</a>.</p>\n`;
   const types = t === undefined ? "" : `<p class="type">${(Array.isArray(t) ? t : [t]).map((x) => `<code>${escHtml(String(x))}</code>`).join(" ")}</p>\n`;
   const rows = Object.entries(doc)
     .filter(([k]) => k !== "@context" && k !== "@id" && k !== "@type")
@@ -146,11 +166,11 @@ export function nodePage(iri: string, rel: string, text: string, page?: string):
 <script type="application/ld+json">
 ${json}
 </script>
-</head>
+${more.head ?? ""}</head>
 <body>
 <h1>${escHtml(title)}</h1>
 <p><code>${escHtml(iri)}</code></p>
-${read}${types}${props}<p>Machine-readable: <a href="index.jsonld">index.jsonld</a>.</p>
+${read}${body}${source}${types}${props}<p>Machine-readable: <a href="index.jsonld">index.jsonld</a>.</p>
 </body>
 </html>
 `;
@@ -248,7 +268,7 @@ export function nodeIriFiles(nodes: readonly PublishedNode[], siteBase: string):
     }
     files.set(jsonld, n.text);
     from.set(jsonld, n.source);
-    files.set(html, nodePage(iri, rel, n.text, n.page));
+    files.set(html, nodePage(iri, rel, n.text, n.page, n));
   }
   return { files, collisions };
 }

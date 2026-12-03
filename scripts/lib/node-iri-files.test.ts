@@ -85,6 +85,28 @@ describe("nodePage", () => {
     expect(html).toContain("<dt>kind</dt><dd>prose</dd>");
     expect(html).toContain('<a href="https://example.org/x">');
   });
+  test("a block's own text is shown, its links moved from the document page to this one (owner, 2026-12-01)", () => {
+    const rel = "v0/papers/doc/blocks/a";
+    const html = nodePage(`${site}${rel}`, rel, node("papers/doc/blocks/a", undefined, { label: "prose:a" }), "en/doc/#prose:a", {
+      html: '<p>See <a href="#prose:b">b</a>, <img src="media/f.svg"> and <a href="https://example.org/y">y</a>.</p>',
+      htmlDir: "en/doc",
+      sourceUrl: "https://github.com/o/r/blob/main/folio/doc/a.md",
+      head: '<script src="katex.js"></script>\n',
+    });
+    expect(html).toContain('<section class="fa-node-text">');
+    // An in-page link names a block of the document: it goes to the document page.
+    expect(html).toContain('href="../../../../../en/doc/#prose:b"');
+    expect(html).toContain('src="../../../../../en/doc/media/f.svg"');
+    expect(html).toContain('href="https://example.org/y"');
+    expect(html).toContain('Source: <a href="https://github.com/o/r/blob/main/folio/doc/a.md">');
+    expect(html.indexOf('<script src="katex.js">')).toBeLessThan(html.indexOf("</head>"));
+  });
+  test("without text, the page is as before", () => {
+    const rel = "v0/papers/doc/blocks/a";
+    const n = node("papers/doc/blocks/a", undefined, { label: "prose:a" });
+    expect(nodePage(`${site}${rel}`, rel, n, "en/doc/#prose:a", {})).toBe(nodePage(`${site}${rel}`, rel, n, "en/doc/#prose:a"));
+    expect(nodePage(`${site}${rel}`, rel, n)).not.toContain("fa-node-text");
+  });
 });
 
 describe("nodeServedFiles", () => {
