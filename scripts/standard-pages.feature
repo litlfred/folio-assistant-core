@@ -79,3 +79,8 @@ Feature: the repository's own pages, and the README that mirrors the landing
   Scenario: a built site with the page and link is clean
     When the page and the landing link exist
     Then there is no finding
+
+  @test:scripts/standard-pages.test.ts::README::linkTextEscaped:_backslashes_and_brackets_in_a_title_are_escaped_in_README_links
+  Scenario: README link text is escaped
+    Given a document titled with a backslash and brackets
+    Then its README link escapes both
