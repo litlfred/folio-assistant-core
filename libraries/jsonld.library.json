@@ -17,6 +17,7 @@
   "usedBy": [
     "schemas/dublin-core-render.test.ts",
     "schemas/glossary-translations.test.ts",
-    "scripts/glossary-skos-automated.test.ts"
+    "scripts/glossary-skos-automated.test.ts",
+    "scripts/lib/node-iri-files.test.ts"
   ]
 }
