@@ -91,6 +91,7 @@ import { reviewPageHtml } from "@litlfred/cat-harness-tools/scripts/gen-review-p
 import { darkRules } from "@litlfred/cat-harness-tools/scripts/lib/scheme-css.ts";
 import { visualiserNavDeclaration, type VisualiserNavEntry } from "@litlfred/cat-harness-tools/scripts/lib/navbar.js";
 import { wrapRaw } from "@litlfred/cat-harness-tools/scripts/lib/liquid-raw.ts";
+import { landingHtml, landingModel, standardJekyllPage, standardPageBody } from "./standard-pages.ts";
 import { scopeCss } from "./scope-css.js";
 import { lightenDataElements, linkKindLabels, structuredAssets, structuredAssetsBody } from "./structured-assets.ts";
 
@@ -2380,11 +2381,23 @@ export async function buildDocumentSite(
   const pages = new Set(result.documents.map((d) => dirname(d.page) + "/"));
   const also = landingLinks(readDeclaration(repoRoot), (p) => existsSync(join(repoRoot, p))).filter((l) => !pages.has(l.href.replace(/\/?$/, "/")));
   const preamble = await landingPreamble(repoRoot);
-  const landing =
-    `<h1>Documents</h1>\n${preamble}<p><a href="${esc(REVIEW_PAGE_DIR)}/index.html">What changed from main</a></p>\n${DOC_LIST_STYLE}<ul class="fa-doc-list">\n${list}\n</ul>` +
-    (also.length ? `\n<h2>Also on this site</h2>\n<ul>\n${also.map((l) => `<li><a href="${esc(l.href)}">${esc(l.title)}</a></li>`).join("\n")}\n</ul>` : "");
+  // One model, two renderers (standard-pages.ts, issue #940): this landing,
+  // and README.md, which `standard-pages.ts --write` generates from the same
+  // INDEX.md, documents and links.
+  const repoCfg = defaultBlockActions(repoRoot, opts.actions === false ? {} : (opts.actions ?? {}));
+  const model = landingModel(repoRoot, { documents: result.documents.map((d) => ({ title: d.title, page: d.page })), also, ...(repoCfg.repo ? { repo: repoCfg.repo } : {}) });
+  const landing = landingHtml(model, { preambleHtml: preamble, docList: list, reviewHref: `${REVIEW_PAGE_DIR}/index.html`, docListStyle: DOC_LIST_STYLE, cfg: repoCfg });
   if (opts.landingLayout) writeFileSync(join(outDir, "index.md"), landingPage(opts.landingLayout, "Documents", landing));
   else writeFileSync(join(outDir, "index.html"), page("Documents", landing));
+  // Each standard repository file present (CONTRIBUTING, LICENSE, …) as a page
+  // of its own, with the usual edit / source / feedback links to the file.
+  for (const f of model.standard) {
+    const dir = join(outDir, ...f.href.split("/").filter(Boolean));
+    mkdirSync(dir, { recursive: true });
+    const body = await standardPageBody(repoRoot, f, model.standard, repoCfg);
+    if (opts.landingLayout) writeFileSync(join(dir, "index.md"), standardJekyllPage(opts.landingLayout, f.title, body, wrapRaw));
+    else writeFileSync(join(dir, "index.html"), page(f.title, body));
+  }
   return result;
 }
 
