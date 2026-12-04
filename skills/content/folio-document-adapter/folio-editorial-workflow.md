@@ -6,7 +6,7 @@ description: >-
   notation work to ontologist and glossary-build, bibliography audits to
   bib-qa, and term-ordering checks to glossary-terms.
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Folio editorial workflow — glossary, bibliography, and block routing

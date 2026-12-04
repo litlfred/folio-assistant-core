@@ -9,8 +9,8 @@ description: >
   read.
 tested-by:
   - scripts/tests/corpus-commit-contract.test.ts
-input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+input: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Corpus — committing an accepted edit

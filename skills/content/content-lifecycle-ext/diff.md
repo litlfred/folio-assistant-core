@@ -3,7 +3,7 @@ name: diff
 description: Show per-block content changes with viewer links, changelog, and undo impact analysis
 user_invocable: true
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Diff — Content Block Change Report
