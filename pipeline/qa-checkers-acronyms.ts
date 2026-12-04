@@ -10,9 +10,10 @@
  * @module folio-assistant-core/pipeline/qa-checkers-acronyms
  */
 import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, parse, relative, resolve } from "node:path";
 
 import type { CheckerPaths, CheckerResult } from "@litlfred/cat-harness-tools/schemas/sdlc/block-qa.js";
-import { findAcronyms, folioWords, lowerWords, missingAcronyms, visibleLabels } from "../schemas/acronyms.js";
+import { abbreviationTable, findAcronyms, folioWords, inlineExpansions, lowerWords, missingAcronyms, visibleLabels } from "../schemas/acronyms.js";
 
 /**
  * Criterion `acronym-in-glossary`. `n/a` when the block has no prose;
@@ -26,11 +27,41 @@ export function checkAcronymInGlossary(paths: CheckerPaths): CheckerResult {
   const words = new Set([...lowerWords(text), ...folioWords(md)]);
   const missing = missingAcronyms(findAcronyms(text, words), visibleLabels(md));
   if (!missing.length) return { result: "pass", hits: [] };
+  // Convention `actionable-check-message` (cat-harness): name each acronym,
+  // its line, the expansion the text gives if any, and the change that clears it.
+  const expansions = new Map([...abbreviationTable(text), ...inlineExpansions(text)]);
+  const glossary = nearestGlossary(md);
+  const where = glossary ? `a term in ${glossary}/` : "a term in a new glossary/<name>.glossary.json beside the folio (none is visible from this block)";
+  const item = (h: { acronym: string; line: number }) => {
+    const e = expansions.get(h.acronym);
+    return `${h.acronym} (line ${h.line}${e ? `, the text expands it as "${e}"` : ", no expansion in the text"})`;
+  };
+  const shown = missing.slice(0, 10).map(item).join("; ");
+  const rest = missing.length > 10 ? `; and ${missing.length - 10} more` : "";
   return {
     result: "warn",
-    hits: missing.map((h) => ({ file: md, line: h.line, text: `${h.acronym} is in no glossary this folio can see` })),
-    notes: `${missing.length} acronym(s) are candidates for the glossary: ${missing.map((h) => h.acronym).join(", ")}. Run glossary:acronyms for the folio-wide list with expansions.`,
+    hits: missing.map((h) => {
+      const e = expansions.get(h.acronym);
+      return {
+        file: md,
+        line: h.line,
+        text: `${h.acronym} is in no glossary this folio can see: add it as ${where} with notation "${h.acronym}"${e ? ` and prefLabel "${e}"` : ""}, or write it out in full at first use`,
+      };
+    }),
+    notes:
+      `Acronyms not in any glossary: ${shown}${rest}. ` +
+      `For each, add ${where} (notation = the acronym, prefLabel = its expansion), or write it out in full at first use. ` +
+      `If it is not an acronym (a symbol or a shouted word), add it as an altLabel of the term it names.`,
   };
+}
+
+/** The nearest `glossary/` directory above the block, relative to the working directory. */
+function nearestGlossary(file: string): string | null {
+  for (let d = dirname(resolve(file)); ; d = dirname(d)) {
+    const g = join(d, "glossary");
+    if (existsSync(g)) return relative(process.cwd(), g) || g;
+    if (d === parse(d).root) return null;
+  }
 }
 
 /** The dispatch table `qa-checkers/acronym-in-glossary.json` names. */
