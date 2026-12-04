@@ -20,6 +20,13 @@ One assembly step, then pandoc. Run `document_render_md` first and read it:
 it is the only place the whole document appears in reading order in one
 file.
 
+## The landing and README.md
+
+The landing page and `README.md` are rendered from `INDEX.md` by one
+pipeline, and every standard repository file present gets its own page:
+see [`repository-pages`](repository-pages.md). Run its `--check` before
+asking for merge.
+
 ## Before rendering
 
 Run, in this order, and fix what each reports before moving on:
