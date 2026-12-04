@@ -245,6 +245,25 @@ export function linkKindLabels(html: string, kinds: ReadonlySet<string>, toAsset
   );
 }
 
+/**
+ * Each block's title opens its own page, at its IRI (owner, 2026-12-04:
+ * "clicking on content titel like \"Definition 2.3 commutative group\" -
+ * shuoldnt each content block have its own IRI and page? it should open").
+ * `pages` maps a block label to the href of its page, relative to the document
+ * page. The bold title that follows a card's kind label becomes the link; a
+ * block with no page, or no bold title, is left as it is.
+ */
+export function linkBlockTitles(html: string, pages: ReadonlyMap<string, string>): string {
+  if (pages.size === 0) return html;
+  return html.replace(
+    /(<a id="([^"]+)"><\/a>(?:(?!<a id=")[\s\S]){0,4000}?<(?:span|a) class="fa-block-kind"[^>]*>[^<]*<\/(?:span|a)>\s*)<strong>((?:(?!<\/strong>)[\s\S])+?)<\/strong>/g,
+    (all, before: string, label: string, title: string) => {
+      const href = pages.get(label);
+      return href === undefined || title.includes("<a ") ? all : `${before}<strong><a class="fa-block-title" href="${esc(href)}" title="This block on its own page">${title}</a></strong>`;
+    },
+  );
+}
+
 /** A glossary entry a card can link to: its label and its page, relative to the document page. */
 export interface GlossaryEntryLink {
   label: string;
