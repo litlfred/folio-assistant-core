@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: folio-review-publish\n"
-"POT-Creation-Date: 2026-11-11T12:38:31.406Z\n"
+"POT-Creation-Date: 2026-12-04T20:27:18.445Z\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language: fr\n"
@@ -14,7 +14,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:91
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:94
 #. Diagram label
 msgid "approved"
 msgstr ""
@@ -24,7 +24,7 @@ msgstr ""
 msgid "Authoring Committee"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:93
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:96
 #. Diagram label
 msgid "Authoring Committee feedback"
 msgstr ""
@@ -34,27 +34,27 @@ msgstr ""
 msgid "Build pipeline"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:61
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:64
 #. Diagram label
 msgid "Changes asked"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:76
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:79
 #. Diagram label
 msgid "Contributor feedback"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:62
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:65
 #. Diagram element documentation
 msgid "Ends with the feedback recorded. The caller's `Published?` gateway reads this end and goes back to writing."
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:84
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:87
 #. Diagram label
 msgid "Feedback in: changes asked"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:90
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:93
 #. Diagram label
 msgid "iterate"
 msgstr ""
@@ -64,17 +64,17 @@ msgstr ""
 msgid "Owns the one gate that decides publish or iterate, and is deliberately unspecialised: whichever reviewer the folio binds."
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:77
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:80
 #. Diagram element documentation
 msgid "Process_ContributorFeedback: while the document is a working draft, the Authoring Committee gives feedback through the Contributor Feedback sheet, and each change set is edited and merged in its own pull request. When its changes are merged, the document is validated and rendered again."
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:65
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:68
 #. Diagram label
 msgid "Publish"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:73
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:76
 #. Diagram label
 msgid "Published"
 msgstr ""
@@ -84,7 +84,7 @@ msgstr ""
 msgid "Publishes once the reviewer approves. Release authorisation is not relaxable."
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:54
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:57
 #. Diagram label
 msgid "Ready to publish?"
 msgstr ""
@@ -114,7 +114,7 @@ msgstr ""
 msgid "Reviewer"
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:66
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:69
 #. Diagram element documentation
 msgid "See draft-to-publication.bpmn for the review and release path this expands into. Release authorisation is not relaxable."
 msgstr ""
@@ -124,7 +124,7 @@ msgstr ""
 msgid "The calling authoring process has validated and rendered the folio. What the reviewer reads is the rendered artefact, never a description of it."
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:85
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:88
 #. Diagram element documentation
 msgid "The committee's feedback is in. Like `Changes asked`, the caller goes back to writing, so the feedback passes the same checks as any other edit."
 msgstr ""
@@ -136,10 +136,10 @@ msgstr ""
 
 #: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:46
 #. Diagram element documentation
-msgid "The reviewer this folio binds. authoring-document relaxes the base SME step precisely because no single lane fits every document. Review the rendered folio, not a description of it, and record the feedback. The outcome is iterate — back to authoring — or approved for the publication path."
+msgid "The reviewer this folio binds. authoring-document relaxes the base SME step precisely because no single lane fits every document. Review the rendered folio — on its staging preview, which exists only once the pull request carries the `preview` label (add it if it is missing; owner, 2026-12-04), and which the main site's review page lists — including negative-voice hygiene (zero agent-to-author/editor/coder discussions), agent-audit-update warnings, author's voice calibrated to the subject-matter audience, and KG-kind-bound empirical paper and trusted-data-observatory references — and record the feedback. The outcome is iterate — back to authoring — or approved for the publication path."
 msgstr ""
 
-#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:55
+#: ../folio-assistant-core/processes/content/folio-review-publish.bpmn:58
 #. Diagram element documentation
 msgid "The reviewer's call after the review. `approved` goes to publish. `iterate` ends this process with changes asked, and the caller returns to its own writing loop with the feedback. `Authoring Committee feedback` sends a working draft to the committee through the Contributor Feedback sheet; what comes back is also changes asked."
 msgstr ""
