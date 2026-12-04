@@ -108,7 +108,9 @@ The diagram shows the phases and the hand-offs between them; each phase is its o
       <bpmn:documentation>
         Author reviews the rendered feature branch at
         &lt;pages-url&gt;/branches/&lt;branch-slug&gt;/ and compares
-        against the main site. The staging banner shows the commit SHA.
+        against the main site. No preview means the PR lacks the `preview`
+        label: add it, and the head is staged. The main site's review page
+        (&lt;pages-url&gt;/&lt;locale&gt;/review/) lists every live preview. The staging banner shows the commit SHA.
         The agent's before/after preview (skill before-after-preview) sits
         beside the URLs, with its counts and status line.
       </bpmn:documentation>
