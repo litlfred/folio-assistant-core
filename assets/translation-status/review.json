@@ -320,7 +320,7 @@
      "strings": "folio-assistant-core/process/publication-workflow.json"
     }
    ],
-   "templatesOnly": 32
+   "templatesOnly": 37
   },
   {
    "name": "cat-harness",
