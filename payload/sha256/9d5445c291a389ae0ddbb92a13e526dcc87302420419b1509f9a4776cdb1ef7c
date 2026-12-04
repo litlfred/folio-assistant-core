@@ -153,6 +153,15 @@ grid or shading that carries nothing, but the context a reader needs (the
 classical limit as a grey ghost, the flat reference) stays. Small multiples
 share one scale. Ink in proportion to quantity. Direct labels, no legend.
 3D only for a 3D object. (`mathematical-illustration`, section 3.)
+Encode what the reader must compare as position on a common scale before
+length, angle, area or colour (Cleveland and McGill 1984, replicated by Heer
+and Bostock 2010). Plot the difference itself when the point is a difference
+(Franconeri et al. 2021). Small multiples keep one axis scale and a meaningful
+panel order (Wilke). More than a few colour-coded categories is a candidate
+for small multiples or grouping; the threshold is an extrapolation from
+working-memory capacity, not a measured limit. Evidence, and what it does not
+support (no fixed hue cap): cat-harness methodology `chunk-capacity` and skill
+`ui-core/chunk-capacity`.
 
 **Mathematical correctness** (`math`). Recompute independently: every
 coordinate, crossing sign, orientation, invariant and label agrees with the
