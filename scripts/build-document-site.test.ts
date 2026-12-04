@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, frontWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -391,14 +391,17 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(f).toContain('<div class="fa-untranslated" lang="en" dir="ltr">');
   });
 
-  // Owner, 2026-11-29: "TOC should be a card to right of abstract".
-  test("contentsBesideTheAbstract", () => {
-    const front = '<div class="fa-front">\n<section class="fa-abstract">x</section>\n</div>\n';
-    const g = frontWithContents(front, '<nav class="fa-contents">c</nav>\n');
-    expect(g).toMatch(/^<div class="fa-front-grid">\n<div class="fa-front-main">[\s\S]*fa-abstract[\s\S]*<div class="fa-front-side">\n<nav class="fa-contents">/);
-    // Without an abstract, or without contents, nothing is wrapped.
-    expect(frontWithContents("", "<nav>c</nav>")).toBe("<nav>c</nav>");
-    expect(frontWithContents('<div class="fa-front"><p class="fa-authors">A</p></div>', "<nav>c</nav>")).not.toContain("fa-front-grid");
+  // Owner, 2026-12-04: "TOC card above abstract and abstract full width", "TOC card in col to right of paper title".
+  test("contentsBesideTheTitleAbstractUnder", () => {
+    const front = '<div class="fa-front">\n<p class="fa-authors">A</p>\n<section class="fa-abstract">x</section>\n</div>\n';
+    const nav = '<nav class="fa-contents">c</nav>\n';
+    const g = titleWithContents('<p>note</p><h1 id="t">T</h1><p>body</p>', front, nav, "<p>L</p>", "<p>S</p>");
+    expect(g).toMatch(/^<p>note<\/p><div class="fa-front-grid">\n<div class="fa-front-main">\n<h1 id="t">T<\/h1>\n<p>L<\/p><div class="fa-front">[\s\S]*fa-authors[\s\S]*<\/div>\n<div class="fa-front-side">\n<nav class="fa-contents">c<\/nav>\n<\/div>\n<\/div>\n<section class="fa-abstract">x<\/section>\n<p>S<\/p><p>body<\/p>$/);
+    // The abstract is outside the grid, so it spans the page.
+    expect(g.indexOf("fa-abstract")).toBeGreaterThan(g.indexOf("fa-front-side"));
+    // No front matter, or no contents: nothing wrapped, everything after the title as before.
+    expect(titleWithContents("<h1>T</h1><p>b</p>", "", "<nav>c</nav>", "<p>L</p>")).toBe("<h1>T</h1>\n<p>L</p><nav>c</nav><p>b</p>");
+    expect(titleWithContents("<h1>T</h1>", front, "")).not.toContain("fa-front-grid");
   });
 
   // Owner, 2026-11-29: "shows no translations" — the menu reads available_locales from front matter.

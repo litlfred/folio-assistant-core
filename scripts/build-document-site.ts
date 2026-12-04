@@ -1373,11 +1373,13 @@ const PAPER_STYLE = `<style>
   .fa-date { font-size: .85em; margin: .25em 0; text-align: center; }
   .fa-abstract { margin: 1.75rem clamp(0rem, 6%, 4rem) 0; font-size: .92em; text-align: start; }
   .fa-abstract .fa-abstract-title { font-size: 1em; font-weight: 700; font-variant: small-caps; text-align: center; margin: 0 0 .4em; }
-  /* The abstract left, the contents card right; one column when narrow. */
+  /* The title, badges, downloads, authors and date left, the contents card
+     right; the abstract under both at full width; one column when narrow. */
   .fa-front-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem); gap: 1.5rem; align-items: start; margin: 0 0 1.5rem; }
   .fa-front-grid .fa-front { margin-bottom: 0; }
-  .fa-front-grid .fa-abstract { margin-inline: 0; }
-  .fa-front-grid .fa-contents { margin: 1.75rem 0 0; }
+  .fa-front-grid .fa-front-main > h1:first-child { margin-top: .5em; }
+  .fa-front-grid .fa-contents { margin: 1rem 0 0; }
+  .fa-front-grid + .fa-abstract { margin-inline: 0; }
   @media (max-width: 52rem) { .fa-front-grid { grid-template-columns: minmax(0, 1fr); } .fa-front-grid .fa-contents { margin-top: 0; } }
   a.fa-block-kind, .fa-block-kind { color: inherit; text-decoration: none; font-family: inherit; }
   .cite, .cite a { color: inherit; opacity: 1; }
@@ -1892,14 +1894,26 @@ export function translatedAbstract(manifestPath: string, abstract: string | unde
 }
 
 /**
- * The paper's front matter with its contents card beside it (owner,
- * 2026-11-29: *"TOC should be a card to right of abstract"*): the abstract on
- * the left, the card on the right, one column on a narrow screen. Either half
- * alone is returned as it is.
+ * The paper's front matter with its contents card beside it. The card sits in
+ * a column to the right of the title, the status badges, the download line,
+ * the authors and the date, and the abstract runs under both at full width
+ * (owner, 2026-12-04: *"TOC card above abstract and abstract full width"*,
+ * *"TOC card in col to right of paper title/status/author"*; it replaces
+ * 2026-11-29's card beside the abstract). One column on a narrow screen.
+ *
+ * `lead` (the download line, the language switcher) goes under the title,
+ * where the badges the site chrome inserts after the `h1` also land; `tail`
+ * goes after the abstract. Without a paper's front matter or without contents,
+ * nothing is wrapped: `lead + front + contents + tail` after the title, as before.
  */
-export function frontWithContents(front: string, contents: string): string {
-  if (!front || !contents || !front.includes("fa-abstract")) return front + contents;
-  return `<div class="fa-front-grid">\n<div class="fa-front-main">\n${front}</div>\n<div class="fa-front-side">\n${contents}</div>\n</div>\n`;
+export function titleWithContents(html: string, front: string, contents: string, lead = "", tail = ""): string {
+  const h1 = /<h1[\s>][\s\S]*?<\/h1>/.exec(html);
+  if (!h1 || !front.includes("fa-front") || !contents) return afterTitle(html, lead + front + contents + tail);
+  const abs = /<section class="fa-abstract"[\s\S]*?<\/section>\n?/.exec(front);
+  const head = abs ? front.replace(abs[0], "") : front;
+  const people = /<div class="fa-front">\s*<\/div>\n?/.test(head) ? "" : head;
+  const grid = `<div class="fa-front-grid">\n<div class="fa-front-main">\n${h1[0]}\n${lead}${people}</div>\n<div class="fa-front-side">\n${contents}</div>\n</div>\n${abs ? abs[0] : ""}${tail}`;
+  return html.slice(0, h1.index) + grid + html.slice(h1.index + h1[0].length);
 }
 
 /** Each chapter heading (`h2`) with the anchor the assembly writes before it, in order: `{ id, title }`, the title as text. */
@@ -2125,8 +2139,8 @@ export async function buildDocumentSite(
     const version = documentVersion(repoRoot);
     const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), { version }) : "";
     // The download line straight under the title, as main has it (pdfLinkFirst).
-    const sourceLead = downloads + frontWithContents(front, contents) + switcher;
-    const html = afterTitle(linkCitations([{ html: whole }], { library })[0]!, sourceLead);
+    const sourceHead = (h: string) => titleWithContents(h, front, contents, downloads, switcher);
+    const html = sourceHead(linkCitations([{ html: whole }], { library })[0]!);
     // The page under the locale, its data where it was (document-site-route.ts).
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
@@ -2165,7 +2179,7 @@ export async function buildDocumentSite(
     // `rebase` moves the source page's relative links to a translation's
     // directory; `actions` adds [edit]/[feedback], which only the source has.
     const lazyPage = async (o: {
-      markdown: string; whole: string; hydrated: string; lead: string; dir: string; dataSite: string; pageDir: string;
+      markdown: string; whole: string; hydrated: string; head: (html: string) => string; dir: string; dataSite: string; pageDir: string;
       title: string; meta: PageMeta; actions: boolean; locale?: string; rebase?: (h: string) => string;
       parts?: readonly PartStart[]; partLabel?: (roman: string) => string; locales?: PageLocales;
       /** Each block's own page (site-relative), for the loader's fallback. */
@@ -2226,7 +2240,7 @@ export async function buildDocumentSite(
         for (const [id, label] of Object.entries(idBlock)) if (chap.of[label] !== undefined) chap.of[id] ??= chap.of[label];
         index.chap = chap;
       }
-      const shellHtml = afterTitle(rebase(withParts(await render(shellMd), o.parts ?? partStarts, undefined, o.partLabel)), o.lead);
+      const shellHtml = o.head(rebase(withParts(await render(shellMd), o.parts ?? partStarts, undefined, o.partLabel)));
       const note = LAZY_OPEN + `<p class="fa-one-page">${index.chap ? "Each chapter loads when you reach it." : "The text loads as you read."} <a href="index.hydrated.html">The whole document on one page.</a></p>\n<noscript><p><a href="index.hydrated.html">Read the whole document on one page.</a></p></noscript>\n`;
       const dataDir = fromPageDir(o.pageDir, o.dataSite);
       const loader = lazyLoader(index, `${dataDir}/blocks`, `${dataDir}/chapters`);
@@ -2258,7 +2272,7 @@ export async function buildDocumentSite(
       if (themed) writeFileSync(join(dir, "index.html"), themedDocumentPage(themed, title, withActions(page(title, headingIds(html), mathOpts, "", sourceMeta)), undefined, { available: locales }, true));
       else writeFileSync(join(dir, "index.html"), searchableDocument(withActions(page(title, pageContents(html) + html, mathOpts, "", sourceMeta))));
     } else {
-      const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, lead: sourceLead, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true, locales: { available: locales }, iri: blockIris, blockHtml });
+      const index = await lazyPage({ markdown: built.markdown, whole, hydrated: html, head: sourceHead, dir, dataSite: documentDataDir(d.slug), pageDir: documentPageDir(d.slug), title, meta: sourceMeta, actions: true, locales: { available: locales }, iri: blockIris, blockHtml });
       lazyOf.set(d.slug, { hydrated: hydratedPage(d.slug), chunks: index.chunks, of: index.of });
     }
     if (assets.length) {
@@ -2328,12 +2342,12 @@ export async function buildDocumentSite(
       // when its catalogue translates it and the source, marked, when it does not.
       const vabs = math ? translatedAbstract(d.path, manifest.abstract, v.locale) : undefined;
       const vfront = math ? await frontMatter({ ...manifest, abstract: vabs ?? manifest.abstract }, render, chapterAnchors(vwhole), { heading: abstractLabel(v.locale), version, ...(vabs ? {} : { untranslatedFrom: source }) }) : "";
-      const vlead = frontWithContents(vfront, contentsList(vwhole)) + lead;
+      const vhead = (h: string) => titleWithContents(h, vfront, contentsList(vwhole), lead);
       const vlocales: PageLocales = { available: locales, status: "unverified", source: title };
-      const vhtml = afterTitle(vbody, vlead);
+      const vhtml = vhead(vbody);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
       // Lazy as the source page is, its data under `<data>/i18n/<locale>/`.
-      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, lead: vlead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r), locales: vlocales, iri: blockIris });
+      if (lazy) await lazyPage({ markdown: v.markdown, whole: vwhole, hydrated: vhtml, head: vhead, dir: vdir, dataSite: `${documentDataDir(d.slug)}/i18n/${v.locale}`, pageDir: vdirSite, title: v.title, meta, actions: false, locale: v.locale, rebase: (h) => rebaseHtmlUrls(h, pageDirOf, vdirSite), parts: vparts, partLabel: (r) => partLabel(v.locale, r), locales: vlocales, iri: blockIris });
       else writeFileSync(
         join(vdir, "index.html"),
         themed ? themedDocumentPage(themed, v.title, page(v.title, headingIds(vhtml), mathOpts, "", meta), v.locale, vlocales, true) : searchableDocument(page(v.title, pageContents(vhtml) + vhtml, mathOpts, "", meta)),
