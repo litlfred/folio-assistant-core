@@ -9,6 +9,8 @@ description: >
   held to a contract, not handed instructions.
 tested-by:
   - scripts/tests/registry-authority-contract.test.ts
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # External registry — confirming a source's authority

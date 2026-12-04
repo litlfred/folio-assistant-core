@@ -9,6 +9,8 @@ description: >-
   folio, or before writing a new review skill, so it is not written twice.
 user_invocable: true
 allowed-tools: Read Grep Glob
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # Review: a pointer to the review skills

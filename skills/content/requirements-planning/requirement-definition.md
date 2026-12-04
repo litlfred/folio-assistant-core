@@ -7,6 +7,8 @@ description: >
   `req:` schema's `successCriteria`, onto CRDM's REQ-### and spec-kit's
   FR/SC, and why a work plan is beans whose `## Done when` is copied from the
   success criteria of the statements they name.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
 ---
 
 # One definition of a requirement

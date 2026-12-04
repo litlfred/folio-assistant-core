@@ -4,6 +4,8 @@ description: >
   Capturing a web page so it can be cited later — the two fidelities, what each
   one is evidence of, and why capturing only one of them loses something that
   cannot be recovered. A URL is not an archive.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Archiving a web page

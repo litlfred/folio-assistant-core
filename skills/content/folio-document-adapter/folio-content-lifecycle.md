@@ -7,6 +7,8 @@ description: >-
   content-publish and content-retire): binds
   core lifecycle diagrams, quality-control and review-comments gates, and
   empirical vs. formal evidence rules.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
 ---
 
 # Folio content lifecycle and evidence appraisal

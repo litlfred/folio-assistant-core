@@ -8,6 +8,8 @@ description: >-
   machine + agent bib validation, then set the reference status to `validated`
   and refresh references.review.json. Use when processing a bib-physical-review
   issue that has an attached photo, or when ingesting an uploaded paper.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # bib-photo-ingestion-watcher

@@ -12,6 +12,8 @@ description: >
   what is still only a picture.
 graph-typologies:
   - library
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Figure rebuild: a figure is data, not a picture

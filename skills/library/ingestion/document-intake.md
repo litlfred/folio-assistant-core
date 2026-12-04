@@ -7,6 +7,8 @@ description: >
   generation. Supports multi-stage pipelines: raw upload → extracted text →
   structured blocks → .ts/.md content objects.
 allowed-tools: Read Write Edit Bash Grep Glob Agent WebFetch
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Document Intake

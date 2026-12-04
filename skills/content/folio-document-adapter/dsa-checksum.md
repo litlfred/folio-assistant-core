@@ -6,6 +6,8 @@ description: >
   `spdx:checksumAlgorithm_sha256` and 64-character lowercase hex
   `spdx:checksumValue`), verified by `check:dsa-hash` (DSA building block B3,
   process steps P2.2 `Task_Hash` and P2.2a `Task_HashSummary`).
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # `dsa-checksum` — Compute and record the SHA-256 of the legal text (P2.2)

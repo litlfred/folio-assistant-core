@@ -6,6 +6,8 @@ description: >
   `odrl:hasPolicy`) and link versions with `dcat:version` and
   `dcat:previousVersion` (DSA building block B3, process step P2.4–5
   `Task_Catalogue`).
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # `dsa-dcat-record` — Write the DCAT 3 record and link versions (P2.4–5)

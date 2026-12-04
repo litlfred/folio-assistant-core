@@ -10,6 +10,8 @@ description: >
   run. Use when an upload contains audio or video, when someone asks which
   transcription tool to use, or before declaring a new transcription Tool.
 allowed-tools: Read Grep Glob Bash
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Audio transcription: which recogniser, when, and how to check it

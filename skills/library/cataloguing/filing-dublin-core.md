@@ -5,6 +5,8 @@ description: >
   this project's own, and why the line is drawn by the vocabulary rather than
   by convenience. The bibliographic layer only; the derived layer belongs to
   ingestion.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Filing a source: what Dublin Core carries, and what it does not

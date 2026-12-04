@@ -11,6 +11,8 @@ description: >
   `processes/library/realise-statements.bpmn`.
 graph-typologies:
   - library
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Realisation layers: a source's statement beside its L2 and L3 forms

@@ -9,6 +9,8 @@ description: >
 allowed-tools: Read Write Edit Bash Grep Glob
 uses-methodology:
   - automatic-term-extraction
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Semantic Ontologist (Ambiguity Detection & Glossary)

@@ -9,6 +9,8 @@ description: >
   issue, and Sections pick from the document's table of contents. Use when
   setting up either sheet for a document, when its links are missing or stale,
   or after a tab, header, anchor or draft link changes.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # The review sheet's Apps Script

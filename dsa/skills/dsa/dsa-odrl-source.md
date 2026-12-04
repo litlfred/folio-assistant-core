@@ -5,6 +5,8 @@ description: >
   signed legal text distribution using DCMI Metadata Terms `dcterms:source`,
   naming the exact `dcat:Distribution` whose `spdx:checksum` is checked (DSA
   building block B3, process step P2.3 `Task_OdrlCitesText`).
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # `dsa-odrl-source` — Make the ODRL Agreement cite the legal text distribution (P2.3)

@@ -5,6 +5,8 @@ description: >
   stop on a stated condition. The four roles, the two stopping conditions and
   why both are load-bearing, the granularity choice, and the three things this
   repository must NOT adopt along with the method.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
 ---
 
 # Deep document research

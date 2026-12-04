@@ -8,6 +8,8 @@ description: >
   each finding back to the stage that owns it, write the caption last and
   have a cold reader check it, then let the author choose. Read before
   drawing, redrawing or reviewing any figure.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Visual development

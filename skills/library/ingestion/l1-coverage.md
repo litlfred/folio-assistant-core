@@ -8,6 +8,8 @@ description: >
   nothing folio-specific. Implements the methodology l1-coverage, the report contract.
 graph-typologies:
   - library
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # L1 coverage — nothing normative goes missing silently

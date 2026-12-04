@@ -8,6 +8,8 @@ description: >
   Never emits a heading the authority does not hold.
 uses-methodology:
   - skill-pipeline-subject-indexing
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # MeSH subject indexing

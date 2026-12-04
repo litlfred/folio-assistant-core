@@ -7,6 +7,8 @@ description: >
   screenshot/image evidence.  Generates bib-qa.json consumed by the
   standalone bib-qa.html dashboard.
 allowed-tools: Read Write Edit Bash Grep Glob WebFetch Agent
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # Bibliography QA Skill

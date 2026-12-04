@@ -9,6 +9,8 @@ description: >
   closed issue's row is hidden with its text struck through.
   Use on every wake of a review-log watcher, and when setting up a watcher
   for a new log.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # Review-log watch

@@ -7,6 +7,8 @@ description: >
   the PR, the staging page and its build, what the PR changed and when it
   finished. Use on every change-set edit, draft, PR, push, merge or close,
   in a sheet sync or not.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Keep the review sheet's Agent columns current
