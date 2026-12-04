@@ -159,7 +159,7 @@
 
 <link rel="stylesheet" href="../../../assets/css/navbar.css"><script src="../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../assets/page-layout.css" data-fa-page-layout><script src="../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../.."></head>
 
-<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/content-change-review-stage.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#how-it-connects","label":"How it connects"},{"href":"#lanes--who-acts","label":"Lanes — who acts"},{"href":"#steps","label":"Steps"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../">Folio Assistant Core</a></nav>
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/content-change-review-stage.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#how-it-connects","label":"How it connects"},{"href":"#lanes--who-acts","label":"Lanes — who acts"},{"href":"#steps","label":"Steps"},{"href":"#decisions","label":"Decisions"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../">Folio Assistant Core</a></nav>
   <a class="skip-to-main" href="#main-content">Skip to main content</a>
   <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
   <symbol id="svg-link" viewBox="0 0 24 24">
@@ -273,6 +273,8 @@
 <p>Putting one push of a content change where a person can look at it: build the staging site, deploy it under the branch’s slug, link it on the pull request, and watch the branch’s CI.</p>
 
 <p>Called from content-change-review after the first push and after every revision, so the author and the committee never review a stale preview.</p>
+
+<p>Only a pull request labelled <code class="language-plaintext highlighter-rouge">preview</code> is staged (owner, 2026-12-04): the author adds the label when the change is ready for a rendered look, and the reviewer may add it too. Every later push to a labelled pull request is staged again. An unlabelled push ends at End_NotStaged, which is a correct outcome, not a skipped step. The main site’s review page lists every live preview.</p>
 <style>.pt-diagram{position:relative;width:100%;overflow-x:clip}.pt-diagram>img{display:block;width:100%;height:auto}.pt-mark{position:absolute;transform:translate(-50%,-50%);width:1.35em;height:1.35em;padding:0;border-radius:50%;border:1px solid #1f6feb;background:#fff;color:#1f6feb;font:bold 0.8em/1 sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.25)}.pt-layer{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2}.pt-layer>*{pointer-events:auto}.pt-go{position:absolute;display:block;border-radius:3px;cursor:pointer}.pt-go:hover,.pt-go:focus-visible{outline:2px solid #1f6feb;outline-offset:1px;background:rgba(31,111,235,.07)}.pt-mark{z-index:1}.pt-mark:hover,.pt-mark[aria-expanded=true]{background:#1f6feb;color:#fff}.pt-mark:focus-visible{outline:2px solid #1f6feb;outline-offset:2px}.pt-panel{position:absolute;z-index:5;text-align:left;margin:0.9em 0 0 -0.6em;max-width:min(26em,90vw);min-width:14em;padding:0.6em 0.7em;background:#fff;color:#1b1f24;border:1px solid #8c959f;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:0.85em;line-height:1.35}.pt-close{position:absolute;top:0.2em;right:0.35em;border:0;background:none;font-size:1.2em;cursor:pointer;color:inherit}.pt-obj{border:1px solid #57606a;border-radius:3px;margin:0.15em 0}.pt-head{border-bottom:1px solid #57606a;padding:0.15em 0.45em;background:#f6f8fa;text-decoration:underline}.pt-head .pt-st{text-decoration:none;display:inline-block;margin-right:0.35em}.pt-attr{padding:0.1em 0.45em}.pt-st,.pt-via{color:#57606a;font-size:0.9em}.pt-edge{color:#57606a;font-size:0.85em;padding-left:1em}.pt-role .pt-head{background:#fff8c5}.pt-skill .pt-head{background:#ddf4ff}.pt-task .pt-head{background:#f6f8fa}.pt-none{color:#57606a;font-style:italic;margin-top:0.3em}.pt-diagram [data-pt-hl]>[class$="djs-visual"]>:first-child{stroke:#d97706!important;stroke-width:4px!important;fill:#fff3d6!important}.pt-diagram [data-pt-hl]>[class$="djs-visual"]>path:first-child{fill:none!important}.pt-has-hl [class*="djs-shape"]:not([data-pt-hl])>[class$="djs-visual"]>:first-child{opacity:.75}</style>
 
 <div class="pt-diagram" data-panel="content-change-review-stage.tasks.json">
@@ -576,6 +578,33 @@
       <td>CI/CD Pipeline</td>
       <td><a href="../../../en/cat-harness/processes/skills/watch.html"><code class="language-plaintext highlighter-rouge">watch</code></a><br /><a href="../../../en/cat-harness/processes/skills/todo-manager.html"><code class="language-plaintext highlighter-rouge">todo-manager</code></a></td>
       <td>First dispatch point for a CI watcher: the feature branch has changed<br />and a staging build now exists to watch. The watcher is DISPATCHED BY<br />OPENING A BEAN, not by a workflow_dispatch: this is a task/workflow<br />initiation.<br />A bean makes the watch durable past the session that opened it: the<br />container is reclaimed, and what survives is the bean. Starting the<br />watcher and recording that it is running are ONE declared step, so the<br />two cannot disagree about whether anything is watching.<br />It notes the watch on the bean rather than claiming it: only<br /><a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/bean-open.html">Process_BeanOpen</a> claims a bean. The note is idempotent, so re-entering<br />on a later push does not duplicate it.</td>
+    </tr>
+  </tbody>
+</table></div>
+<h2 id="decisions">
+  
+  
+    <a href="#decisions" class="anchor-heading" aria-labelledby="decisions"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Decisions
+  
+  
+</h2>
+    
+
+<p>Every one of the 1 decision(s) is documented.</p>
+
+<div class="table-wrapper"><table>
+  <thead>
+    <tr>
+      <th>decision</th>
+      <th>what decides it</th>
+      <th>branches</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Labelled preview?</strong><br /><code class="language-plaintext highlighter-rouge">GW_PreviewLabel</code></td>
+      <td>Reads the pull request’s labels. <code class="language-plaintext highlighter-rouge">labelled</code>: the PR carries <code class="language-plaintext highlighter-rouge">preview</code>, so this push is built and staged (the label being added counts as a push to stage). <code class="language-plaintext highlighter-rouge">not labelled</code>: nothing is built, and the run ends at End_NotStaged. A pull request from a fork is never staged: its branch is not in this repository.</td>
+      <td><strong>not labelled</strong> → Not staged: no preview label<br /><strong>labelled</strong> → Build staging site</td>
     </tr>
   </tbody>
 </table></div>

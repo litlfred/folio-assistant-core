@@ -597,7 +597,7 @@
       <td><a id="step-Task_CommitPush"></a><strong>Commit, push, update PR</strong><br /><code class="language-plaintext highlighter-rouge">Task_CommitPush</code></td>
       <td>Folio-Assistant Agent</td>
       <td><a href="../../../en/cat-harness/processes/skills/prepare-merge-auto.html"><code class="language-plaintext highlighter-rouge">prepare-merge-auto</code></a><br /><a href="../../../en/cat-harness/processes/skills/before-after-preview.html"><code class="language-plaintext highlighter-rouge">before-after-preview</code></a></td>
-      <td>Agent commits all changes to the feature branch and pushes.<br />The feature-staging.yml workflow automatically deploys to<br />branches/&lt;branch-slug&gt;/ and comments the URL on the PR.<br />For a rendered change the agent also produces the before/after<br />preview (skill before-after-preview) and links it in the PR body.</td>
+      <td>Agent commits all changes to the feature branch and pushes.<br />When the change is ready for a rendered look, the agent adds the<br /><code class="language-plaintext highlighter-rouge">preview</code> label to the PR (owner, 2026-12-04): only a labelled PR is<br />staged, to branches/&lt;branch-slug&gt;/, with the URL commented on<br />the PR, and every later push to it is staged again.<br />For a rendered change the agent also produces the before/after<br />preview (skill before-after-preview) and links it in the PR body.</td>
     </tr>
   </tbody>
 </table></div>

@@ -613,7 +613,7 @@
       <td><a id="step-Task_ReviewStaging"></a><strong>Review staged rendering</strong><br /><code class="language-plaintext highlighter-rouge">Task_ReviewStaging</code></td>
       <td>Content Author</td>
       <td><a href="../../../en/cat-harness/processes/skills/staging-review.html"><code class="language-plaintext highlighter-rouge">staging-review</code></a></td>
-      <td>Author reviews the rendered feature branch at<br />&lt;pages-url&gt;/branches/&lt;branch-slug&gt;/ and compares<br />against the main site. The staging banner shows the commit SHA.<br />The agent’s before/after preview (skill before-after-preview) sits<br />beside the URLs, with its counts and status line.</td>
+      <td>Author reviews the rendered feature branch at<br />&lt;pages-url&gt;/branches/&lt;branch-slug&gt;/ and compares<br />against the main site. No preview means the PR lacks the <code class="language-plaintext highlighter-rouge">preview</code><br />label: add it, and the head is staged. The main site’s review page<br />(&lt;pages-url&gt;/&lt;locale&gt;/review/) lists every live preview. The staging banner shows the commit SHA.<br />The agent’s before/after preview (skill before-after-preview) sits<br />beside the URLs, with its counts and status line.</td>
     </tr>
     <tr>
       <td><a id="step-Task_RequestRevision"></a><strong>Request further revisions</strong><br /><code class="language-plaintext highlighter-rouge">Task_RequestRevision</code></td>
