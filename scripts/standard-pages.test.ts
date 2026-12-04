@@ -80,6 +80,15 @@ describe("landing", () => {
     const m = landingModel(r, { documents: [], also: [], buildType: "full" });
     expect(landingHtml(m, { preambleHtml: "<div>Hello</div>", docList: "", reviewHref: "r", cfg })).toContain("edit/main/INDEX.md");
   });
+  test("preambleLinksRebased: INDEX.md links to a standard file go to its page, other paths to GitHub", () => {
+    const r = repo();
+    writeFileSync(join(r, "INDEX.md"), "x\n");
+    writeFileSync(join(r, "CONTRIBUTING.md"), "x\n");
+    const m = landingModel(r, { documents: [], also: [], buildType: "full" });
+    const html = landingHtml(m, { preambleHtml: '<a href="CONTRIBUTING.md">c</a><a href="ACCURACY.md">a</a>', docList: "", reviewHref: "r", cfg });
+    expect(html).toContain('href="about/contributing/"');
+    expect(html).toContain('href="https://github.com/o/r/blob/main/ACCURACY.md"');
+  });
 });
 
 describe("README", () => {

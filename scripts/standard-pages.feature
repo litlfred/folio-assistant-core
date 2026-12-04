@@ -40,6 +40,11 @@ Feature: the repository's own pages, and the README that mirrors the landing
     When INDEX.md exists
     Then the landing carries an edit link to INDEX.md
 
+  @test:scripts/standard-pages.test.ts::landing::preambleLinksRebased
+  Scenario: INDEX.md's relative links work on the site
+    When INDEX.md links a standard file and another repository file
+    Then the first goes to its page and the second to GitHub
+
   @test:scripts/standard-pages.test.ts::README::readmeMirrorsLanding
   Scenario: README.md is the landing in Markdown
     When README.md is generated

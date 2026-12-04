@@ -258,7 +258,11 @@ export function standardListHtml(files: readonly StandardFile[]): string {
  * formats a build knows of); `preambleHtml` the rendered `INDEX.md`.
  */
 export function landingHtml(m: LandingModel, o: { preambleHtml: string; docList: string; reviewHref: string; docListStyle?: string; cfg: BlockActionsConfig }): string {
-  const preamble = o.preambleHtml ? `${o.preambleHtml}${m.preamble !== undefined ? sourceChrome(o.cfg, INDEX_FILE, "index.html") : ""}` : "";
+  // INDEX.md's relative links were written for GitHub: a link to a standard
+  // file goes to its page, any other repository path to the file on GitHub.
+  const preamble = o.preambleHtml
+    ? `${rebaseLinks(o.preambleHtml, INDEX_FILE, m.standard, o.cfg).replace(/href="\.\.\/([a-z-]+)\/"/g, `href="${ABOUT_DIR}/$1/"`)}${m.preamble !== undefined ? sourceChrome(o.cfg, INDEX_FILE, "index.html") : ""}`
+    : "";
   const changes =
     m.buildType === "preview"
       ? `<p><a href="${esc(o.reviewHref)}">What changed from main</a></p>\n`
