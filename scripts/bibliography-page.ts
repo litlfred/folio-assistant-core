@@ -905,6 +905,30 @@ ${ownList}
 ${deps}`;
 }
 
+/**
+ * The documents of a sub-graph, as a closed list: each by its title, its
+ * asset id small beside it, with its count when it holds more than one
+ * reference. It was one paragraph of bare ids, 929 of them on qou's library
+ * (owner, 2026-12-04: "horrible to read"); the table above it is how the
+ * references are read, and this list is how a document's own page is found.
+ */
+export function assetListHtml(assets: readonly AssetView[], here: string): string {
+  const items = assets.map((a) => {
+    const own = a.entries.find((e) => e.ref.id === a.asset) ?? a.entries[0];
+    const title = own?.ref.title?.replace(/\s+/g, " ").trim();
+    const href = `${a.slug === here ? "" : `../${a.slug}/`}${a.asset}/`;
+    const count = a.entries.length > 1 ? ` <small>(${plural(a.entries.length, "reference")})</small>` : "";
+    return `<li><a href="${esc(href)}">${esc(title || a.asset)}</a>${title ? ` <small><code>${esc(a.asset)}</code></small>` : ""}${count}</li>`;
+  });
+  return `<details class="fa-bib-assets">
+<summary>By document: ${plural(assets.length, "document")}, each with its own page</summary>
+<ul>
+${items.join("\n")}
+</ul>
+</details>
+<style>.fa-bib-assets ul{columns:22rem auto;column-gap:2rem;padding-left:1.2rem}.fa-bib-assets li{break-inside:avoid;overflow-wrap:anywhere;margin:.15rem 0}.fa-bib-assets summary{cursor:pointer;min-height:44px;display:list-item;font-weight:600}</style>`;
+}
+
 /** A page: front matter, what it holds, its exports, the `+ Add reference` panel, the filter and the list. */
 export function renderPage(opts: {
   title: string;
@@ -942,7 +966,7 @@ export function renderPage(opts: {
 ${body}`;
   const plainList = (es: Entry[]) => `<ol class="fa-bib">\n${es.map((e) => entryHtml(e, anchor)).join("\n")}\n</ol>`;
   const list = summarised
-    ? `<p class="fa-bib-summary">${plural(entries.length, "reference")}: too many to list on one page. ${opts.search ? `Search them below, or ${opts.summary}` : `${opts.summary!.charAt(0).toUpperCase()}${opts.summary!.slice(1)}`}</p>${opts.search ? `\n\n${opts.search}` : ""}${
+    ? `<p class="fa-bib-summary">${plural(entries.length, "reference")}${opts.search ? `: browse, search, filter and sort them in the table below, or ${opts.summary}` : `. ${opts.summary!.charAt(0).toUpperCase()}${opts.summary!.slice(1)}`}</p>${opts.search ? `\n\n${opts.search}` : ""}${
         shown.length ? `\n\nListed here: the ${plural(shown.length, "reference")} that no page below lists.\n\n${filtered(shown, plainList(shown))}` : ""
       }`
     : entries.length
@@ -1068,6 +1092,15 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
     const who = authors.length > 3 ? `${authors.slice(0, 3).join("; ")}; et al.` : authors.join("; ");
     return [who, (r.title ?? r.printed ?? (typeof r.note === "string" ? r.note : undefined) ?? r.id).replace(/\s+/g, " ").trim()].filter(Boolean).join(". ");
   };
+  // The table's columns (`searchHtml`): title, authors and venue, each only when the reference has it.
+  const tableColumns = (r: ReferenceNode): Pick<SearchRecord, "t" | "a" | "v"> => {
+    const one = (x: unknown) => (typeof x === "string" && x.trim() ? x.replace(/\s+/g, " ").trim() : undefined);
+    const authors = (r.author ?? []).map(nameText);
+    const t = one(r.title);
+    const a = authors.length > 3 ? `${authors.slice(0, 3).join("; ")}; et al.` : authors.join("; ") || undefined;
+    const v = one(r["container-title"]) ?? one(r.publisher);
+    return { ...(t ? { t } : {}), ...(a ? { a } : {}), ...(v ? { v } : {}) };
+  };
   const placed = c.entries.filter((e) => place.has(e));
   const records: SearchRecord[] = placed.map((e) => ({
     k: e.ref.id,
@@ -1075,6 +1108,7 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
     y: Number(yearOf(e.ref)) || 0,
     s: sgOf.get(place.get(e)!.slug) ?? 0,
     h: pageOf(e),
+    ...tableColumns(e.ref),
   }));
   for (const [f, text] of buildSearchIndex(records, searchSlugs, (r, i) => {
     const ref = placed[i]!.ref;
@@ -1132,9 +1166,7 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
     const mine = new Set(entries);
     const subAssets = (c.assets ?? []).filter((a) => a.slug === s.slug || a.entries.some((e) => mine.has(e)));
     const onAssetPage = new Set(subAssets.flatMap((a) => a.entries));
-    const assetNav = subAssets.length
-      ? `**By asset:** ${subAssets.map((a) => `<a href="${a.slug === s.slug ? "" : `../${a.slug}/`}${a.asset}/">${a.asset}</a> (${a.entries.length})`).join(" · ")}`
-      : undefined;
+    const assetNav = subAssets.length ? assetListHtml(subAssets, s.slug) : undefined;
     write(
       join(ROOT, s.slug),
       renderPage({

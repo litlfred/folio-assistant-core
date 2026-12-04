@@ -53,4 +53,27 @@ describe("index and search", () => {
     const browserSearch = make() as typeof searchIndex;
     expect((await browserSearch("malaria", load)).hits.map((h) => h.k)).toEqual(["a1", "a3"]);
   });
+
+  test("anEmptyQueryBrowsesEveryReferenceAPageAtATime", async () => {
+    const all = await searchIndex("", load, { limit: 2 });
+    expect(all.total).toBe(4);
+    expect(all.hits.map((h) => h.k)).toEqual(["a1", "a2"]);
+    expect((await searchIndex("  ", load, { limit: 2, offset: 2 })).hits.map((h) => h.k)).toEqual(["a3", "a4"]);
+    expect((await searchIndex("", load, { scope: 1 })).hits.map((h) => h.k)).toEqual(["a2", "a3"]);
+    // A query with no word to look up still finds nothing.
+    expect((await searchIndex("x", load)).total).toBe(0);
+  });
+
+  test("sortsByYearKeepingTheListOrderWithinAYear", async () => {
+    expect((await searchIndex("", load, { sort: "year-desc" })).hits.map((h) => h.k)).toEqual(["a3", "a4", "a1", "a2"]);
+    expect((await searchIndex("", load, { sort: "year-asc" })).hits.map((h) => h.k)).toEqual(["a1", "a2", "a4", "a3"]);
+  });
+
+  test("theTableHasPagingSortAndNoOverflowingLinkWall", () => {
+    const html = searchHtml({ index: "search/", root: "" });
+    expect(html).toContain('<table class="fa-bib-table">');
+    expect(html).toContain('id="fa-bib-sort"');
+    expect(html).toContain('id="fa-bib-next"');
+    expect(html).toContain("overflow-wrap:anywhere");
+  });
 });

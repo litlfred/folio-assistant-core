@@ -295,7 +295,10 @@ describe("pages and exports", () => {
     expect(bib).toContain("@book{ref500,");
     // A sub-graph page with no document page below it says so, and lists nothing.
     const sub = out.get([...out.keys()].find((p) => p.endsWith("folio-x-references/index.md"))!)!;
-    expect(sub).toContain("Search them below, or take all of them in an export.");
+    expect(sub).toContain("browse, search, filter and sort them in the table below, or take all of them in an export.");
+    // The table's rows carry each reference's title, from the search index.
+    const refs0 = JSON.parse(out.get([...out.keys()].find((p) => p.endsWith("bibliography/search/refs-0.json"))!)!);
+    expect(refs0.every((r: { t?: string; c: string }) => typeof r.t === "string" && r.c.includes(r.t))).toBe(true);
     expect(sub).toContain('data-fa-bib-index="../search/" data-fa-bib-root="../" data-fa-bib-scope="');
     expect(sub).not.toContain('<ol class="fa-bib">');
     // The + Add reference panel still works there: its script is the filter's.
