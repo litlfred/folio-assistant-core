@@ -8,6 +8,8 @@ description: >
   path that ends in agent triage into thematic change-sets. Use when a draft
   is released for public comment, when a channel is added to a running
   review, or when returned comments arrive from any channel.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Public comment channels and intake

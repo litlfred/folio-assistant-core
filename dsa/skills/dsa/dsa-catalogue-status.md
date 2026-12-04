@@ -6,6 +6,8 @@ description: >
   renewed, terminated, or expires, while keeping all published versions
   readable at their immutable URLs (DSA building block B3, process step P14.5
   `Task_SetStatus`).
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # `dsa-catalogue-status` — Set the catalogue status when an agreement changes or ends (P14.5)

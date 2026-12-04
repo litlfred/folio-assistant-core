@@ -6,6 +6,8 @@ description: >-
   landing/<slot>), and content-type card chrome ([x], [linksrc], [edit]).
 adapters: [document, paper, dak]
 profiles: [document, paper]
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Folio board windows and glass pinning

@@ -6,6 +6,8 @@ description: >
   determined or explicitly undetermined. Read before touching a tabular
   ingest arm, adding a format, or deciding what a sheet is in the graph.
 allowed-tools: Read Grep Glob Bash
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Tabular metadata — CSVW, annotated, and honest about what it could not read

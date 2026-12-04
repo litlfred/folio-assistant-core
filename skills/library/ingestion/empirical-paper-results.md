@@ -7,6 +7,8 @@ description: >-
   overlaid as KG node kind `empirical-results` onto `library/<bib-slug>/` beside
   Qualified Dublin Core and `references/<bib-slug>`.
 allowed-tools: Bash Read Edit Grep Glob
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Empirical Results from Papers — Extraction & Consistent Referencing

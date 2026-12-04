@@ -11,6 +11,8 @@ description: >-
   one, when editing the ingestion, or when a folio's staging workflow is set up.
 user_invocable: true
 allowed-tools: Bash(bun run folio-assistant-core/scripts/review-comments.ts*) Read Grep Glob mcp__github__pull_request_read
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/findings.schema.json
 ---
 
 # Review comments — from a PR comment to a structured todo

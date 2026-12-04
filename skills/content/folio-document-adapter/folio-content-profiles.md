@@ -10,6 +10,8 @@ profiles: [document, paper]
 consulted: true
 graph-typologies:
   - folio
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
 ---
 
 # Folio content profiles — `document` base and `paper` extension

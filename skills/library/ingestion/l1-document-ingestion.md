@@ -12,6 +12,8 @@ graph-typologies:
 uses-methodology:
   - lsi
   - correspondence-analysis
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # L1 document ingestion

@@ -6,6 +6,8 @@ description: >-
   present a per-chapter table with `.md`-first GitHub blob links, modified
   sibling links, local viewer anchors, and change categories. Refines
   `delivery-summary` for content folios.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Block Change Summary

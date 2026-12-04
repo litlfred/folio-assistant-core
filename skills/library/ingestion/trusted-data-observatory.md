@@ -9,6 +9,8 @@ description: >-
   reference to its KG node kind, and overlaying extracted KG onto the same
   content source node.
 allowed-tools: Bash Read Edit Grep Glob
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Trusted Data Observatory Protocol for General Datasets

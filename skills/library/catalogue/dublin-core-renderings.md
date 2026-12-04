@@ -8,6 +8,8 @@ description: >
   field maps from the record's own data (never composed), what cannot be
   expressed and how that is reported, and the gate. Read this before changing
   the mapping, adding a catalogue layer, or linking a rendering from a page.
+input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
+output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 
 # Dublin Core renderings
