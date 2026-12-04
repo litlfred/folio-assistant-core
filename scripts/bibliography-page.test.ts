@@ -679,3 +679,22 @@ describe("the work itself, as redundant copies (owner, 2026-11-28)", () => {
     expect(pdfPanelHtml({ $schema: "folio-reference/v1", id: "n", type: "book" } as never)).toBe("");
   });
 });
+
+describe("Cited in", () => {
+  test("citedKeys reads a block node's cites as reference keys", async () => {
+    const { citedKeys } = await import("./bibliography-page.ts");
+    expect(citedKeys({ cites: ["references/leitner2005", "references/kassel1995", "references/leitner2005"] })).toEqual(["leitner2005", "kassel1995"]);
+    expect(citedKeys({ cites: "references/x" })).toEqual(["x"]);
+    expect(citedKeys({})).toEqual([]);
+    expect(citedKeys(undefined)).toEqual([]);
+  });
+  test("a cited reference lists its citing blocks, linked to their anchors; an uncited one lists nothing", async () => {
+    const { citedInHtml } = await import("./bibliography-page.ts");
+    const m = new Map([["k1", [{ label: "thm:a", title: "Theorem <A>", document: "doc", href: "en/doc/index.html#thm:a" }]]]);
+    const h = citedInHtml("k1", m);
+    expect(h).toContain("<h3>Cited in</h3>");
+    expect(h).toContain("{{ '/en/doc/index.html#thm:a' | relative_url }}");
+    expect(h).toContain("Theorem &lt;A&gt;");
+    expect(citedInHtml("k2", m)).toBe("");
+  });
+});
