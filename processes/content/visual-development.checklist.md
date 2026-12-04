@@ -110,7 +110,7 @@ How every visual in a folio is made: a mathematical figure, a sketch, a business
 ### 8. Blind panel review (`Task_Panel`)
 
 - Who: the `Review panel (agents)` lane (role `reviewer`).
-- Skill: `visual-development`, `visual-diff`.
+- Skill: `visual-development`.
 - What: Each reviewer sees `need`, `spec` and the renders, not the other entries.
 - Record it: `workflow_complete` with `node: "Task_Panel"`.
 - next: → `GW_Agree` (Entries agree?)
@@ -143,7 +143,7 @@ How every visual in a folio is made: a mathematical figure, a sketch, a business
 ### 10. Choose and approve (`Task_Choose`)
 
 - Who: the `Author (person)` lane (role `author`).
-- Skill: `visual-development`, `before-after-preview`.
+- Skill: `visual-development`.
 - What: The author sees the candidates side by side, with captions and the QA summary (any `figure-spec-conformance` warning shown beside its candidate, as a warning that does not block), and picks one, or sends it back.
 - Record it: `workflow_complete` with `node: "Task_Choose"`.
 - next: → `GW_Approved` (Approved?)

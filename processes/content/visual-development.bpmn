@@ -165,10 +165,9 @@
       <bpmn:outgoing>V19</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:task id="Task_Panel" name="Blind panel review">
-      <bpmn:documentation>Each reviewer sees `need`, `spec` and the renders, not the other entries. One QA entry per criterion of its perspective: pass, fail with a located finding and its target (draft, spec or need), or not applicable with a reason. Every panel also writes `figure-spec-conformance` for each candidate that has a `spec`: one or more agents read the render against `spec.mustShow`, parameters, invariants and claims, and its verdict is pass or warn, never fail. A person may write that entry too, and a human entry leads. The perspectives are the kind's (visual-development, section Panels). From the second round, each candidate carries a before/after picture.</bpmn:documentation>
+      <bpmn:documentation>Each reviewer sees `need`, `spec` and the renders, not the other entries. One QA entry per criterion of its perspective: pass, fail with a located finding and its target (draft, spec or need), or not applicable with a reason. Every panel also writes `figure-spec-conformance` for each candidate that has a `spec`: one or more agents read the render against `spec.mustShow`, parameters, invariants and claims, and its verdict is pass or warn, never fail. A person may write that entry too, and a human entry leads. The perspectives are the kind's (visual-development, section Panels). From the second round, each candidate carries a before/after picture. Where cat-harness&#x27;s opt-in `sdlc` group is switched on, its `visual-diff` skill gives the before and after pictures of a changed figure.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="visual-development"/>
-        <bootstrap.processes:skill ref="visual-diff"/>
       </bpmn:extensionElements>
       <bpmn:incoming>V19</bpmn:incoming>
       <bpmn:outgoing>V20</bpmn:outgoing>
@@ -225,10 +224,9 @@
       <bpmn:outgoing>V32</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_Choose" name="Choose and approve">
-      <bpmn:documentation>The author sees the candidates side by side, with captions and the QA summary (any `figure-spec-conformance` warning shown beside its candidate, as a warning that does not block), and picks one, or sends it back. Also where a stalled panel lands: the author settles it with lettered options.</bpmn:documentation>
+      <bpmn:documentation>The author sees the candidates side by side, with captions and the QA summary (any `figure-spec-conformance` warning shown beside its candidate, as a warning that does not block), and picks one, or sends it back. Also where a stalled panel lands: the author settles it with lettered options. Where cat-harness&#x27;s opt-in `sdlc` group is switched on, its `before-after-preview` skill puts the candidates where the review reads them.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="visual-development"/>
-        <bootstrap.processes:skill ref="before-after-preview"/>
       </bpmn:extensionElements>
       <bpmn:incoming>V27</bpmn:incoming>
       <bpmn:incoming>V32</bpmn:incoming>
