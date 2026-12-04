@@ -17,6 +17,7 @@
   "usedBy": [
     "schemas/changeset.ts",
     "scripts/build-document-site.ts",
-    "scripts/codemod-refterm.ts"
+    "scripts/codemod-refterm.ts",
+    "scripts/standard-pages.ts"
   ]
 }

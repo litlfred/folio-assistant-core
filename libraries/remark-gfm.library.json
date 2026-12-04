@@ -16,6 +16,7 @@
   "licenceSource": "the installed package's own package.json (`license`)",
   "usedBy": [
     "schemas/changeset.ts",
-    "scripts/build-document-site.ts"
+    "scripts/build-document-site.ts",
+    "scripts/standard-pages.ts"
   ]
 }

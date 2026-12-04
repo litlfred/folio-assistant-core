@@ -46,7 +46,9 @@ describe("build-document-site", () => {
     expect(html).toContain('<a id="chap:introduction"></a>');
     const landing = readFileSync(join(out, "index.html"), "utf-8");
     expect(landing).toContain('href="en/handbook/index.html"');
-    expect(landing).toContain('href="en/review/index.html"');
+    // A full build links the feature builds; only a preview links its review page.
+    expect(landing).not.toContain('href="en/review/index.html"');
+    expect(landing).toContain('href="branches/"');
     // Listed by its title, not its folder name or a block count.
     expect(r.documents.map((x) => x.title)).toEqual(["Handbook"]);
     expect(landing).toContain('<a href="en/handbook/index.html">Handbook</a>');
