@@ -6,7 +6,7 @@ description: >-
   interprets describeRepository() content-type markers (folio, harness, dak,
   sushi), and routes new-content and specialised IG/DAK creation requests.
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Folio getting started — content-type triage and routing

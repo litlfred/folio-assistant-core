@@ -4,7 +4,7 @@ description: >
   Materializing a paper from arXiv — why the version suffix is part of the
   identity rather than a detail, what to keep beside the PDF, and which facts
   must be read from the published API rather than recalled.
-input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+input: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
 ---
 

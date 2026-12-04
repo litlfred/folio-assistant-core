@@ -7,7 +7,7 @@ description: >
   go in authorNotes, never in the prose; and content to-dos live outside the
   content, where only a human closes them.
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Content-block conventions

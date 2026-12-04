@@ -8,8 +8,8 @@ description: >
   Applies to content requests as much as to feature requests. The operation
   both requirements methodologies (crdm, spec-kit) point at; neither is
   replaced by it.
-input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+input: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # A plan request stops at a signed-off plan

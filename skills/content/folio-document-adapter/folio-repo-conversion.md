@@ -6,7 +6,7 @@ description: >-
   and dispatching library and content buckets to document-intake and folio
   authoring.
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Folio repository conversion — markers, orphaned evidence, and intake handoff

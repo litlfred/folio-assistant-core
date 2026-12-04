@@ -6,7 +6,7 @@ description: >
   why both are load-bearing, the granularity choice, and the three things this
   repository must NOT adopt along with the method.
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
-output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/message.schema.json
+output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 ---
 
 # Deep document research
