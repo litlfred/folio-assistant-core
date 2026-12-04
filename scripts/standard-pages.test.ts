@@ -103,6 +103,10 @@ describe("README", () => {
     expect(md).toContain("[Doc](https://o.github.io/r/en/doc/)");
     expect(md).toContain("[Contributing](CONTRIBUTING.md)");
   });
+  test("linkTextEscaped: backslashes and brackets in a title are escaped in README links", () => {
+    const m = landingModel(repo(), { documents: [{ title: "A\\B [x]", page: "en/doc/index.html" }], also: [], buildType: "full", repo: "o/r" });
+    expect(readmeMarkdown(m)).toContain("[A\\\\B \\[x\\]](https://o.github.io/r/en/doc/)");
+  });
   test("handWrittenFlagged: a hand-written README is flagged with the action", () => {
     const r = repo();
     writeFileSync(join(r, "README.md"), "# Mine\n");
