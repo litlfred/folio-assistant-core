@@ -17,11 +17,15 @@
   <bpmn:process id="Process_ContentChangeReviewStage" name="Stage the content change" isExecutable="false">
     <bpmn:documentation>Putting one push of a content change where a person can look at it: build the staging site, deploy it under the branch's slug, link it on the pull request, and watch the branch's CI.
 
-Called from content-change-review after the first push and after every revision, so the author and the committee never review a stale preview.</bpmn:documentation>
+Called from content-change-review after the first push and after every revision, so the author and the committee never review a stale preview.
+
+Only a pull request labelled `preview` is staged (owner, 2026-12-04): the author adds the label when the change is ready for a rendered look, and the reviewer may add it too. Every later push to a labelled pull request is staged again. An unlabelled push ends at End_NotStaged, which is a correct outcome, not a skipped step. The main site's review page lists every live preview.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_ContentChangeReviewStage">
       <bpmn:lane id="Lane_Pipeline" name="CI/CD Pipeline" partitionElementRef="build-pipeline">
         <bpmn:documentation>Runs build, stage, comment and watch once per push.</bpmn:documentation>
         <bpmn:flowNodeRef>Start_Pipeline</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_PreviewLabel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_NotStaged</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_BuildStaging</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_DeployStaging</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_CommentPR</bpmn:flowNodeRef>
@@ -31,8 +35,18 @@ Called from content-change-review after the first push and after every revision,
     </bpmn:laneSet>
 
     <bpmn:startEvent id="Start_Pipeline" name="Push to feature branch">
-      <bpmn:outgoing>p1</bpmn:outgoing>
+      <bpmn:outgoing>p0</bpmn:outgoing>
     </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="GW_PreviewLabel" name="Labelled preview?">
+      <bpmn:documentation>Reads the pull request's labels. `labelled`: the PR carries `preview`, so this push is built and staged (the label being added counts as a push to stage). `not labelled`: nothing is built, and the run ends at End_NotStaged. A pull request from a fork is never staged: its branch is not in this repository.</bpmn:documentation>
+      <bpmn:incoming>p0</bpmn:incoming>
+      <bpmn:outgoing>p0n</bpmn:outgoing>
+      <bpmn:outgoing>p1</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_NotStaged" name="Not staged: no preview label">
+      <bpmn:documentation>No `preview` label: no build, no Actions minutes spent. Adding the label stages the current head.</bpmn:documentation>
+      <bpmn:incoming>p0n</bpmn:incoming>
+    </bpmn:endEvent>
     <bpmn:task id="Task_BuildStaging" name="Build staging site">
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="feature-staging"/>
@@ -112,7 +126,9 @@ Called from content-change-review after the first push and after every revision,
       <bpmn:incoming>p4b</bpmn:incoming>
     </bpmn:endEvent>
 
-    <bpmn:sequenceFlow id="p1" sourceRef="Start_Pipeline" targetRef="Task_BuildStaging" />
+    <bpmn:sequenceFlow id="p0" sourceRef="Start_Pipeline" targetRef="GW_PreviewLabel" />
+    <bpmn:sequenceFlow id="p0n" name="not labelled" sourceRef="GW_PreviewLabel" targetRef="End_NotStaged" />
+    <bpmn:sequenceFlow id="p1" name="labelled" sourceRef="GW_PreviewLabel" targetRef="Task_BuildStaging" />
     <bpmn:sequenceFlow id="p2" sourceRef="Task_BuildStaging" targetRef="Task_DeployStaging" />
     <bpmn:sequenceFlow id="p3" sourceRef="Task_DeployStaging" targetRef="Task_CommentPR" />
     <bpmn:sequenceFlow id="p4" sourceRef="Task_CommentPR" targetRef="Task_WatchBranchCI" />
@@ -122,13 +138,19 @@ Called from content-change-review after the first push and after every revision,
   <bpmndi:BPMNDiagram id="BPMNDiagram_ContentChangeReviewStage">
     <bpmndi:BPMNPlane id="BPMNPlane_ContentChangeReviewStage" bpmnElement="Collaboration_ContentChangeReviewStage">
       <bpmndi:BPMNShape id="Participant_ContentChangeReviewStage_di" bpmnElement="Participant_ContentChangeReviewStage" isHorizontal="true">
-        <dc:Bounds x="100" y="80" width="1250" height="150" />
+        <dc:Bounds x="100" y="80" width="1250" height="230" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Pipeline_di" bpmnElement="Lane_Pipeline" isHorizontal="true">
-        <dc:Bounds x="130" y="80" width="1220" height="150" />
+        <dc:Bounds x="130" y="80" width="1220" height="230" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_Pipeline_di" bpmnElement="Start_Pipeline">
-        <dc:Bounds x="242" y="137" width="36" height="36" />
+        <dc:Bounds x="172" y="137" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_PreviewLabel_di" bpmnElement="GW_PreviewLabel" isMarkerVisible="true">
+        <dc:Bounds x="265" y="130" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NotStaged_di" bpmnElement="End_NotStaged">
+        <dc:Bounds x="272" y="242" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_BuildStaging_di" bpmnElement="Task_BuildStaging">
         <dc:Bounds x="370" y="95" width="120" height="120" />
@@ -145,8 +167,16 @@ Called from content-change-review after the first push and after every revision,
       <bpmndi:BPMNShape id="End_Staged_di" bpmnElement="End_Staged">
         <dc:Bounds x="1092" y="137" width="36" height="36" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="p0_di" bpmnElement="p0">
+        <di:waypoint x="208" y="155" />
+        <di:waypoint x="265" y="155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p0n_di" bpmnElement="p0n">
+        <di:waypoint x="290" y="180" />
+        <di:waypoint x="290" y="242" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="p1_di" bpmnElement="p1">
-        <di:waypoint x="278" y="155" />
+        <di:waypoint x="315" y="155" />
         <di:waypoint x="370" y="155" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="p2_di" bpmnElement="p2">

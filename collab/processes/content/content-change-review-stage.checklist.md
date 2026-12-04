@@ -10,7 +10,18 @@ Putting one push of a content change where a person can look at it: build the st
 
 - Begin here.
 - Call `workflow_start` with `process: "Process_ContentChangeReviewStage"` and the subject this run is about; keep the instance id it returns.
-- next: → `Task_BuildStaging` (Build staging site)
+- next: → `GW_PreviewLabel` (Labelled preview?)
+
+### Decide — Labelled preview? (`GW_PreviewLabel`)
+
+- Reads the pull request's labels.
+- Call `workflow_complete` with `node: "GW_PreviewLabel"` and `outcome` set to the label that holds:
+  - «not labelled» → `End_NotStaged` (Not staged: no preview label)
+  - «labelled» → `Task_BuildStaging` (Build staging site)
+
+## Done — Not staged: no preview label (`End_NotStaged`)
+
+- The instance completes here: No `preview` label: no build, no Actions minutes spent. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 1. Build staging site (`Task_BuildStaging`)
 
