@@ -93,7 +93,7 @@ import { visualiserNavDeclaration, type VisualiserNavEntry } from "@litlfred/cat
 import { wrapRaw } from "@litlfred/cat-harness-tools/scripts/lib/liquid-raw.ts";
 import { landingHtml, landingModel, standardJekyllPage, standardPageBody } from "./standard-pages.ts";
 import { scopeCss } from "./scope-css.js";
-import { lightenDataElements, linkKindLabels, structuredAssets, structuredAssetsBody } from "./structured-assets.ts";
+import { lightenDataElements, linkBlockTitles, linkKindLabels, structuredAssets, structuredAssetsBody } from "./structured-assets.ts";
 
 /** The structured-assets page's folder, beside the document page. */
 const ASSETS_DIR = "assets";
@@ -1383,8 +1383,10 @@ const PAPER_STYLE = `<style>
   .fa-front-grid + .fa-abstract { margin-inline: 0; }
   @media (max-width: 52rem) { .fa-front-grid { grid-template-columns: minmax(0, 1fr); } .fa-front-grid .fa-contents { margin-top: 0; } }
   a.fa-block-kind, .fa-block-kind { color: inherit; text-decoration: none; font-family: inherit; }
+  a.fa-block-title { color: inherit; text-decoration: none; }
+  a.fa-block-title:hover, a.fa-block-title:focus-visible { text-decoration: underline; color: var(--link, #2c84fa); }
   .cite, .cite a { color: inherit; opacity: 1; }
-  :is(p, li) a:not(.fa-block-kind, .ba-edit, .ba-suggest, .ba-feedback) { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+  :is(p, li) a:not(.fa-block-kind, .fa-block-title, .ba-edit, .ba-suggest, .ba-feedback) { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .15em; }
   :is(p, li) a:not(.fa-block-kind):hover { color: var(--link, #2c84fa); }
   .fa-block-proof > :last-child::after { content: "\\220E"; float: right; margin-inline-start: 1em; }
   .fa-downloads, .fa-one-page, .fa-translation-badges, .fa-chap-open, .fa-lang-switch { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: .8rem; text-align: center; }
@@ -2091,6 +2093,17 @@ export async function buildDocumentSite(
     // A ```tex fence's pre-rendered SVG (render-tex-blocks.ts), copied beside the page below.
     const texSvgs = texSvgIndex(dirname(d.path));
     const texUsed = new Set<string>();
+    // The document's KG nodes, read before its pages so every block's title
+    // links its own page, at its IRI, and a lazy page's loader can fall back to it.
+    const graph = await documentGraph(dirname(d.path), d.slug, contributions);
+    const iriBase = siteIriBase(repoRoot);
+    const blockIris = new Map<string, string>();
+    for (const n of iriBase === undefined ? [] : graph.nodes) {
+      const at = nodeIri(n.current);
+      const path = at === undefined ? undefined : nodeSitePath(at, iriBase!);
+      if (path !== undefined) blockIris.set(n.label, path);
+    }
+    const titlePages = new Map([...blockIris].map(([label, p]) => [label, `${posix.relative(documentPageDir(d.slug), p)}/`] as const));
     const render = async (md: string) => {
       const rendered = await renderDocumentHtml(siteCrossDocumentRefs(md, d.slug, crossDocs), { math, bibliographyUrl: opts.bibliographyUrl, citationLabels: (citeLabels ??= citationLabels(repoRoot)), termLinks, glossaryEntries: tableEntries, report, texSvgs, texUsed });
       const h = withExternalGlossaries(
@@ -2098,7 +2111,7 @@ export async function buildDocumentSite(
         firstEntry,
         extGlossaries,
       );
-      return assetKinds.size ? lightenDataElements(linkKindLabels(h, assetKinds), entryLinks) : h;
+      return linkBlockTitles(assetKinds.size ? lightenDataElements(linkKindLabels(h, assetKinds), entryLinks) : h, titlePages);
     };
     const pageDirOf = documentPageDir(d.slug);
     const downloads = opts.downloads ? downloadLinks(d.slug, pageDirOf) : "";
@@ -2255,16 +2268,6 @@ export async function buildDocumentSite(
       return index;
     };
     const lazy = opts.lazy === "always" || ((opts.lazy ?? "auto") === "auto" && blocks.length >= LAZY_THRESHOLD);
-    // The document's KG nodes, read before its pages so a lazy page knows
-    // where each block's own page, at its IRI, is (its loader's fallback).
-    const graph = await documentGraph(dirname(d.path), d.slug, contributions);
-    const iriBase = siteIriBase(repoRoot);
-    const blockIris = new Map<string, string>();
-    for (const n of iriBase === undefined ? [] : graph.nodes) {
-      const at = nodeIri(n.current);
-      const path = at === undefined ? undefined : nodeSitePath(at, iriBase!);
-      if (path !== undefined) blockIris.set(n.label, path);
-    }
     // The text of each block, for its page at its IRI (the source page's).
     const blockHtml = new Map<string, string>();
     // Themed, the theme's sidebar is the page's index, built from heading ids;
