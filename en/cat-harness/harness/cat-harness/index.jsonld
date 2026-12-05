@@ -22,20 +22,27 @@
     "additionalProperty": {
       "@type": "PropertyValue",
       "name": "pinnedCommit",
-      "value": "d4f461f3990582d57a5bfcf8e10ba8b55805a8c0"
+      "value": "b9963783c9f7bf17e505d56237062ae2097fd1b8"
     },
     "keywords": [
       "docs"
-    ]
+    ],
+    "subjectOf": {
+      "@id": "https://litlfred.github.io/folio-assistant/cat-harness/cat-harness.jsonld",
+      "@type": "Dataset",
+      "name": "C@T Harness knowledge graph",
+      "encodingFormat": "application/ld+json"
+    }
   },
   "isPartOf": {
     "@id": "https://litlfred.github.io/folio-assistant-core/",
     "name": "Folio Assistant Core"
   },
   "significantLink": [
+    "https://litlfred.github.io/folio-assistant/cat-harness/cat-harness.jsonld",
     "https://litlfred.github.io/folio-assistant/#harness-cat-harness",
-    "https://github.com/litlfred/cat-harness/tree/d4f461f3990582d57a5bfcf8e10ba8b55805a8c0",
-    "https://github.com/litlfred/cat-harness/blob/d4f461f3990582d57a5bfcf8e10ba8b55805a8c0/README.md",
-    "https://github.com/litlfred/cat-harness/blob/d4f461f3990582d57a5bfcf8e10ba8b55805a8c0/AGENTS.md"
+    "https://github.com/litlfred/cat-harness/tree/b9963783c9f7bf17e505d56237062ae2097fd1b8",
+    "https://github.com/litlfred/cat-harness/blob/b9963783c9f7bf17e505d56237062ae2097fd1b8/README.md",
+    "https://github.com/litlfred/cat-harness/blob/b9963783c9f7bf17e505d56237062ae2097fd1b8/AGENTS.md"
   ]
 }

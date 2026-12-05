@@ -32,7 +32,7 @@
   label { margin-right:1rem; }
   @media (max-width:40rem) { dl { grid-template-columns:1fr; } }
 </style>
-<link rel="stylesheet" href="../../../../../../../../../../../assets/css/navbar.css"><script src="../../../../../../../../../../../assets/navbar/rail-10yqhyk9gjo.js" defer></script><script src="../../../../../../../../../../../assets/js/navbar.js" defer></script><style data-folio-narrow-viewport>
+<link rel="stylesheet" href="../../../../../../../../../../../assets/css/navbar.css"><script src="../../../../../../../../../../../assets/navbar/rail-w623rm387i.js" defer></script><script src="../../../../../../../../../../../assets/js/navbar.js" defer></script><style data-folio-narrow-viewport>
 /* Narrow viewports: nothing may widen the PAGE — bean `2r2n`.
  *
  * At 390 px, 105 of 249 built pages scrolled sideways (measured 2026-09-24).
@@ -111,7 +111,7 @@
 
 </style>
 </head>
-<body data-fa-node-kind-page><script type="application/json" id="fa-rail" data-fa-root="../../../../../../../../../../.." data-fa-to-root="../../../../../../../../../../..">{"data":"rail-10yqhyk9gjo","here":"/en/cat-harness-tools/qa-attestations/cat-harness/test/attestations/adversarial-review/sdlc/skills/sdlc-core/merge-conflict-patterns.attestations/"}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../../../../../../../">folio-assistant</a></nav>
+<body data-fa-node-kind-page><script type="application/json" id="fa-rail" data-fa-root="../../../../../../../../../../.." data-fa-to-root="../../../../../../../../../../..">{"data":"rail-w623rm387i","here":"/en/cat-harness-tools/qa-attestations/cat-harness/test/attestations/adversarial-review/sdlc/skills/sdlc-core/merge-conflict-patterns.attestations/"}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../../../../../../../">folio-assistant</a></nav>
 <main>
 <h1 id="nk-title">test/attestations/adversarial-review/sdlc/skills/sdlc-core/merge-conflict-patterns.attestations</h1>
 <p class="m">A <a href="../../../../../../../../">qa-attestations</a> node held by <a href="../../../../../../../">cat-harness</a>, at <code>cat-harness/test/attestations/adversarial-review/sdlc/skills/sdlc-core/merge-conflict-patterns.attestations.json</code>.</p>
@@ -352,9 +352,60 @@
         &quot;status&quot;: &quot;resolved&quot;
       }
     ]
+  },
+  {
+    &quot;reviewer&quot;: {
+      &quot;by&quot;: &quot;agent&quot;,
+      &quot;session&quot;: &quot;session_01VQDpPgYMbrZDWw2KLk3ira&quot;,
+      &quot;model&quot;: &quot;not-disclosed&quot;
+    },
+    &quot;author_sessions&quot;: [
+      &quot;session_0151ZZK1VsCkXtEucwHtYqSU&quot;
+    ],
+    &quot;skill_hash&quot;: &quot;hash:adversarial-checklist:v1&quot;,
+    &quot;at&quot;: &quot;2026-12-04T20:40:00.000Z&quot;,
+    &quot;coverage&quot;: {
+      &quot;files_total&quot;: 1,
+      &quot;files_reviewed&quot;: 1,
+      &quot;skipped&quot;: []
+    },
+    &quot;result&quot;: &quot;pass&quot;,
+    &quot;flags&quot;: [],
+    &quot;findings&quot;: [
+      {
+        &quot;id&quot;: &quot;adv-merge-conflict-patterns-r3-delta-scope&quot;,
+        &quot;category&quot;: &quot;provenance&quot;,
+        &quot;severity&quot;: &quot;minor&quot;,
+        &quot;weight&quot;: &quot;suggestion&quot;,
+        &quot;where&quot;: &quot;sdlc/skills/sdlc-core/merge-conflict-patterns.md:13-14 (front matter)&quot;,
+        &quot;evidence&quot;: &quot;The attested source_hash 4a2cf04c8d91 is the sha256 prefix of the file at fa00a5c50 (2026-11-08, the P3 wording pass, re-hashed in 36c8d9c97). The only commit since is b7417ce25 (#1463), whose diff on this file is exactly two added front-matter lines, input: schemas/skills/shared/target.schema.json and output: schemas/skills/shared/change-set.schema.json. The body is byte-identical to the text the 2026-11-05 pass (with the 11-08 rehash) covers, so that pass stands for the body; this review covers the two new lines.&quot;,
+        &quot;detail&quot;: &quot;Delta confirmed by git log and git show on the file; new source_hash 0bd76a2a7b77 is the sha256 prefix of the file at b7417ce25.&quot;,
+        &quot;status&quot;: &quot;resolved&quot;
+      },
+      {
+        &quot;id&quot;: &quot;adv-merge-conflict-patterns-r3-contract-fit&quot;,
+        &quot;category&quot;: &quot;correctness&quot;,
+        &quot;severity&quot;: &quot;minor&quot;,
+        &quot;weight&quot;: &quot;suggestion&quot;,
+        &quot;where&quot;: &quot;sdlc/skills/sdlc-core/merge-conflict-patterns.md:13-14 (front matter)&quot;,
+        &quot;evidence&quot;: &quot;Both paths exist in this layer and each $refs the bootstrap message contract, as req:skill-io-contract (markdown-root) requires. target fits: the skill acts on a PR or branch (or, when adding a pattern, a path). change-set fits the merge: it writes a merge commit on a branch, and its changed list allows an empty set with the reason in the markdown, which is how an all-or-nothing refusal (rule 1) reads. The siblings merge-queue and prepare-merge declare the same pair, so the choice is consistent with them.&quot;,
+        &quot;detail&quot;: &quot;No defect.&quot;,
+        &quot;status&quot;: &quot;resolved&quot;
+      },
+      {
+        &quot;id&quot;: &quot;adv-merge-conflict-patterns-r3-refusal-unstructured&quot;,
+        &quot;category&quot;: &quot;correctness&quot;,
+        &quot;severity&quot;: &quot;minor&quot;,
+        &quot;weight&quot;: &quot;suggestion&quot;,
+        &quot;where&quot;: &quot;sdlc/skills/sdlc-core/merge-conflict-patterns.md:13-14 vs description and §\&quot;When a merge-train member is refused\&quot;&quot;,
+        &quot;evidence&quot;: &quot;The skill&#39;s most consequential outcome is a refusal that lists the authored or undeclared paths, and the steward path ends with a PR comment and a closed PR. change-set has no field for refused paths, and its changed list names paths, nodes and work items but not a PR comment or a close; pullRequest is &#39;the pull request the change is in&#39;. Those outcomes can be carried only in the markdown prose.&quot;,
+        &quot;detail&quot;: &quot;Acceptable under the &#39;markdown plus enrichment&#39; rule and the reuse-first limit, so not blocking. If a consumer ever needs the refused paths as data, extend change-set (or pair it with findings) by $ref rather than adding a new contract.&quot;,
+        &quot;status&quot;: &quot;open&quot;
+      }
+    ]
   }
 ]</pre></dd>
-<dt>source_hash</dt><dd>4a2cf04c8d91</dd>
+<dt>source_hash</dt><dd>0bd76a2a7b77</dd>
 </dl>
 </main>
 </body>

@@ -30,11 +30,12 @@
 /* THE SAME ROW ON THE RAIL — bean `wckf` (#2147). `mountNavIconRow` now draws
  * into `nav.fa-nav` too, under its fixed top inside `.fa-nav-in`. The rail
  * clips every child at its collapsed width rather than reflowing them
- * (`navbarCss`), so — exactly as on `.side-bar` above — the row wraps to one
- * icon per line at rest, and lies flat once the rail is open by hover, by
- * keyboard focus or by its pinned checkbox: the rail's own three open
- * selectors, not a fourth idea of "open". At ANY width: the rail has no
- * 50rem mode, unlike the theme's sidebar. */
+ * (`navbarCss`), so the row wraps to one icon per line.
+ *
+ * ONE ICON PER LINE AT REST — owner, 2026-11-29: *"dont need animation
+ * horiz/verical flippin on bottom icon tray anymore"*; then, the same day,
+ * *"icon tray should be horinzontal in LHS navbar"*: open, the row lies flat
+ * (the rule below), with no animation between the two. */
 nav.fa-nav .fa-nav-in > .fa-nav-icons {
   /* Border-box HERE, not inherited: the rail lands in somebody else's page,
      and a page that leaves `content-box` would add the row's 16px of padding
@@ -44,6 +45,15 @@ nav.fa-nav .fa-nav-in > .fa-nav-icons {
   flex-wrap: wrap;
   flex: 0 0 auto;
 }
+/* FLAT WHEN THE RAIL IS OPEN — owner, 2026-11-29: *"icon tray should be
+ * horizontal in LHS navbar"*. At rest the strip is one icon wide, so the row
+ * stays a column there; open, it lies in one line across the bar. No
+ * transition: the row changes with the bar, it does not animate between the
+ * two (the earlier ruling against the horizontal/vertical flip animation). */
+nav.fa-nav:is(:hover, :has(:focus-visible), :has(.fa-nav-open:checked)) .fa-nav-in > .fa-nav-icons {
+  width: 100%;
+  flex-wrap: nowrap;
+}
 /* The rail styles EVERY link in it as a nav row — `.fa-nav a{padding:8px
  * 12px;gap:8px}` (`navbarCss`) — so the row's four LINK slots inherited 24px
  * of horizontal padding inside a 32px box and drew their glyph 8px wide, while
@@ -52,12 +62,6 @@ nav.fa-nav .fa-nav-in > .fa-nav-icons {
 nav.fa-nav .fa-nav-icons > a.fa-nav-icon {
   padding: 0;
   gap: 0;
-}
-nav.fa-nav:hover .fa-nav-in > .fa-nav-icons,
-nav.fa-nav:has(:focus-visible) .fa-nav-in > .fa-nav-icons,
-nav.fa-nav:has(.fa-nav-open:checked) .fa-nav-in > .fa-nav-icons {
-  width: auto;
-  flex-wrap: nowrap;
 }
 
 .fa-nav-icon {
@@ -206,14 +210,122 @@ button.fa-nav-icon {
  * rail's foot (owner, 2026-11-13) a pointer arriving on an icon widened the
  * rail and laid the row flat, moving the icon out from under it before the
  * click landed. `navbar-row.js` sets `.fa-nav-tip-hold` while the pointer is
- * in the row's resting box; the rail stays at rest until it leaves. */
-nav.fa-nav.fa-nav-tip-hold:hover:not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) {
-  width: var(--fa-nav-collapsed, 3.5rem);
+ * in the row's resting box; the rail stays at rest until it leaves.
+ * `.fa-nav-shut-hold` is the same hold after the pin [>] closes the bar under
+ * the pointer (owner, 2026-11-29: "just need to move out / not hover to
+ * trigger collapse which is confusing"): the bar shuts on the click, and
+ * hovering opens it again only after the pointer has left. */
+/* The hold is only for a SHUT rail. From 1064px the rail is open at rest
+ * (`navbar.css`), so holding it there would snap an open bar shut under the
+ * pointer; there it applies only when the bar is pinned closed. */
+@media (max-width: 1063.98px) {
+  nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):hover:not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) {
+    width: var(--fa-nav-collapsed, 3.5rem);
+  }
+  nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):hover:not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-in > .fa-nav-icons {
+    width: var(--fa-nav-collapsed, 3.5rem);
+    flex-wrap: wrap;
+  }
+  /* The page holds still too. Written with every `:has()` at the top of the
+   * selector: a `:has()` inside another `:has()` is invalid CSS, and a browser
+   * DROPS the whole rule rather than ignoring that part. The first version
+   * nested them, so the rule never applied: the page slid over to the open
+   * width while the rail stayed shut, and the gap showed the page background
+   * (owner, 2026-11-28: "AKWARD ui on opening navbar"; measured on the QOU
+   * page: the rail 56px, the page padded 264px). */
+  body:has(nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):hover):not(:has(nav.fa-nav :focus-visible)):not(:has(.fa-nav-open:checked)) {
+    padding-inline-start: var(--fa-nav-collapsed, 3.5rem);
+  }
 }
-nav.fa-nav.fa-nav-tip-hold:hover:not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-in > .fa-nav-icons {
-  width: var(--fa-nav-collapsed, 3.5rem);
-  flex-wrap: wrap;
+@media (min-width: 1064px) {
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):hover:not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-in > .fa-nav-icons {
+    width: var(--fa-nav-collapsed, 3.5rem);
+    flex-wrap: wrap;
+  }
+  /* FLAT WHEN THE WIDE RAIL IS OPEN AT REST — owner, 2026-12-04: *"LHS icon
+   * tray should not be vertical on web layout expanded like this"*. From
+   * 1064px the rail is open without hover, so the flat rule above (keyed on
+   * hover, focus or the checkbox) never fired and the tray stayed a 56px
+   * column of five icons under an open bar. */
+  :root:not([data-fa-nav-pin="closed"]) nav.fa-nav .fa-nav-in > .fa-nav-icons {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
 }
-body:has(nav.fa-nav.fa-nav-tip-hold:hover:not(:has(:focus-visible)):not(:has(.fa-nav-open:checked))) {
-  padding-inline-start: var(--fa-nav-collapsed, 3.5rem);
+
+/* THE PIN — the row's first slot (`pinButton` in `navbar-row.js`; owner,
+ * 2026-11-29). A chevron pointing away from the docked edge while the bar is
+ * shut, back towards it while open. Mirrored on an RTL page, where the bar is
+ * docked on the right: keyed on `<html dir>`, because the icon itself is
+ * marked `dir="ltr"` with the rest of the row. */
+.fa-nav-pin svg { transition: none; }
+.fa-nav-pin[aria-pressed="true"] svg { transform: scaleX(-1); }
+html[dir="rtl"] .fa-nav-pin svg { transform: scaleX(-1); }
+html[dir="rtl"] .fa-nav-pin[aria-pressed="true"] svg { transform: none; }
+
+/* PINNED SHUT ON A WIDE RAIL. From 1064px `navbar.css` holds the rail open at
+ * rest, so the pin's "close" is this attribute, and these rules put back the
+ * resting strip the rail has below 1064px: 56px, no labels, the page beside
+ * it. A pointer still peeks over the page (the page does not move under it),
+ * and keyboard focus still opens it, so nothing becomes unreachable. */
+@media (min-width: 1064px) {
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)),
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) {
+    width: var(--fa-nav-collapsed, 3.5rem);
+  }
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) :is(.fa-nav-label, .fa-glass-handle__label),
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) :is(.fa-nav-label, .fa-glass-handle__label) {
+    opacity: 0;
+  }
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) :is(.fa-nav-twisty, .fa-nav-action, .fa-nav-resize),
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) :is(.fa-nav-twisty, .fa-nav-action, .fa-nav-resize) {
+    display: none;
+  }
+  :root[data-fa-nav-pin="closed"] body:not(:has(.fa-nav-open:checked)) {
+    padding-inline-start: var(--fa-nav-collapsed, 3.5rem);
+  }
+  /* The tooltips beside the strip, not beside the open width. */
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) [data-fa-tip]::after,
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:is(.fa-nav-tip-hold, .fa-nav-shut-hold):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) [data-fa-tip]::after {
+    inset-inline-start: calc(var(--fa-nav-collapsed, 3.5rem) + 8px);
+  }
+}
+
+/* SHUT, THE TRAY IS ONE ICON: THE PIN [>] — owner, 2026-12-01, on the qou
+ * paper: *"when navbar is closed i only want [>] not the other icons, so only
+ * one icon in lowe left (on LTR langagues)"*. At rest the strip is one icon
+ * wide, so the row stacked every slot into a column of five (pin, QR, scheme,
+ * folio, harnesses). Shut, only the pin stays; the rest come back the moment
+ * the bar opens, by hover, by focus, by the checkbox or by the pin. On an RTL
+ * page the bar is docked right and the pin is mirrored, so the one icon is in
+ * the lower right. Two shut states, as above: the narrow rail at rest, and the
+ * wide rail pinned closed. */
+@media (max-width: 1063.98px) {
+  nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-in > .fa-nav-icons > :not(.fa-nav-pin) {
+    display: none;
+  }
+}
+@media (min-width: 1064px) {
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-in > .fa-nav-icons > :not(.fa-nav-pin) {
+    display: none;
+  }
+}
+
+/* SHUT, THE DOCUMENT INDEX IS ITS ICON ALONE — owner, 2026-12-01, on the qou
+ * paper: *"lHS navbar collasped has invsibible chatpers. need to condense
+ * inset"*. Shut, a group's rows ("On this page": Vol 0, Vol 1, …) kept their
+ * height with their labels hidden, so a band of near-empty rows sat between
+ * the group's § and the next icon. Shut, only the group's own icon (its
+ * summary) stays; the rows come back the moment the bar opens. Same two shut
+ * states as the tray rule above. Option (a) of qou bean qou-bfrr; the owner's
+ * choice among (a) this, (b) a zero-width rail and (c) as it was is pending. */
+@media (max-width: 1063.98px) {
+  nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-graphs .fa-nav-group > :not(summary) {
+    display: none;
+  }
+}
+@media (min-width: 1064px) {
+  :root[data-fa-nav-pin="closed"] nav.fa-nav:not(:hover):not(:has(:focus-visible)):not(:has(.fa-nav-open:checked)) .fa-nav-graphs .fa-nav-group > :not(summary) {
+    display: none;
+  }
 }

@@ -1230,12 +1230,10 @@
     /* No `☰` to clear any more (#1757): the avatar above is the control. */
     padding-top: 0.25rem;
   }
-  .side-bar:hover > .fa-nav-icons,
-  .side-bar:focus-within > .fa-nav-icons,
-  .side-bar:has(.fa-nav-open:checked) > .fa-nav-icons {
-    width: var(--fa-nav-open);
-    flex-wrap: nowrap;
-  }
+  /* AND IT STAYS A COLUMN WHEN THE BAR OPENS — owner, 2026-11-29: *"dont
+   * need animation horiz/verical flippin on bottom icon tray anymore"*. The
+   * row used to lie flat on open; the pin (`navbar-row.js`) and every other
+   * icon now stay where they were under the pointer. */
   /* The row keeps clearing the ☰ while the bar is open by hover or focus,
      because the ☰ is still shown then; it only moves up once PINNED, when the
      ☰ is hidden. Lifting it on hover put the ☰ on top of the first icon
@@ -9804,3 +9802,19 @@ a.fa-block-kind:hover, a.fa-block-kind:focus-visible { text-decoration: underlin
  * tab, so the glass is never out of reach. The handle stays in the page for
  * the icon to click. */
 html:has(.fa-nav-icons .fa-nav-folio) body > .fa-glass-handle { display: none !important; }
+
+/* ONE LANGUAGE PICKER (owner, 2026-11-29: "dont need local selector in paper
+ * if in top banner already"). A document page lists its versions in the body
+ * (`nav.fa-lang-switch`, folio-assistant-core's document-locales.ts); where
+ * the page's top bar carries the language picker, that list says the same
+ * thing twice, so it is hidden. A page with no bar picker keeps it. */
+:root:has(.fa-page-lang-toggle) .fa-lang-switch { display: none; }
+/* NO SIDEWAYS SCROLL — owner, 2026-11-29: *"lots of overhang on right, you
+ * can scroll left right but shouldnt be able to"*. Measured on the qou
+ * document at 1300px: the page was 1441px wide, every pixel of the overhang
+ * from display maths left as `<pre><code class="math-display">` source, whose
+ * `pre` let its line run past the column. A wide block now scrolls inside its
+ * own box, and the window never scrolls sideways. `clip`, not `hidden`, so the
+ * root does not become a second scroll container and sticky bars still stick. */
+html { overflow-x: clip; }
+.main-content pre { max-width: 100%; overflow-x: auto; }

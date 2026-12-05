@@ -2,28 +2,63 @@
   "$schema": "folio-search-manifest/v1",
   "source": {
     "path": "assets/js/search-data.json",
-    "sha256": "976460708bee0ee096ee5e9b7afd864cbdc7cc645e8754e43e9cd412b9f4f7d3",
-    "entries": 3710,
-    "bytes": 4616482
+    "sha256": "a723af41bf6ff6c2e2ed0da6e3a90b15867b91efd7873d4f86535e9dc72aa075",
+    "entries": 7345,
+    "bytes": 13842254
   },
   "scopes": [
     {
       "id": "_platform",
       "kind": "platform",
       "path": "assets/js/search/_platform.json",
-      "entries": 5,
-      "bytes": 5886
+      "entries": 67,
+      "bytes": 44719
     },
     {
       "id": "cat-harness",
       "kind": "instance",
       "path": "assets/js/search/cat-harness.json",
-      "entries": 3705,
-      "bytes": 4498461,
+      "entries": 7248,
+      "bytes": 13549364,
       "index": {
         "path": "assets/js/search/cat-harness.idx.json",
-        "bytes": 14361176
+        "bytes": 38625425
       }
+    },
+    {
+      "id": "locale-ar",
+      "kind": "locale",
+      "path": "assets/js/search/locale-ar.json",
+      "entries": 6,
+      "bytes": 4669
+    },
+    {
+      "id": "locale-es",
+      "kind": "locale",
+      "path": "assets/js/search/locale-es.json",
+      "entries": 6,
+      "bytes": 4051
+    },
+    {
+      "id": "locale-fr",
+      "kind": "locale",
+      "path": "assets/js/search/locale-fr.json",
+      "entries": 6,
+      "bytes": 4042
+    },
+    {
+      "id": "locale-ru",
+      "kind": "locale",
+      "path": "assets/js/search/locale-ru.json",
+      "entries": 6,
+      "bytes": 5175
+    },
+    {
+      "id": "locale-zh",
+      "kind": "locale",
+      "path": "assets/js/search/locale-zh.json",
+      "entries": 6,
+      "bytes": 3873
     }
   ],
   "layers": [

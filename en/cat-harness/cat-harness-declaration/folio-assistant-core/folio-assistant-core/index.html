@@ -32,7 +32,7 @@
   label { margin-right:1rem; }
   @media (max-width:40rem) { dl { grid-template-columns:1fr; } }
 </style>
-<link rel="stylesheet" href="../../../../../assets/css/navbar.css"><script src="../../../../../assets/navbar/rail-azhthyz8ne.js" defer></script><script src="../../../../../assets/js/navbar.js" defer></script><style data-folio-narrow-viewport>
+<link rel="stylesheet" href="../../../../../assets/css/navbar.css"><script src="../../../../../assets/navbar/rail-211kjxje7gp.js" defer></script><script src="../../../../../assets/js/navbar.js" defer></script><style data-folio-narrow-viewport>
 /* Narrow viewports: nothing may widen the PAGE — bean `2r2n`.
  *
  * At 390 px, 105 of 249 built pages scrolled sideways (measured 2026-09-24).
@@ -111,7 +111,7 @@
 
 </style>
 </head>
-<body data-fa-node-kind-page><script type="application/json" id="fa-rail" data-fa-root="../../../../.." data-fa-to-root="../../../../..">{"data":"rail-azhthyz8ne","here":"/en/cat-harness/cat-harness-declaration/folio-assistant-core/folio-assistant-core/"}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../">folio-assistant</a></nav>
+<body data-fa-node-kind-page><script type="application/json" id="fa-rail" data-fa-root="../../../../.." data-fa-to-root="../../../../..">{"data":"rail-211kjxje7gp","here":"/en/cat-harness/cat-harness-declaration/folio-assistant-core/folio-assistant-core/"}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../">folio-assistant</a></nav>
 <main>
 <h1 id="nk-title">Folio Assistant Core</h1>
 <p class="m">A <a href="../../">cat-harness-declaration</a> node held by <a href="../">folio-assistant-core</a>, at <code>folio-assistant-core.json</code>.</p>
@@ -326,7 +326,7 @@
   {
     &quot;id&quot;: &quot;glossary&quot;,
     &quot;path&quot;: &quot;glossary/&quot;,
-    &quot;description&quot;: &quot;Core&#39;s glossary: folio-glossary/v1 documents, each a SKOS concept scheme of local terms linked to external SKOS concepts by exactMatch/closeMatch, plus external concepts listed as members without being copied. A whole external scheme is referenced through remoteGraphs with graphTypologies [\&quot;glossary\&quot;]. `dependents: reproduce` so every folio built on core gets its own glossary/. Rendered on the glossary/ page with the swimlane ledger (cat-harness&#39;s `swimlane-glossary`) as one more source; checked by `check:glossary`.&quot;,
+    &quot;description&quot;: &quot;Core&#39;s glossary: folio-glossary/v1 documents, each a SKOS concept scheme of local terms linked to external SKOS concepts by exactMatch/closeMatch, plus external concepts listed as members without being copied. A whole external scheme is referenced through remoteGraphs with graphTypologies [\&quot;glossary\&quot;]. A new folio gets its own `glossary/` from the document adapter&#39;s `initDirectories` (a paper too, through `extends`; owner, 2026-12-05). Rendered on the glossary/ page with the swimlane ledger (cat-harness&#39;s `swimlane-glossary`) as one more source; checked by `check:glossary`.&quot;,
     &quot;graphTypologies&quot;: [
       &quot;glossary&quot;
     ]
@@ -577,7 +577,17 @@
   {
     &quot;contentType&quot;: &quot;document&quot;,
     &quot;module&quot;: &quot;adapters/document/index.ts&quot;,
-    &quot;className&quot;: &quot;DocumentContentAdapter&quot;
+    &quot;className&quot;: &quot;DocumentContentAdapter&quot;,
+    &quot;initDirectories&quot;: [
+      {
+        &quot;id&quot;: &quot;glossary&quot;,
+        &quot;path&quot;: &quot;glossary/&quot;,
+        &quot;graphTypologies&quot;: [
+          &quot;glossary&quot;
+        ],
+        &quot;description&quot;: &quot;This folio&#39;s glossary: folio-glossary/v1 documents, each a SKOS concept scheme of its own terms, linked to external SKOS concepts by exactMatch/closeMatch. A paper&#39;s definition blocks are authored terms. Rendered on the glossary/ page with SKOS JSON-LD beside it; checked by `check:glossary`.&quot;
+      }
+    ]
   }
 ]</pre></dd>
 <dt>taskIo</dt><dd><pre>{

@@ -21,7 +21,13 @@
     "additionalProperty": {
       "@type": "PropertyValue",
       "name": "pinnedCommit",
-      "value": "60e5ffc23b88137c0d9eaef00601da89237df094"
+      "value": "263a19fa930f0e9a8d41e8e9020aa9a9806aab8b"
+    },
+    "subjectOf": {
+      "@id": "https://litlfred.github.io/folio-assistant/bootstrap-tools/bootstrap-tools.jsonld",
+      "@type": "Dataset",
+      "name": "Bootstrap tools knowledge graph",
+      "encodingFormat": "application/ld+json"
     }
   },
   "isPartOf": {
@@ -29,9 +35,10 @@
     "name": "Folio Assistant Core"
   },
   "significantLink": [
+    "https://litlfred.github.io/folio-assistant/bootstrap-tools/bootstrap-tools.jsonld",
     "https://litlfred.github.io/folio-assistant/en/cat-harness/code/bootstrap-tools/",
-    "https://github.com/litlfred/bootstrap-tools/tree/60e5ffc23b88137c0d9eaef00601da89237df094",
-    "https://github.com/litlfred/bootstrap-tools/blob/60e5ffc23b88137c0d9eaef00601da89237df094/README.md",
-    "https://github.com/litlfred/bootstrap-tools/blob/60e5ffc23b88137c0d9eaef00601da89237df094/AGENTS.md"
+    "https://github.com/litlfred/bootstrap-tools/tree/263a19fa930f0e9a8d41e8e9020aa9a9806aab8b",
+    "https://github.com/litlfred/bootstrap-tools/blob/263a19fa930f0e9a8d41e8e9020aa9a9806aab8b/README.md",
+    "https://github.com/litlfred/bootstrap-tools/blob/263a19fa930f0e9a8d41e8e9020aa9a9806aab8b/AGENTS.md"
   ]
 }

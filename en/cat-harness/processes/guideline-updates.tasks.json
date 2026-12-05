@@ -173,6 +173,10 @@
     "title": "Merge steward",
     "skills": [
      {
+      "name": "lean-cache-manager",
+      "href": "../../../en/cat-harness/processes/skills/lean-cache-manager.html"
+     },
+     {
       "name": "merge-conflict-patterns",
       "href": "../../../en/cat-harness/processes/skills/merge-conflict-patterns.html"
      },
@@ -195,6 +199,10 @@
      {
       "name": "ref-stewardship",
       "href": "../../../en/cat-harness/processes/skills/ref-stewardship.html"
+     },
+     {
+      "name": "repo-cache-manager",
+      "href": "../../../en/cat-harness/processes/skills/repo-cache-manager.html"
      },
      {
       "name": "saturation-meta-merge",
@@ -222,6 +230,10 @@
     "title": "Merge steward",
     "skills": [
      {
+      "name": "lean-cache-manager",
+      "href": "../../../en/cat-harness/processes/skills/lean-cache-manager.html"
+     },
+     {
       "name": "merge-conflict-patterns",
       "href": "../../../en/cat-harness/processes/skills/merge-conflict-patterns.html"
      },
@@ -244,6 +256,10 @@
      {
       "name": "ref-stewardship",
       "href": "../../../en/cat-harness/processes/skills/ref-stewardship.html"
+     },
+     {
+      "name": "repo-cache-manager",
+      "href": "../../../en/cat-harness/processes/skills/repo-cache-manager.html"
      },
      {
       "name": "saturation-meta-merge",
@@ -488,6 +504,10 @@
     "title": "Merge steward",
     "skills": [
      {
+      "name": "lean-cache-manager",
+      "href": "../../../en/cat-harness/processes/skills/lean-cache-manager.html"
+     },
+     {
       "name": "merge-conflict-patterns",
       "href": "../../../en/cat-harness/processes/skills/merge-conflict-patterns.html"
      },
@@ -510,6 +530,10 @@
      {
       "name": "ref-stewardship",
       "href": "../../../en/cat-harness/processes/skills/ref-stewardship.html"
+     },
+     {
+      "name": "repo-cache-manager",
+      "href": "../../../en/cat-harness/processes/skills/repo-cache-manager.html"
      },
      {
       "name": "saturation-meta-merge",

@@ -137,6 +137,53 @@
   }
   window.faEnsureQrcode = ensureQrcode;
 
+  /* THE QR CODE FOLLOWS THE SECTION IN VIEW — owner, 2026-11-29: *"as person
+   * scrolls through page and different anchored section in view (center
+   * vertical fo display) then QR code updates with relative # for that
+   * anchor"*.
+   *
+   * The section is the last heading with an `id` whose top has passed the
+   * middle of the window. Above the first one, or on a page with none, the
+   * code is the address as it stands. Headings inside a navbar are skipped:
+   * they are the navbar's, not the page's. The address bar is left alone. */
+  var HEADS = ":is(h1,h2,h3,h4,h5,h6)[id]";
+  function qrUrl() {
+    var mid = window.innerHeight / 2;
+    var hs = document.querySelectorAll(HEADS);
+    var at = null;
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (h.closest("nav, .side-bar, .fa-qr-panel")) continue;
+      var r = h.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      if (r.top <= mid) at = h; else break;
+    }
+    if (!at) return window.location.href;
+    var id = encodeURIComponent(at.id).replace(/%3A/g, ":").replace(/%2F/g, "/");
+    return window.location.href.replace(/#.*$/, "") + "#" + id;
+  }
+  window.faQrUrl = qrUrl;
+  /* `cb` runs, at most once a frame, when a scroll or resize moves the code's
+   * address to another section. */
+  function qrFollow(cb) {
+    var last = qrUrl(), queued = false;
+    function check() {
+      queued = false;
+      var now = qrUrl();
+      if (now === last) return;
+      last = now;
+      cb();
+    }
+    function onMove() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(check);
+    }
+    window.addEventListener("scroll", onMove, { passive: true });
+    window.addEventListener("resize", onMove);
+  }
+  window.faQrFollow = qrFollow;
+
   var ALLOWED_URL_SCHEMES = ["http:", "https:", "mailto:", "tel:"];
 
   /** The same href guard as `docs-ui.js` (`href-safety.test.ts` holds both). */
@@ -379,6 +426,107 @@
     });
   }
 
+  /* THE PIN — owner, 2026-11-29: *"add an icon to open close LHS navbar to
+   * tray like [>]. make sure its one always visible. use to pin navbar open
+   * close. make sure work ok on [RTL] w/ navbar on RHS and [<]"*.
+   *
+   * The FIRST slot of the row, so it is the one icon every page has. Its
+   * chevron points the way the bar will move: away from the docked edge when
+   * the bar is shut (› on a left bar, ‹ on a right one), back towards it when
+   * the bar is open. The mirror is CSS on `html[dir="rtl"]`, not the icon's
+   * own direction, because every icon in the row is marked `dir="ltr"`.
+   *
+   * TWO BARS, TWO OPEN STATES:
+   * - the theme's `.side-bar`, and the rail below 1064px, are shut at rest,
+   *   so the pin is the `#fa-nav-open` checkbox the avatar already toggles;
+   * - the rail from 1064px is OPEN at rest (`navbar.css`), and the checkbox
+   *   changes nothing there, so the pin sets `data-fa-nav-pin="closed"` on
+   *   `<html>`, which `navbar-row.css` turns back into the resting strip.
+   *
+   * REMEMBERED from 1064px only, where a pinned bar sits beside the text
+   * (`fa-nav-pin` in localStorage). Below that an open bar is a drawer over
+   * the page, and opening one on every page load would cover the text. */
+  var PIN_KEY = "fa-nav-pin";
+  var PIN_GLYPH =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function pinWide() {
+    return !!(window.matchMedia && window.matchMedia("(min-width: 1064px)").matches);
+  }
+  function readPin() {
+    try { return window.localStorage.getItem(PIN_KEY); } catch (_e) { return null; }
+  }
+  function writePin(v) {
+    try { window.localStorage.setItem(PIN_KEY, v); } catch (_e) { /* private mode: this page only */ }
+  }
+  function pinButton(bar) {
+    var box = document.getElementById("fa-nav-open");
+    if (!box) return null;
+    var rail = bar.matches("nav.fa-nav");
+    var root = document.documentElement;
+    function railOpenAtRest() { return rail && pinWide(); }
+    function isOpen() {
+      return railOpenAtRest() ? root.getAttribute("data-fa-nav-pin") !== "closed" : box.checked;
+    }
+    var btn = el("button", { type: "button", class: "fa-nav-icon fa-nav-pin", "data-fa-pin-nav": "" });
+    btn.innerHTML = PIN_GLYPH;
+    function paint() {
+      var open = isOpen();
+      var label = open ? "Close the navigation" : "Pin the navigation open";
+      btn.setAttribute("aria-pressed", open ? "true" : "false");
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
+      btn.setAttribute("data-fa-tip", label);
+    }
+    function set(open) {
+      if (railOpenAtRest()) {
+        if (open) root.removeAttribute("data-fa-nav-pin");
+        else root.setAttribute("data-fa-nav-pin", "closed");
+        if (box.checked) { box.checked = false; box.dispatchEvent(new Event("change")); }
+      } else if (box.checked !== open) {
+        box.checked = open;
+        box.dispatchEvent(new Event("change"));
+      }
+      if (pinWide()) writePin(open ? "open" : "closed");
+      paint();
+    }
+    // The remembered choice, once per page.
+    if (!document.faNavPinRestored) {
+      document.faNavPinRestored = true;
+      var pref = readPin();
+      if (pinWide() && pref === "closed" && rail) root.setAttribute("data-fa-nav-pin", "closed");
+      if (pinWide() && pref === "open" && !rail && !box.checked) {
+        box.checked = true;
+        box.dispatchEvent(new Event("change"));
+      }
+    }
+    btn.addEventListener("click", function (e) {
+      var opening = !isOpen();
+      set(opening);
+      // Closing shuts the bar NOW, under the pointer; hover opens it again
+      // only once the pointer has left (owner, 2026-11-29: "just need to move
+      // out / not hover to trigger collapse which is confusing").
+      if (!opening && bar.matches(":hover")) {
+        bar.classList.add("fa-nav-shut-hold");
+        bar.addEventListener("pointerleave", function off() {
+          bar.classList.remove("fa-nav-shut-hold");
+          bar.removeEventListener("pointerleave", off);
+        });
+      } else bar.classList.remove("fa-nav-shut-hold");
+      // A POINTER press drops focus, as the QR icon's does: the bar also
+      // opens on focus, and a focused pin would hold open the bar it closed.
+      if (e.detail > 0) btn.blur();
+    });
+    box.addEventListener("change", paint);
+    if (window.matchMedia) {
+      var mq = window.matchMedia("(min-width: 1064px)");
+      if (mq.addEventListener) mq.addEventListener("change", paint);
+    }
+    paint();
+    return btn;
+  }
+
   /**
    * Draw the row into the page's navbar.
    *
@@ -443,6 +591,9 @@
       "data-fa-row": full ? "full" : "lite"
     });
     var qrPanel = null;
+    // The pin first, on every row, declared or not (see `pinButton`).
+    var pin = pinButton(bar);
+    if (pin) host.appendChild(pin);
 
     for (var i = 0; i < icons.length; i++) {
       var id = icons[i];
@@ -477,7 +628,7 @@
         (function (btn, panel, art, caption) {
           function render() {
             if (typeof qrcode !== "function") return;
-            var url = window.location.href;
+            var url = qrUrl();
             var q = qrcode(0, "M");
             q.addData(url);
             q.make();
@@ -549,6 +700,9 @@
           });
 
           window.addEventListener("hashchange", function () {
+            if (panel.getAttribute("data-open") === "true") render();
+          });
+          qrFollow(function () {
             if (panel.getAttribute("data-open") === "true") render();
           });
         })(qrBtn, qrPanel, qrArt, qrCaption);

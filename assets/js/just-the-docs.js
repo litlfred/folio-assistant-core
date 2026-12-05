@@ -102,7 +102,7 @@ function disableHeadStyleSheets() {
 // 2tfy (#1972 step A): load the page's SCOPE of the index, not the whole site.
 // `search-split.ts` writes `assets/js/search/manifest.json` and one index per
 // scope after the build; this reads it, picks the scope the page lives in by
-// the same rule (instance, `<kind>/<instance>`, target locale, a platform
+// the same rule (a document's own text, instance, `<kind>/<instance>`, target locale, a platform
 // section over the split's budget — bean `mm2n` — else platform), and loads
 // only that. No manifest, or one that cannot be read:
 // the whole index, exactly as the theme always did.
@@ -118,6 +118,12 @@ function scopeForPage(manifest) {
   var byId = {}, platform = null;
   (manifest.scopes || []).forEach(function(s){ byId[s.id] = s; if (s.kind === 'platform') platform = s; });
   var isInstance = function(id){ return byId[id] && byId[id].kind === 'instance'; };
+  // A document (a paper, a handbook, in one language) searches its own whole
+  // text first. Same rule as `documentScopeId` in search-split.ts: `doc-` and
+  // the page's directory segments, a last segment ending in `.html` dropped.
+  var dirSeg = seg.length && /\.html$/.test(seg[seg.length - 1]) ? seg.slice(0, -1) : seg;
+  var doc = byId['doc-' + (dirSeg.join('-') || 'root')];
+  if (doc && doc.kind === 'document') return doc;
   if (seg[0] && isInstance(seg[0])) return byId[seg[0]];
   if (seg[0] && byId['locale-' + seg[0]]) return byId['locale-' + seg[0]];
   if (seg[1] && isInstance(seg[1])) return byId[seg[1]];

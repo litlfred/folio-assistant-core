@@ -24,15 +24,22 @@
     ],
     "keywords": [
       "document"
-    ]
+    ],
+    "subjectOf": {
+      "@id": "https://litlfred.github.io/folio-assistant/folio-assistant-core/folio-assistant-core.jsonld",
+      "@type": "Dataset",
+      "name": "Folio Assistant Core knowledge graph",
+      "encodingFormat": "application/ld+json"
+    }
   },
   "isPartOf": {
     "@id": "https://litlfred.github.io/folio-assistant-core/",
     "name": "Folio Assistant Core"
   },
   "significantLink": [
-    "https://github.com/litlfred/folio-assistant-core/tree/94dc2f76988bd2ddc00f2640043c88286259b0ec",
-    "https://github.com/litlfred/folio-assistant-core/blob/94dc2f76988bd2ddc00f2640043c88286259b0ec/README.md",
-    "https://github.com/litlfred/folio-assistant-core/blob/94dc2f76988bd2ddc00f2640043c88286259b0ec/AGENTS.md"
+    "https://litlfred.github.io/folio-assistant/folio-assistant-core/folio-assistant-core.jsonld",
+    "https://github.com/litlfred/folio-assistant-core/tree/2669cb40601baca7b60abebc39caed63bda01f4c",
+    "https://github.com/litlfred/folio-assistant-core/blob/2669cb40601baca7b60abebc39caed63bda01f4c/README.md",
+    "https://github.com/litlfred/folio-assistant-core/blob/2669cb40601baca7b60abebc39caed63bda01f4c/AGENTS.md"
   ]
 }

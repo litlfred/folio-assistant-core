@@ -237,6 +237,10 @@
       "href": "../../../en/cat-harness/processes/skills/directory-conventions.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html"
      },
@@ -277,12 +281,20 @@
       "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html"
      },
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html"
      },
      {
       "name": "opening-brief",
@@ -414,8 +426,23 @@
       "via": "author"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "author"
+     },
+     {
       "name": "kg-affordances",
       "href": "../../../en/cat-harness/processes/skills/kg-affordances.html",
+      "via": "author"
+     },
+     {
+      "name": "negative-voice-and-audience-review",
+      "href": "../../../en/cat-harness/processes/skills/negative-voice-and-audience-review.html",
+      "via": "author"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "author"
      },
      {
@@ -537,6 +564,10 @@
       "href": "../../../en/cat-harness/processes/skills/directory-conventions.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html"
      },
@@ -577,12 +608,20 @@
       "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html"
      },
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html"
      },
      {
       "name": "opening-brief",
@@ -818,8 +857,23 @@
       "via": "author"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "author"
+     },
+     {
       "name": "kg-affordances",
       "href": "../../../en/cat-harness/processes/skills/kg-affordances.html",
+      "via": "author"
+     },
+     {
+      "name": "negative-voice-and-audience-review",
+      "href": "../../../en/cat-harness/processes/skills/negative-voice-and-audience-review.html",
+      "via": "author"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "author"
      },
      {
@@ -941,6 +995,10 @@
       "href": "../../../en/cat-harness/processes/skills/directory-conventions.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html"
      },
@@ -981,12 +1039,20 @@
       "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html"
      },
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html"
      },
      {
       "name": "opening-brief",
@@ -1169,6 +1235,10 @@
       "href": "../../../en/cat-harness/processes/skills/directory-conventions.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html"
      },
@@ -1209,12 +1279,20 @@
       "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html"
      },
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html"
      },
      {
       "name": "opening-brief",

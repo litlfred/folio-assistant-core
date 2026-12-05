@@ -871,38 +871,38 @@
      "cells": {
       "ar": {
        "state": "machine",
-       "entries": 98,
-       "translated": 98,
+       "entries": 97,
+       "translated": 97,
        "fuzzy": 0,
-       "hash": "78aa17e649a44d88"
+       "hash": "88e1ff637f4f18f9"
       },
       "es": {
        "state": "machine",
-       "entries": 98,
-       "translated": 98,
+       "entries": 97,
+       "translated": 97,
        "fuzzy": 0,
-       "hash": "b7cc4b823fc9d1ba"
+       "hash": "69537d6541022d8c"
       },
       "fr": {
        "state": "machine",
-       "entries": 98,
-       "translated": 98,
+       "entries": 97,
+       "translated": 97,
        "fuzzy": 0,
-       "hash": "b9bad2d7571da24f"
+       "hash": "1d58b08e46aaaa82"
       },
       "ru": {
        "state": "machine",
-       "entries": 98,
-       "translated": 98,
+       "entries": 97,
+       "translated": 97,
        "fuzzy": 0,
-       "hash": "86e84731a3090519"
+       "hash": "7458c98bb5030820"
       },
       "zh": {
        "state": "machine",
-       "entries": 98,
-       "translated": 98,
+       "entries": 97,
+       "translated": 97,
        "fuzzy": 0,
-       "hash": "ad16a56b3b001084"
+       "hash": "9d42d933be373c6b"
       }
      },
      "strings": "cat-harness/start/accessibility.json"
@@ -1040,7 +1040,7 @@
      "strings": "cat-harness/start/installation.json"
     }
    ],
-   "templatesOnly": 99
+   "templatesOnly": 108
   }
  ]
 }

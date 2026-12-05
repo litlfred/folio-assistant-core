@@ -256,3 +256,20 @@ html[data-fa-scheme="light"] .lib-page {
     display:block; font-size:.66rem; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
   .lib-page #listing td.lib-first::before, .lib-page #listing td.t-title::before { content:none; }
 }
+/* Realisations (library-realisation-view.ts): statements beside their L2 and L3 forms. */
+
+.lib-page .realised { border-left: 3px solid var(--accent, #3b6ea5); padding: .2rem 0 .2rem .8rem; margin: .8rem 0; }
+.lib-page .realised h3 { margin: .1rem 0 .3rem; font-size: 1rem; }
+.lib-page .realised blockquote { margin: .3rem 0; padding: .3rem .6rem; border-left: 2px solid rgba(127,127,127,.4); font-size: .92rem; }
+.lib-page .realised .layer { display: inline-block; min-width: 1.9em; font-size: .72rem; font-weight: 600; border: 1px solid currentColor; border-radius: 3px; padding: 0 .25em; margin-right: .35em; text-align: center; opacity: .8; }
+.lib-page .realised pre.l2 { white-space: pre-wrap; font-size: .85rem; margin: .3rem 0; }
+.lib-page .realised ul.used { margin: .2rem 0 .4rem 1.2rem; padding: 0; }
+.lib-page .realised figure.snap { margin: .3rem 0; }
+.lib-page .realised figure.snap img { display: block; max-width: 100%; height: auto; border: 1px solid rgba(127,127,127,.35); background: #fff; }
+.lib-page .realised .pill { border: 1px solid currentColor; border-radius: 8px; padding: 0 .4em; font-size: .75rem; }
+.lib-page .pill.l3 { font-size: .72rem; }
+.lib-page .real-head { border: 1px solid rgba(127,127,127,.35); border-radius: 6px; padding: .6rem .8rem; margin: .6rem 0 1rem; }
+.lib-page .real-head p { margin: .2rem 0; }
+.lib-page .real-tally { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.lib-page .real-tally b { font-size: 1.15rem; }
+

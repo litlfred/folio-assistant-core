@@ -320,6 +320,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -386,6 +391,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -393,6 +403,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {
@@ -624,6 +639,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -690,6 +710,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -697,6 +722,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {
@@ -1001,6 +1031,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -1067,6 +1102,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -1074,6 +1114,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {
@@ -1448,6 +1493,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -1514,6 +1564,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -1521,6 +1576,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {
@@ -1752,6 +1812,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -1818,6 +1883,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -1825,6 +1895,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {
@@ -2056,6 +2131,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -2122,6 +2202,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -2129,6 +2214,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {
@@ -2490,6 +2580,11 @@
       "href": "../../../en/cat-harness/processes/skills/document-intake.html"
      },
      {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "feature-staging",
       "href": "../../../en/cat-harness/processes/skills/feature-staging.html",
       "via": "authoring-agent"
@@ -2556,6 +2651,11 @@
       "via": "authoring-agent"
      },
      {
+      "name": "literature-search",
+      "href": "../../../en/cat-harness/processes/skills/literature-search.html",
+      "via": "authoring-agent"
+     },
+     {
       "name": "merge-to-main",
       "href": "../../../en/cat-harness/processes/skills/merge-to-main.html",
       "via": "authoring-agent"
@@ -2563,6 +2663,11 @@
      {
       "name": "methodology-adoption",
       "href": "../../../en/cat-harness/processes/skills/methodology-adoption.html",
+      "via": "authoring-agent"
+     },
+     {
+      "name": "online-sequence-and-knot-databases",
+      "href": "../../../en/cat-harness/processes/skills/online-sequence-and-knot-databases.html",
       "via": "authoring-agent"
      },
      {

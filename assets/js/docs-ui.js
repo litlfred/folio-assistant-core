@@ -2508,7 +2508,8 @@
     }
 
     function drawQr() {
-      var url = window.location.href;
+      // The section in the middle of the window, when navbar-row.js is here.
+      var url = typeof window.faQrUrl === "function" ? window.faQrUrl() : window.location.href;
       var q = qrcode(0, "M");
       q.addData(url);
       q.make();
@@ -2875,6 +2876,12 @@
     // An in-page anchor changes the address without a reload, so a code left
     // open would go stale and point somewhere the reader is no longer at.
     window.addEventListener("hashchange", function () {
+      if (host.getAttribute("data-open") === "true" && !view.hasAttribute("hidden") &&
+          view.contains(qrArt)) renderQr();
+    });
+    // And as the reader scrolls: the code follows the section in view
+    // (owner, 2026-11-29). `faQrFollow` calls back only when that changes.
+    if (typeof window.faQrFollow === "function") window.faQrFollow(function () {
       if (host.getAttribute("data-open") === "true" && !view.hasAttribute("hidden") &&
           view.contains(qrArt)) renderQr();
     });
@@ -12200,6 +12207,14 @@
       langLinks.forEach(function (link) {
         var loc = link.getAttribute("data-locale") || link.textContent.trim().toLowerCase();
         if (loc) found[loc] = true;
+      });
+      // A document page names its versions as `hreflang` alternates in its
+      // head (folio-assistant-core's document-locales.ts) and carries no
+      // `data-locale`, so the badge read "1/6" on a paper published in all
+      // six (owner, 2026-11-29).
+      document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(function (link) {
+        var loc = (link.getAttribute("hreflang") || "").toLowerCase();
+        if (loc && loc !== "x-default") found[loc] = true;
       });
       var detected = supported.filter(function (loc) { return found[loc] === true; });
       if (detected.length > availLangs) {

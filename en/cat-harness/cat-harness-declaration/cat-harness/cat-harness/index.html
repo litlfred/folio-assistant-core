@@ -32,7 +32,7 @@
   label { margin-right:1rem; }
   @media (max-width:40rem) { dl { grid-template-columns:1fr; } }
 </style>
-<link rel="stylesheet" href="../../../../../assets/css/navbar.css"><script src="../../../../../assets/navbar/rail-1z5uv5cpf5g.js" defer></script><script src="../../../../../assets/js/navbar.js" defer></script><style data-folio-narrow-viewport>
+<link rel="stylesheet" href="../../../../../assets/css/navbar.css"><script src="../../../../../assets/navbar/rail-15eyppynepc.js" defer></script><script src="../../../../../assets/js/navbar.js" defer></script><style data-folio-narrow-viewport>
 /* Narrow viewports: nothing may widen the PAGE — bean `2r2n`.
  *
  * At 390 px, 105 of 249 built pages scrolled sideways (measured 2026-09-24).
@@ -111,7 +111,7 @@
 
 </style>
 </head>
-<body data-fa-node-kind-page><script type="application/json" id="fa-rail" data-fa-root="../../../../.." data-fa-to-root="../../../../..">{"data":"rail-1z5uv5cpf5g","here":"/en/cat-harness/cat-harness-declaration/cat-harness/cat-harness/"}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../">folio-assistant</a></nav>
+<body data-fa-node-kind-page><script type="application/json" id="fa-rail" data-fa-root="../../../../.." data-fa-to-root="../../../../..">{"data":"rail-15eyppynepc","here":"/en/cat-harness/cat-harness-declaration/cat-harness/cat-harness/"}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../">folio-assistant</a></nav>
 <main>
 <h1 id="nk-title">C@T Harness</h1>
 <p class="m">A <a href="../../">cat-harness-declaration</a> node held by <a href="../">cat-harness</a>, at <code>cat-harness/cat-harness.json</code>.</p>
@@ -1178,11 +1178,6 @@ ca&amp;at-harness
   },
   {
     &quot;id&quot;: &quot;cat-harness-libraries&quot;,
-    &quot;coverage&quot;: {
-      &quot;exempt&quot;: {
-        &quot;visualiser&quot;: &quot;Owner, 2026-10-29 (cat-harness#691): no viewer by design. Each node is an outside package whose registry tarball and SPDX licence the node already links, so a viewer would only repeat the registry.&quot;
-      }
-    },
     &quot;path&quot;: &quot;libraries/&quot;,
     &quot;title&quot;: &quot;Software libraries&quot;,
     &quot;description&quot;: &quot;The outside libraries this layer&#39;s code imports, one `software-library` node each: the version and sha512 `bun.lock` pins, the registry tarball, the SPDX licence read from the installed package, the range, whether it is a dev dependency, and the files that import it (`usedBy`). GENERATED, never hand-edited: `bun run cat libraries:derive` writes it and `libraries:check` fails on a stale node, an import no node names, or a shim no node names. The kind is this layer&#39;s own (`schemas/library/software-library.ts`, bean `jbvi`); each layer keeps its own nodes because it pins its own versions.&quot;,
@@ -1191,7 +1186,7 @@ ca&amp;at-harness
     ]
   }
 ]</pre></dd>
-<dt>_visualisers_comment</dt><dd>THE VISUALISERS THIS HARNESS DECLARES, at its own level — owner, 2026-10-09: &quot;I still want the harness to be where specific visualizers/pages are declared for the harness at the level. And that they are all compliant of &lt;base URL&gt;/&lt;harness&gt;/&lt;visualizer&gt; (which is for the full KG) and &lt;base URL&gt;/&lt;harness&gt;/&lt;visualizer&gt;/&lt;sub-graph&gt;, &lt;base URL&gt;/&lt;harness&gt;/&lt;visualizer&gt;/&lt;sub-graph&gt;/&lt;path to asset&gt; rules … Need harness to declare visualizer is renderedBy&quot;. Each entry is published at &lt;base&gt;/cat-harness/&lt;id&gt;/ — computed by visualiserRoute (schemas/kg/visualiser-route.ts) and by nothing else — and drawn by the Tool `renderedBy` names. A page no longer says what it renders (the `renders:` front matter and &lt;meta name=&quot;renders&quot;&gt; of #1168 B7a-2b are retired); `check:visualiser-routes` refuses two declarations on one route and a page outside its Tool&#39;s declared routes. `alias` is bean t4xb&#39;s opt-in &lt;base&gt;/&lt;alias&gt;/: a redirect composed into the site, never where the page is drawn — kept here for every visualiser that was published at the short URL before 2026-10-09, so no existing link breaks. The state dashboard of `uploads` is `uploads-queue` because `uploads` is the uploads viewer&#39;s route: two visualisers of one directory need two ids, which is exactly the contention the owner named.</dd>
+<dt>_visualisers_comment</dt><dd>THE VISUALISERS THIS HARNESS DECLARES, at its own level — owner, 2026-10-09: &quot;I still want the harness to be where specific visualizers/pages are declared for the harness at the level. And that they are all compliant of &lt;base URL&gt;/&lt;harness&gt;/&lt;visualizer&gt; (which is for the full KG) and &lt;base URL&gt;/&lt;harness&gt;/&lt;visualizer&gt;/&lt;sub-graph&gt;, &lt;base URL&gt;/&lt;harness&gt;/&lt;visualizer&gt;/&lt;sub-graph&gt;/&lt;path to asset&gt; rules … Need harness to declare visualizer is renderedBy&quot;. Each entry is published at &lt;base&gt;/cat-harness/&lt;id&gt;/ — computed by visualiserRoute (schemas/kg/visualiser-route.ts) and by nothing else — and drawn by the Tool `renderedBy` names. A page no longer says what it renders (the `renders:` front matter and &lt;meta name=&quot;renders&quot;&gt; of #1168 B7a-2b are retired); `check:visualiser-routes` refuses two declarations on one route and a page outside its Tool&#39;s declared routes. `alias` is bean t4xb&#39;s opt-in &lt;base&gt;/&lt;alias&gt;/: a redirect composed into the site, never where the page is drawn — kept here for every visualiser that was published at the short URL before 2026-10-09, so no existing link breaks. The state dashboard of `uploads` is `uploads-queue` because `uploads` is the uploads viewer&#39;s route: two visualisers of one directory need two ids, which is exactly the contention the owner named. THE QA PAGE IS ONE PAGE PER INSTANCE (owner, 2026-11-24: &quot;build integrated page into platform&quot;): `qa/&lt;instance&gt;/` draws every QA axis of that instance&#39;s published entry — rendering, Lean, compute, knowledge graph, translations, block QA, bibliography, site build, domain (`schemas/sdlc/qa-axis.ts` in the tools layer) — as one tile and one section each, and its `sections` link the other QA visualisers&#39; pages for the same instance rather than copying them. An instance says which writers its publish runs, and on which axis, in its own `&lt;instance&gt;.json` (`qa.writers`, `qa.axes`); no harness keeps a QA page of its own.</dd>
 <dt>visualisers</dt><dd><pre>[
   {
     &quot;id&quot;: &quot;library&quot;,
@@ -1405,7 +1400,13 @@ ca&amp;at-harness
     ],
     &quot;subgraphs&quot;: &quot;instance&quot;,
     &quot;title&quot;: &quot;QA&quot;,
-    &quot;alias&quot;: &quot;qa&quot;
+    &quot;alias&quot;: &quot;qa&quot;,
+    &quot;sections&quot;: [
+      &quot;translation-status&quot;,
+      &quot;health&quot;,
+      &quot;attestations&quot;,
+      &quot;lsi&quot;
+    ]
   },
   {
     &quot;id&quot;: &quot;health&quot;,
@@ -1542,6 +1543,15 @@ ca&amp;at-harness
     ],
     &quot;subgraphs&quot;: &quot;instance&quot;,
     &quot;title&quot;: &quot;Tool releases&quot;
+  },
+  {
+    &quot;id&quot;: &quot;software-libraries&quot;,
+    &quot;renderedBy&quot;: &quot;state-viewer&quot;,
+    &quot;coversKinds&quot;: [
+      &quot;software-library&quot;
+    ],
+    &quot;subgraphs&quot;: &quot;instance&quot;,
+    &quot;title&quot;: &quot;Software libraries&quot;
   },
   {
     &quot;id&quot;: &quot;vocab-mappings&quot;,
@@ -2461,6 +2471,14 @@ ca&amp;at-harness
     ],
     &quot;because&quot;: &quot;checkout&quot;,
     &quot;reason&quot;: &quot;the tool-releases viewer (bean folio-assistant-6gme, owner 2026-10-20: every kind gets a viewer): a hub and one page per instance in the checkout declaring a tool-release directory, listing each folio-tool-release/v1 node and profile&quot;
+  },
+  {
+    &quot;path&quot;: &quot;docs/en/cat-harness/software-libraries/&quot;,
+    &quot;writer&quot;: [
+      &quot;state:visualizer&quot;
+    ],
+    &quot;because&quot;: &quot;checkout&quot;,
+    &quot;reason&quot;: &quot;the software-libraries viewer (owner, 2026-11-13, node-kind audit: every listed node kind has an IRI, a JSON-LD document, a row and a page, no waivers): a hub and one page per instance in the checkout declaring a software-library directory, listing each library with its node-kind page, IRI and JSON-LD&quot;
   },
   {
     &quot;path&quot;: &quot;docs/en/cat-harness/vocab-mappings/&quot;,

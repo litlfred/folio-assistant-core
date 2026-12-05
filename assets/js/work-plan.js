@@ -146,6 +146,23 @@
     return fileWeb && file ? fileWeb + "/blob/" + forgePath(file) : null;
   }
 
+  /**
+   * Where a bean's page is: its own IRI, `<board>/<id>/`, when the projection
+   * names one (`page`, relative to the index it came in), else its source file.
+   *
+   * Owner, 2026-11-29: *"beans need their own IRI and rendering in KG (and
+   * linked from beans page)"*, *"not ? , not #, proper IRI for bean"*. A board
+   * whose generator writes no per-bean pages (the docs site's) carries no
+   * `page`, and keeps linking the file.
+   */
+  var PAGE_BASE = "";
+  function beanHref(b) {
+    if (b && b.page) {
+      try { return new URL(b.page, new URL(PAGE_BASE || ".", window.location.href)).href; } catch (_e) { /* fall through */ }
+    }
+    return b ? viewHref(b.file) : null;
+  }
+
   /** `<repo>/edit/<ref>/<file>` — where writing actually happens. */
   function editHrefFor(file) {
     return fileWeb && file ? fileWeb + "/edit/" + forgePath(file) : null;
@@ -195,7 +212,7 @@
       var h = hits[k];
       if (h.at < i) continue;                       // overlapped a previous hit
       if (h.at > i) node.appendChild(document.createTextNode(text.slice(i, h.at)));
-      var href = h.bean ? viewHref(h.bean.file)
+      var href = h.bean ? beanHref(h.bean)
                         : (repoWeb ? repoWeb + "/issues/" + h.issue : null);
       var label = h.bean ? (h.bean.title || h.label) : h.label;
       if (href) {
@@ -294,10 +311,78 @@
    * beans beside 180 open ones bury the work that is still to do.
    */
   var SHOW_CLOSED = false;
+  /**
+   * Default row cap per multi-item block before "Show all N (+M more)".
+   * Owner, 2026-12-01: *"the 'what is stuck' block is really long should show
+   * 3-4 w/ show more. same for other blocks."*
+   */
+  var PREVIEW_LIMIT = 4;
+  /** Badge kind currently narrowing "What is stuck", or "" for all badges. */
+  var FINDING_SCOPE = "";
+  /** Which collapsible blocks (`findings`, `milestones`, `results`, `tree:*`) are expanded. */
+  var EXPANDED = Object.create(null);
   /** Every bean, so a blocker outside the scope still resolves to its title. */
   var ALL_BEANS = [];
   /** Re-render inputs, kept so a scope change does not refetch. */
   var BOARD = null;
+
+  function moreLabel(total, extra, open) {
+    return open ? "Show less" : "Show all " + total + " (+" + extra + " more)";
+  }
+
+  function makeMoreButton(key, listId, total, extra, open) {
+    var attrs = {
+      type: "button",
+      class: "fa-workplan-action fa-workplan-more-btn",
+      "data-expand": key,
+      "data-total": String(total),
+      "data-extra": String(extra),
+      "aria-expanded": open ? "true" : "false"
+    };
+    if (listId) attrs["aria-controls"] = listId;
+    return el("button", attrs, moreLabel(total, extra, open));
+  }
+
+  /**
+   * Cap `rows` inside `listEl` at `PREVIEW_LIMIT` by default and append an
+   * accessible toggle button after `listEl` inside `container`. Hidden rows stay
+   * in the DOM with `hidden = true` so count reconciliations and Toggle state
+   * switch in place without refetching.
+   */
+  function appendCollapsibleBlock(container, listEl, rows, key) {
+    var open = !!EXPANDED[key];
+    for (var i = 0; i < rows.length; i++) {
+      if (rows.length > PREVIEW_LIMIT && i >= PREVIEW_LIMIT) {
+        rows[i].setAttribute("data-collapse-item", key);
+        rows[i].hidden = !open;
+      }
+      listEl.appendChild(rows[i]);
+    }
+    container.appendChild(listEl);
+    if (rows.length > PREVIEW_LIMIT) {
+      container.appendChild(makeMoreButton(key, listEl.id || "", rows.length, rows.length - PREVIEW_LIMIT, open));
+    }
+  }
+
+  /**
+   * Same 4-row cap inside a `<ul>`/`<ol>` tree branch, wrapping the button in an
+   * `<li class="fa-workplan-more-row">` so `<ul>` keeps strictly `<li>` children.
+   */
+  function appendCollapsibleListItems(listEl, rows, key, enabled) {
+    var open = !enabled || !!EXPANDED[key];
+    for (var i = 0; i < rows.length; i++) {
+      if (enabled && rows.length > PREVIEW_LIMIT && i >= PREVIEW_LIMIT) {
+        rows[i].setAttribute("data-collapse-item", key);
+        rows[i].hidden = !open;
+      }
+      listEl.appendChild(rows[i]);
+    }
+    if (enabled && rows.length > PREVIEW_LIMIT) {
+      var wrap = el("li", { class: "fa-workplan-more-row" });
+      wrap.appendChild(makeMoreButton(key, listEl.id || "", rows.length, rows.length - PREVIEW_LIMIT, open));
+      listEl.appendChild(wrap);
+    }
+  }
 
   /** Parent id → its child beans, over the whole store. */
   function childrenOf(beans) {
@@ -474,14 +559,23 @@
   /** One bean, as a row inside an expanded epic — or a search result, with its id. */
   function beanRow(b, withId) {
     var li = el("li", { class: "fa-workplan-bean-row" });
-    var href = viewHref(b.file);
+    var href = beanHref(b);
     var name = href
       ? el("a", { class: "fa-workplan-bean-link", href: href }, b.title)
       : el("span", { class: "fa-workplan-bean-link" }, b.title);
     li.appendChild(el("span", {
       class: "fa-workplan-bean-status is-" + b.status,
     }, b.status === "in-progress" ? "in progress" : b.status));
-    if (withId) li.appendChild(el("code", { class: "fa-workplan-bean-id" }, b.id.replace(/^.*-/, "")));
+    // The id links to the bean too (owner, 2026-12-04: "links to bean should
+    // be clickable"), so a reader who reaches for the id lands on the bean.
+    if (withId) {
+      var idCode = el("code", { class: "fa-workplan-bean-id" }, b.id.replace(/^.*-/, ""));
+      if (href) {
+        var idLink = el("a", { class: "fa-workplan-bean-id-link", href: href, title: b.id });
+        idLink.appendChild(idCode);
+        li.appendChild(idLink);
+      } else li.appendChild(idCode);
+    }
     li.appendChild(name);
     // A blocked bean says so here rather than only in the findings panel: the
     // reader who opened this epic is asking what is in it, and "blocked" is
@@ -509,7 +603,7 @@
     for (var i = 0; i < ALL_BEANS.length; i++) {
       if (ALL_BEANS[i].id === id) { blocker = ALL_BEANS[i]; break; }
     }
-    var href = blocker ? viewHref(blocker.file) : null;
+    var href = blocker ? beanHref(blocker) : null;
     if (!blocker) {
       return el("span", { class: "fa-workplan-block-edge is-dangling", title: id + " — not a work item in this store" },
                 short + " (unknown)");
@@ -650,7 +744,9 @@
       function setOpen(open) {
         if (open && !built) {
           built = true;
-          for (var k = 0; k < ks.length; k++) ul.appendChild(node(ks[k], depth + 1));
+          var childNodes = [];
+          for (var k = 0; k < ks.length; k++) childNodes.push(node(ks[k], depth + 1));
+          appendCollapsibleListItems(ul, childNodes, "tree:" + b.id, !filtering);
         }
         ul.hidden = !open;
         tog.setAttribute("aria-expanded", open ? "true" : "false");
@@ -693,18 +789,22 @@
       loose.sort(byPlanOrder);
     }
 
-    var list = el("ul", { class: "fa-workplan-tree is-root", "aria-labelledby": "fa-workplan-tree-title" });
-    for (i = 0; i < roots.length; i++) list.appendChild(node(roots[i], 0));
+    var list = el("ul", { class: "fa-workplan-tree is-root", id: "fa-workplan-tree-root", "aria-labelledby": "fa-workplan-tree-title" });
+    var rootNodes = [];
+    for (i = 0; i < roots.length; i++) rootNodes.push(node(roots[i], 0));
+    appendCollapsibleListItems(list, rootNodes, "tree-root", !filtering);
     if (loose.length) {
       // Said, not hidden: work under no goal is a finding about the plan.
       var li = el("li", { class: "fa-workplan-tree-item" });
       var det = el("details", { class: "fa-workplan-tree-branch is-loose" });
       det.appendChild(el("summary", { class: "fa-workplan-tree-row" },
                          "Under no goal — " + loose.length + (loose.length === 1 ? " work item" : " work items")));
-      var ul = el("ul", { class: "fa-workplan-tree" });
-      for (i = 0; i < loose.length; i++) ul.appendChild(node(loose[i], 1));
+      var ul = el("ul", { class: "fa-workplan-tree", id: "fa-workplan-tree-loose" });
+      var looseNodes = [];
+      for (i = 0; i < loose.length; i++) looseNodes.push(node(loose[i], 1));
+      appendCollapsibleListItems(ul, looseNodes, "tree-loose", !filtering);
       det.appendChild(ul);
-      det.open = filtering;
+      det.open = filtering || roots.length === 0;
       li.appendChild(det);
       list.appendChild(li);
     }
@@ -761,6 +861,75 @@
     return li;
   }
 
+  var FINDING_ORDER = [
+    "blocking-unknown",
+    "blocker-closed",
+    "blocked-without-expiry",
+    "stale-in-progress"
+  ];
+
+  /**
+   * Badge filter chips for "What is stuck" — populated from the badges actually
+   * present in `allItems` (plus any currently selected `FINDING_SCOPE`), with
+   * live counts per badge.
+   */
+  function findingFilterBar(allItems) {
+    var counts = Object.create(null);
+    var i;
+    for (i = 0; i < allItems.length; i++) {
+      var k = allItems[i].kind;
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    var kinds = [];
+    var seen = Object.create(null);
+    for (i = 0; i < FINDING_ORDER.length; i++) {
+      var ord = FINDING_ORDER[i];
+      if (counts[ord] || FINDING_SCOPE === ord) {
+        kinds.push(ord);
+        seen[ord] = true;
+      }
+    }
+    var keys = Object.keys(counts);
+    for (i = 0; i < keys.length; i++) {
+      if (!seen[keys[i]]) {
+        kinds.push(keys[i]);
+        seen[keys[i]] = true;
+      }
+    }
+    if (FINDING_SCOPE && !seen[FINDING_SCOPE]) kinds.push(FINDING_SCOPE);
+
+    var bar = el("div", {
+      class: "fa-workplan-finding-bar",
+      role: "group",
+      "aria-label": "Filter stuck items by badge"
+    });
+    var allBtn = el("button", {
+      type: "button",
+      class: "fa-workplan-type-btn fa-workplan-finding-chip" + (!FINDING_SCOPE ? " is-active" : ""),
+      "aria-pressed": !FINDING_SCOPE ? "true" : "false",
+      "data-finding-filter": ""
+    }, "All (" + allItems.length + ")");
+    bar.appendChild(allBtn);
+
+    for (i = 0; i < kinds.length; i++) {
+      var kind = kinds[i];
+      var spec = WORKPLAN_FINDING[kind] || { role: "warning", label: kind };
+      var active = FINDING_SCOPE === kind;
+      var chip = el("button", {
+        type: "button",
+        class: "fa-workplan-type-btn fa-workplan-finding-chip is-" + spec.role + (active ? " is-active" : ""),
+        "aria-pressed": active ? "true" : "false",
+        "data-finding-filter": kind
+      });
+      var glyphWrap = el("span", { class: "fa-workplan-chip-glyph", "aria-hidden": "true" });
+      glyphWrap.innerHTML = WORKPLAN_GLYPH[spec.role] || WORKPLAN_GLYPH.warning; // static constant
+      chip.appendChild(glyphWrap);
+      chip.appendChild(el("span", null, spec.label + " (" + (counts[kind] || 0) + ")"));
+      bar.appendChild(chip);
+    }
+    return bar;
+  }
+
   /**
    * The findings panel — the generator's structural findings, plus the
    * time-relative one this page is the only place that can compute.
@@ -771,19 +940,23 @@
     for (i = 0; i < beans.length; i++) byId[beans[i].id] = beans[i];
     var kids = childrenOf(beans);
 
-    var section = el("section", { class: "fa-workplan-panel" });
-    section.appendChild(el("h2", { class: "fa-workplan-panel-title" }, "What is stuck"));
-    var list = el("ul", { class: "fa-workplan-findings" });
+    var section = el("section", { class: "fa-workplan-panel", "data-fa-findings": "" });
+    section.appendChild(el("h2", { class: "fa-workplan-panel-title", id: "fa-workplan-stuck-title" }, "What is stuck"));
 
+    var allItems = [];
     for (i = 0; i < findings.length; i++) {
       var f = findings[i];
       var spec = WORKPLAN_FINDING[f.kind] || { role: "warning", label: f.kind };
       var subject = byId[f.bean];
       // The blocker's id is left IN the sentence rather than resolved to a
       // title here, so `linkify` turns both ends into their own links.
-      var text = f.bean + " — " + f.detail;
-      list.appendChild(findingRow(spec.role, spec.label, text, byId,
-                                  subject ? subject.file : null));
+      allItems.push({
+        kind: f.kind,
+        role: spec.role,
+        label: spec.label,
+        text: f.bean + " — " + f.detail,
+        editFile: subject ? subject.file : null
+      });
     }
 
     // Computed here rather than in the projection. See the module note.
@@ -806,20 +979,51 @@
     }
     stale.sort(function (a, c) { return c.age - a.age; });
     for (i = 0; i < stale.length; i++) {
-      list.appendChild(findingRow(
-        "warning", WORKPLAN_FINDING["stale-in-progress"].label,
-        stale[i].bean.id + " — claimed in-progress and untouched for " +
+      allItems.push({
+        kind: "stale-in-progress",
+        role: "warning",
+        label: WORKPLAN_FINDING["stale-in-progress"].label,
+        text: stale[i].bean.id + " — claimed in-progress and untouched for " +
           stale[i].age + " days",
-        byId, stale[i].bean.file));
+        editFile: stale[i].bean.file
+      });
     }
 
-    if (list.childNodes.length === 0) {
+    if (allItems.length > 0 || FINDING_SCOPE) {
+      section.appendChild(findingFilterBar(allItems));
+    }
+
+    var list = el("ul", {
+      class: "fa-workplan-findings",
+      id: "fa-workplan-findings-list",
+      "aria-labelledby": "fa-workplan-stuck-title"
+    });
+
+    if (allItems.length === 0) {
       list.appendChild(findingRow(
         "good", "Clear",
         "No unlifted blocks, no block without an expiry, and nothing claimed " +
         "and left for more than " + BEAN_STALE_DAYS + " days.", byId, null));
+      section.appendChild(list);
+      return section;
     }
-    section.appendChild(list);
+
+    var filtered = !FINDING_SCOPE
+      ? allItems
+      : allItems.filter(function (item) { return item.kind === FINDING_SCOPE; });
+
+    if (filtered.length === 0) {
+      var emptySpec = WORKPLAN_FINDING[FINDING_SCOPE] || { label: FINDING_SCOPE };
+      section.appendChild(el("p", { class: "fa-workplan-empty", role: "status" },
+        "No stuck work items carry badge “" + emptySpec.label + "” in this scope."));
+      return section;
+    }
+
+    var rows = [];
+    for (i = 0; i < filtered.length; i++) {
+      rows.push(findingRow(filtered[i].role, filtered[i].label, filtered[i].text, byId, filtered[i].editFile));
+    }
+    appendCollapsibleBlock(section, list, rows, "findings");
     return section;
   }
 
@@ -1140,7 +1344,8 @@
       sec.appendChild(fig);
       return sec;
     }
-    var list = el("ol", { class: "fa-workplan-bars" });
+    var list = el("ol", { class: "fa-workplan-bars", id: "fa-workplan-milestones-list" });
+    var barRows = [];
     for (var i = 0; i < plan.milestones.length; i++) {
       var m = plan.milestones[i];
       // A modifier rather than the bare row class: the epic bars below wrap
@@ -1156,6 +1361,10 @@
       label.setAttribute("data-goto", m.id);
       var head = el("span", { class: "fa-workplan-bar-label-wrap" });
       head.appendChild(label);
+      if (m.page) {
+        head.appendChild(document.createTextNode(" "));
+        head.appendChild(el("a", { class: "fa-workplan-bar-file", href: beanHref(m) }, "page"));
+      }
       if (href) {
         head.appendChild(document.createTextNode(" "));
         head.appendChild(el("a", { class: "fa-workplan-bar-file", href: href }, "source"));
@@ -1190,9 +1399,9 @@
         cell.appendChild(spark);
         li.appendChild(cell);
       }
-      list.appendChild(li);
+      barRows.push(li);
     }
-    fig.appendChild(list);
+    appendCollapsibleBlock(fig, list, barRows, "milestones");
     // The denominator, beside the bars rather than in a footnote: percentages
     // with no coverage figure invite the reading that they describe the
     // whole work plan.
@@ -1249,9 +1458,10 @@
         : n + (n === 1 ? " work item matches" : " work items match") + " “" + QUERY + "”"
           + (n > RESULT_CAP ? " — the first " + RESULT_CAP + " are listed" : "")));
     if (n === 0) return sec;
-    var list = el("ul", { class: "fa-workplan-bean-list", "aria-labelledby": "fa-workplan-results-title" });
-    for (var i = 0; i < n && i < RESULT_CAP; i++) list.appendChild(beanRow(found[i], true));
-    sec.appendChild(list);
+    var list = el("ul", { class: "fa-workplan-bean-list", id: "fa-workplan-results-list", "aria-labelledby": "fa-workplan-results-title" });
+    var rows = [];
+    for (var i = 0; i < n && i < RESULT_CAP; i++) rows.push(beanRow(found[i], true));
+    appendCollapsibleBlock(sec, list, rows, "results");
     return sec;
   }
 
@@ -1413,6 +1623,7 @@
         var val = q.value.trim();
         if (val === QUERY) return;
         QUERY = val;
+        EXPANDED.results = false;
         saveQuery();
         renderBoard(host);
         var again = host.querySelector("[data-fa-workplan-q]");
@@ -1431,6 +1642,34 @@
       if (again) again.focus();
     });
     host.addEventListener("click", function (ev) {
+      // Expand / collapse a capped block ("Show all N (+M more)" / "Show less").
+      var expander = ev.target.closest ? ev.target.closest("[data-expand]") : null;
+      if (expander) {
+        var key = expander.getAttribute("data-expand");
+        var nextOpen = !EXPANDED[key];
+        EXPANDED[key] = nextOpen;
+        var items = host.querySelectorAll('[data-collapse-item="' + key.replace(/["\\]/g, "") + '"]');
+        for (var c = 0; c < items.length; c++) items[c].hidden = !nextOpen;
+        var total = Number(expander.getAttribute("data-total") || 0);
+        var extra = Number(expander.getAttribute("data-extra") || 0);
+        expander.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        expander.textContent = moreLabel(total, extra, nextOpen);
+        expander.focus();
+        return;
+      }
+      // Badge filter chips inside "What is stuck".
+      var fchip = ev.target.closest ? ev.target.closest("[data-finding-filter]") : null;
+      if (fchip) {
+        var picked = fchip.getAttribute("data-finding-filter") || "";
+        FINDING_SCOPE = (FINDING_SCOPE === picked && picked !== "") ? "" : picked;
+        EXPANDED.findings = false;
+        renderBoard(host);
+        var activeChip = host.querySelector(
+          '.fa-workplan-finding-chip[data-finding-filter="' + FINDING_SCOPE.replace(/["\\]/g, "") + '"]'
+        ) || host.querySelector(".fa-workplan-finding-chip.is-active");
+        if (activeChip) activeChip.focus();
+        return;
+      }
       // A goal's title in the milestone panel: open that goal in the tree.
       var goto = ev.target.closest ? ev.target.closest("[data-goto]") : null;
       if (goto) {
@@ -1443,6 +1682,16 @@
           saveQuery();
           renderBoard(host);
           det = host.querySelector(sel);
+        }
+        if (det && det.hidden) {
+          EXPANDED["tree-root"] = true;
+          var rootHidden = host.querySelectorAll('[data-collapse-item="tree-root"]');
+          for (var r = 0; r < rootHidden.length; r++) rootHidden[r].hidden = false;
+          var rootBtn = host.querySelector('[data-expand="tree-root"]');
+          if (rootBtn) {
+            rootBtn.setAttribute("aria-expanded", "true");
+            rootBtn.textContent = "Show less";
+          }
         }
         if (det) {
           // A goal with nothing shown under it is a leaf: no branch to open,
@@ -1462,6 +1711,7 @@
         // "Show everything" also has data-scope="" to clear the epic scope
         if (typer.hasAttribute("data-scope")) {
           SCOPE = typer.getAttribute("data-scope");
+          if (!SCOPE && !newType) FINDING_SCOPE = "";
         }
         TYPE_SCOPE = newType;
         renderBoard(host);
@@ -1576,6 +1826,7 @@
         repoWeb = (beanDoc && beanDoc.repoWeb) || (todoDoc && todoDoc.repoWeb) || "";
         fileWeb = (beanDoc && beanDoc.fileWeb) || repoWeb;
         fileRef = (beanDoc && beanDoc.fileRef) || "main";
+        PAGE_BASE = beanUrl || "";
 
         var todoItems = todoDoc === undefined ? undefined : (todoDoc ? todoDoc.items : null);
 
@@ -1595,7 +1846,16 @@
           plan: beanDoc ? beanDoc.plan : undefined,
         };
 
+        // A `?q=` lists its matches, and the list is brought into view: it sits
+        // under the milestone frame, and a reader who lands on an unchanged
+        // first screen reads "the link did nothing" (owner, 2026-11-29). A bean
+        // is addressed by its own IRI, `<board>/<id>/`, not by a search; old
+        // `?q=<id>` links are not redirected ("clean break ok").
         renderBoard(host);
+        if (QUERY) {
+          var res = host.querySelector(".fa-workplan-results");
+          if (res && res.scrollIntoView) res.scrollIntoView({ block: "start" });
+        }
         mountStamp(host);
         wireBoard(host);
         if (beanDoc && beanUrl) loadBurndown(host, beanUrl);

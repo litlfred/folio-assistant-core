@@ -583,6 +583,139 @@ function withheldBanner(e, bs){
     "<b>" + n + "</b> of " + bs.length + " section" + (bs.length === 1 ? "" : "s") + " summarised.</p></div>";
 }
 
+
+/* REALISATIONS (library-realisation-view.ts): an entry's statements beside
+   their L2 and L3 forms. ROOT is the site root, which every href in the file
+   is relative to. */
+function realisationsHref(dataDir, id){
+  return dataDir + "realisations/" + encodeURIComponent(id) + ".json";
+}
+function fetchRealisations(dataDir, id){
+  return fetch(realisationsHref(dataDir, id), {cache: "no-cache"}).then(function(r){
+    // A body left unread holds its response open, so the page never goes
+    // quiet (Playwright's "networkidle" waits on it): read it and drop it.
+    if (r.status === 404) return r.text().then(function(){ return null; });
+    if (!r.ok) return r.text().then(function(){ throw new Error("HTTP " + r.status); });
+    return r.json();
+  });
+}
+function realisationLink(root, href, text){
+  return href ? '<a href="' + esc(root + href) + '">' + text + '</a>' : text;
+}
+function realisationForm(f, root){
+  var status = f.status ? ' <span class="pill' + (f.status === "proved" || f.status === "validated" ? ' ok' : f.status === "defect" ? ' warn' : '') + '">' + esc(f.status) + '</span>' : '';
+  var head = '<p><span class="layer">' + esc(f.layer) + '</span>' + esc(f.form) + ' ' +
+    realisationLink(root, f.href, '<code>' + esc(f.name) + '</code>') + status + '</p>';
+  var l2 = f.description && f.description.text
+    ? '<p><span class="layer">' + esc(f.description.layer) + '</span>in words (its doc comment or description)</p><pre class="l2">' + esc(f.description.text) + '</pre>'
+    : '';
+  var used = f.usedBy || [];
+  var uses = used.length
+    ? '<p class="note">Used in the folio:</p><ul class="used">' + used.map(function(u){
+        return '<li>' + realisationLink(root, u.href, esc(u.title || u.label)) + ' <span class="note">(' + esc(u.how) +
+          (u.document ? ', ' + esc(u.document) : '') + ')</span></li>';
+      }).join("") + '</ul>'
+    : '<p class="note">No folio block formalises or cites it yet.</p>';
+  /* Layers in order: the words (L2) above the form they read (L3). */
+  return l2 + head + uses;
+}
+/* One statement: the source's words first (an excerpt, quoted to identify
+   the result, and said to be one), then each form. blockHref(blockId) gives
+   the statement's row on this page, or null. */
+function realisedStatementHtml(s, root, blockHref){
+  var label = [s.kind, s.number].filter(Boolean).join(" ");
+  label = label ? label.charAt(0).toUpperCase() + label.slice(1) : s.claim;
+  var where = [s.section, s.pages ? "p. " + s.pages : ""].filter(Boolean).join(", ");
+  var row = s.block && blockHref ? blockHref(s.block) : null;
+  var title = '<h3>' + (row ? '<a href="' + esc(row) + '">' + esc(label) + '</a>' : esc(label)) +
+    (s.name ? ' <span class="note">' + esc(s.name) + '</span>' : '') +
+    (s.rung ? ' <span class="pill' + (s.rung === "proved" ? ' ok' : s.rung === "defect" ? ' warn' : '') + '">' + esc(s.rung) + '</span>' : '') + '</h3>';
+  var ex = s.excerpt && s.excerpt.text
+    ? '<p><span class="layer">' + esc(s.excerpt.layer || "L1") + '</span>the source' + (where ? ', ' + esc(where) : '') + '</p>' +
+      '<blockquote>' + esc(s.excerpt.text) + (s.excerpt.truncated ? ' \u2026' : '') + '</blockquote>' +
+      '<p class="note">' + (s.excerpt.truncated ? 'An excerpt, ' : 'Quoted ') + 'to identify the result; the full text is the source\u2019s.</p>'
+    : '';
+  /* The same statement as printed: a formula seldom survives text extraction. */
+  var sn = s.snapshot && s.snapshot.href
+    ? '<figure class="snap"><img loading="lazy" src="' + esc(root + s.snapshot.href) + '" alt="' + esc(label + ', as printed in the source') + '"' +
+        (s.snapshot.width ? ' width="' + esc(s.snapshot.width) + '"' : '') + (s.snapshot.height ? ' height="' + esc(s.snapshot.height) + '"' : '') + '>' +
+      '<figcaption class="note">As printed' + (s.snapshot.page ? ', page ' + esc(s.snapshot.page) + ' of the source PDF' : '') +
+        (s.snapshot.truncated ? ', cut to half a page' : '') + ': a snapshot to identify the result' +
+        (s.snapshot.context && (s.snapshot.context[0] || s.snapshot.context[1])
+          ? ', with the lines around it' + (s.snapshot.marked ? '; the bars in the margins mark the statement' : '')
+          : '') + '.</figcaption></figure>'
+    : '';
+  return '<div class="realised" id="real-' + esc(String(s.claim).replace(/[^A-Za-z0-9_-]+/g, "-")) + '">' + title + ex + sn +
+    (s.realisations || []).map(function(f){ return realisationForm(f, root); }).join("") + '</div>';
+}
+/* The paper's own card above its Lean: who wrote it, where to read it, and
+   how far each cited result has got (owner, 2026-12-04: fair use only, with
+   links back to the source). Rungs come from cited-result-escalation. */
+var RUNG_WORDS = [["proved", "proved"], ["stated", "stated as a named hypothesis"], ["extracted", "claim node only"], ["defect", "defect (sorry or axiom)"]];
+function realisationHeadHtml(doc){
+  var src = doc && doc.source, ss = (doc && doc.statements) || [];
+  var card = "";
+  if (src && src.title) {
+    var who = (src.authors || []).join(", ");
+    var pub = [src.container, src.issued].filter(Boolean).join(", ");
+    card = '<p><b>' + esc(src.title) + '</b>' + (who ? ' \u2014 ' + esc(who) : '') + (pub ? ' <span class="note">(' + esc(pub) + ')</span>' : '') + '</p>' +
+      (src.url ? '<p>Read the source: <a href="' + esc(src.url) + '">' + esc(src.url) + '</a></p>' : '') +
+      '<p class="note">Quoted here only to identify each result; the text is the authors\u2019.</p>';
+  }
+  var counts = {};
+  ss.forEach(function(s){ if (s.rung) counts[s.rung] = (counts[s.rung] || 0) + 1; });
+  var tally = RUNG_WORDS.filter(function(r){ return counts[r[0]]; }).map(function(r){
+    return '<span><b>' + counts[r[0]] + '</b> ' + esc(r[1]) + '</span>';
+  }).join("");
+  if (!card && !tally) return "";
+  return '<div class="real-head">' + card + (tally ? '<p class="real-tally">' + tally + '</p>' : '') + '</div>';
+}
+function realisationsHtml(doc, root, blockHref, heading){
+  var ss = (doc && doc.statements) || [];
+  if (!ss.length) return "";
+  return (heading === false ? '' : '<h2>This paper\u2019s Lean <span class="note">(' + ss.length + ' cited result' + (ss.length === 1 ? '' : 's') + ')</span></h2>' +
+    realisationHeadHtml(doc) +
+    '<p class="note">Each result as the source gives it (L1), its reading in words (L2) and its executable form (L3).</p>') +
+    ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("");
+}
+/* A badge on the statement's own row in the block table, pointing up at it. */
+function markRealisedRows(doc, rowId){
+  ((doc && doc.statements) || []).forEach(function(s){
+    if (!s.block) return;
+    var tr = document.getElementById(rowId(s.block));
+    if (!tr || tr.querySelector(".pill.l3")) return;
+    var cell = tr.querySelector("td.bt") || tr.lastElementChild;
+    if (!cell) return;
+    var forms = (s.realisations || []).map(function(f){ return f.form; }).filter(function(x, i, a){ return a.indexOf(x) === i; });
+    var a = document.createElement("a");
+    a.className = "pill ok l3";
+    a.href = "#real-" + String(s.claim).replace(/[^A-Za-z0-9_-]+/g, "-");
+    a.textContent = "L3: " + forms.join(", ");
+    cell.insertBefore(a, cell.firstChild);
+  });
+}
+
+/* THE ENTRY'S REALISATIONS, fetched once its blocks are drawn so the badges
+   land on their rows. Absent means none yet and draws nothing; a failure to
+   read is said (library-realisation-view.ts). */
+function loadRealisations(id){
+  var el = $("realisations");
+  if (!el) return;
+  var dir = DATA_HREF.slice(0, DATA_HREF.lastIndexOf("/") + 1);
+  fetchRealisations(dir, id).then(function(doc){
+    if (!doc) { el.hidden = true; return; }
+    var rowId = function(block){ return blockAnchor(block); };
+    el.innerHTML = realisationsHtml(doc, SITE_ROOT, function(block){
+      return document.getElementById(rowId(block)) ? "#" + rowId(block) : null;
+    });
+    el.hidden = !el.innerHTML;
+    markRealisedRows(doc, rowId);
+  }).catch(function(e){
+    el.hidden = false;
+    el.innerHTML = '<h2>This paper’s Lean</h2><p class="empty">Could not read them for ' + esc(id) +
+      ' — ' + esc(String(e && e.message || e)) + '. This is a failure to read, not an absence.</p>';
+  });
+}
 /* The shared edit/feedback recipe (bean v433) builds the Document panel's
    [source], [feedback] and [edit] links (bean zcak). It is NOT inlined here
    any more: every library page is a themed Jekyll page, whose head already
@@ -1159,8 +1292,8 @@ function fetchBlocks(id){
 function loadBlocks(id, entry){
   DOC_BLOCKS = null;
   takeEarly("blocks", id, fetchBlocks)
-    .then(function(d){ renderBlocks(id, d, null, entry); })
-    .catch(function(e){ renderBlocks(id, null, String(e && e.message || e), entry); });
+    .then(function(d){ renderBlocks(id, d, null, entry); loadRealisations(id); })
+    .catch(function(e){ renderBlocks(id, null, String(e && e.message || e), entry); loadRealisations(id); });
 }
 
 function setView(v){
