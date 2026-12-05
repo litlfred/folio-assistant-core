@@ -650,7 +650,7 @@ describe("a block that cannot load links to its own page (bean qou-ur83)", () =>
 });
 
 describe("outlineTitle", () => {
-  it("shows a title's inline math as plain text, so the outline never shows raw TeX", () => {
+  test("shows a title's inline math as plain text, so the outline never shows raw TeX", () => {
     expect(outlineTitle("The function $x \\log x + 1 - x$")).toBe("The function x log x + 1 - x");
     expect(outlineTitle("$\\mathrm{SU}(2)$ and $\\chi$")).toBe("SU(2) and χ");
     expect(outlineTitle("No math here")).toBe("No math here");
