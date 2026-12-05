@@ -1643,11 +1643,46 @@ export const DOC_LIST_STYLE =
   `<style>.fa-doc-list>li{margin:0 0 .7em}.fa-doc-list>li>a:first-child{font-weight:600}` +
   `.fa-doc-formats{display:block;font-size:.82em;opacity:.78;line-height:1.4}` +
   `.fa-doc-formats a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:2px}` +
-  `.fa-doc-formats a:hover{text-decoration-color:currentColor}</style>`;
+  `.fa-doc-formats a:hover{text-decoration-color:currentColor}` +
+  `.fa-doc-parts{margin:.3em 0 0 1em;font-size:.95em}.fa-doc-parts>summary{cursor:pointer;opacity:.85}.fa-doc-parts .fa-doc-list>li{margin:.3em 0}</style>`;
 
 /** A document's other formats, as the small second line of its row; nothing when it has none. */
 export function docFormats(links: readonly string[]): string {
   return links.length ? `<span class="fa-doc-formats">${links.join(" · ")}</span>` : "";
+}
+
+/**
+ * The landing's two levels (owner, 2026-12-05: "one page per library group,
+ * listed under its volume"). A document whose manifest declares
+ * `meta.partOf: "<slug>"` is listed inside that document's row, not at the
+ * top; its own page is unchanged. A `partOf` that names no document, or that
+ * names a document which is itself a part, is an error, and the document is
+ * listed at the top so it is not lost. Parts are ordered by title.
+ */
+export function nestDocuments<D extends { slug: string; title: string; partOf?: string }>(docs: readonly D[]): { top: D[]; parts: Map<string, D[]>; errors: string[] } {
+  const bySlug = new Map(docs.map((d) => [d.slug, d]));
+  const parts = new Map<string, D[]>();
+  const top: D[] = [];
+  const errors: string[] = [];
+  for (const d of docs) {
+    const parent = d.partOf === undefined ? undefined : bySlug.get(d.partOf);
+    if (d.partOf === undefined) top.push(d);
+    else if (!parent || parent.slug === d.slug) {
+      errors.push(`${d.slug}: meta.partOf names "${d.partOf}", which is not another document of this folio`);
+      top.push(d);
+    } else if (parent.partOf !== undefined) {
+      errors.push(`${d.slug}: meta.partOf names "${d.partOf}", which is itself a part of "${parent.partOf}"; parts nest one level`);
+      top.push(d);
+    } else parts.set(parent.slug, [...(parts.get(parent.slug) ?? []), d]);
+  }
+  for (const list of parts.values()) list.sort((a, b) => a.title.localeCompare(b.title));
+  return { top, parts, errors };
+}
+
+/** A document's parts, folded under its row: "Parts (n)", or the parent's `meta.partsLabel`. */
+export function partsHtml<D extends { partsLabel?: string }>(d: D, parts: readonly D[], row: (p: D) => string): string {
+  if (!parts.length) return "";
+  return `<details class="fa-doc-parts"><summary>${esc(d.partsLabel ?? "Parts")} (${parts.length})</summary>\n<ul class="fa-doc-list">\n${parts.map(row).join("\n")}\n</ul></details>`;
 }
 
 /** Every document in the folio: `folio/<slug>/<slug>.ts`, as the adapter resolves them. */
@@ -1984,7 +2019,8 @@ export interface SiteBuildResult {
   /** `title`: the manifest's title, with its `meta.status` (e.g. "Working Draft") when it declares one. */
   /** `assets`: the structured-assets page, relative to the site root, when the document has any structured block. */
   /** `downloads`: the current Word and PDF, relative to the site root, when built with `downloads` ({@link downloadLinks}). */
-  documents: { slug: string; title: string; blocks: number; page: string; assets?: string; downloads?: { docx: string; pdf: string }; translations?: { locale: string; page: string; translated: number; total: number }[] }[];
+  /** `partOf`: the slug of the document this one is a part of (`meta.partOf`), when it declares one; `partsLabel`: what a parent calls its parts (`meta.partsLabel`). */
+  documents: { slug: string; title: string; blocks: number; page: string; partOf?: string; partsLabel?: string; assets?: string; downloads?: { docx: string; pdf: string }; translations?: { locale: string; page: string; translated: number; total: number }[] }[];
   errors: string[];
   /** QA lines that do not fail the build, such as a glossary-table term with no glossary entry. */
   warnings: string[];
@@ -2363,23 +2399,24 @@ export async function buildDocumentSite(
       title,
       blocks: built.blockCount,
       page: documentPage(d.slug),
+      ...(typeof manifest.meta?.partOf === "string" ? { partOf: manifest.meta.partOf } : {}),
+      ...(typeof manifest.meta?.partsLabel === "string" ? { partsLabel: manifest.meta.partsLabel } : {}),
       ...(assets.length ? { assets: `${documentPageDir(d.slug)}/${ASSETS_DIR}/index.html` } : {}),
       ...(opts.downloads ? { downloads: downloadTargets(d.slug) } : {}),
       ...(translations.length ? { translations } : {}),
     });
   }
-  const list = result.documents
-    // A reader looks for the document by its title, not its folder name (owner, 2026-11-01).
-    .map(
-      (d) =>
-        `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${docFormats([
-          ...(d.assets ? [`<a href="${esc(d.assets)}">structured assets</a>`] : []),
-          ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a>`] : []),
-          // Each translation, named in its own language (document-locales.ts).
-          ...(d.translations ?? []).map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`),
-        ])}</li>`,
-    )
-    .join("\n");
+  const nesting = nestDocuments(result.documents);
+  result.errors.push(...nesting.errors);
+  // A reader looks for the document by its title, not its folder name (owner, 2026-11-01).
+  const row = (d: SiteBuildResult["documents"][number]): string =>
+    `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${docFormats([
+      ...(d.assets ? [`<a href="${esc(d.assets)}">structured assets</a>`] : []),
+      ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a>`] : []),
+      // Each translation, named in its own language (document-locales.ts).
+      ...(d.translations ?? []).map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`),
+    ])}${partsHtml(d, nesting.parts.get(d.slug) ?? [], row)}</li>`;
+  const list = nesting.top.map(row).join("\n");
   const outline: Outline = { $schema: OUTLINE_SCHEMA, documents: [] };
   for (const d of docs) {
     const o = await documentOutline(d.path, folioDir(repoRoot), d.slug);
@@ -2402,7 +2439,7 @@ export async function buildDocumentSite(
   // and README.md, which `standard-pages.ts --write` generates from the same
   // INDEX.md, documents and links.
   const repoCfg = defaultBlockActions(repoRoot, opts.actions === false ? {} : (opts.actions ?? {}));
-  const model = landingModel(repoRoot, { documents: result.documents.map((d) => ({ title: d.title, page: d.page })), also, ...(repoCfg.repo ? { repo: repoCfg.repo } : {}) });
+  const model = landingModel(repoRoot, { documents: nesting.top.map((d) => ({ title: d.title, page: d.page, ...((nesting.parts.get(d.slug) ?? []).length ? { parts: nesting.parts.get(d.slug)!.map((c) => ({ title: c.title, page: c.page })) } : {}) })), also, ...(repoCfg.repo ? { repo: repoCfg.repo } : {}) });
   const landing = landingHtml(model, { preambleHtml: preamble, docList: list, reviewHref: `${REVIEW_PAGE_DIR}/index.html`, docListStyle: DOC_LIST_STYLE, cfg: repoCfg });
   if (opts.landingLayout) writeFileSync(join(outDir, "index.md"), landingPage(opts.landingLayout, "Documents", landing));
   else writeFileSync(join(outDir, "index.html"), page("Documents", landing));

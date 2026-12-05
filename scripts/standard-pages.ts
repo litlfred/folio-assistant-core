@@ -178,6 +178,8 @@ export interface LandingDocument {
   title: string;
   /** Site-relative page. */
   page: string;
+  /** The documents that declare themselves part of this one (`meta.partOf`), listed under it. */
+  parts?: { title: string; page: string }[];
 }
 
 /** The one model both the landing (HTML) and README.md (Markdown) are rendered from. */
@@ -293,7 +295,10 @@ export function readmeMarkdown(m: LandingModel): string {
   if (site) out.push(`**Web view:** ${site}/`, "");
   if (m.documents.length) {
     out.push("## Documents", "");
-    for (const d of m.documents) out.push(`- ${at(d.page) ? mdLink(d.title, at(d.page)!) : d.title}`);
+    for (const d of m.documents) {
+      out.push(`- ${at(d.page) ? mdLink(d.title, at(d.page)!) : d.title}`);
+      for (const p of d.parts ?? []) out.push(`  - ${at(p.page) ? mdLink(p.title, at(p.page)!) : p.title}`);
+    }
     out.push("");
   }
   if (m.also.length) {
