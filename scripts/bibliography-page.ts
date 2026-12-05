@@ -543,6 +543,88 @@ const dateText = (d: unknown): string | undefined => {
  * panel loads it (`.fa-bib-detail`): the citation, every bibliographic field,
  * every place the work can be read, where it sits in the KG, and its export.
  */
+/** One block that cites a reference: its title (or label), its document, and its anchor as a site-root path. */
+export interface CitingBlock {
+  label: string;
+  title: string;
+  document: string;
+  /** Site-root path of the block's anchor in the rendered document: `<page>#<label>`. */
+  href: string;
+}
+
+/**
+ * The blocks citing each reference key, set once by {@link loadCitedIn}.
+ * Empty, no "Cited in" list is written (a checkout with no document folio).
+ */
+let CITED_IN: ReadonlyMap<string, readonly CitingBlock[]> = new Map();
+
+/** Set the citing blocks directly (tests). */
+export function setCitedIn(m: ReadonlyMap<string, readonly CitingBlock[]>): void {
+  CITED_IN = m;
+}
+
+/**
+ * The reference keys a block's KG node cites: its `.jsonld` sibling's `cites`
+ * (`references/<key>`, what `\cite{key}` becomes through cat-harness
+ * `resolveReferenceKey`). No sibling, or no `cites`: none.
+ */
+export function citedKeys(node: unknown): string[] {
+  const c = (node as { cites?: unknown } | undefined)?.cites;
+  const xs = Array.isArray(c) ? c : typeof c === "string" ? [c] : [];
+  return [...new Set(xs.filter((x): x is string => typeof x === "string").map((x) => x.replace(/^.*references\//, "")).filter(Boolean))];
+}
+
+/**
+ * Where each reference is cited (qou#11022 follow-up: the bibliography lists,
+ * under each reference, the blocks that cite it). Reads every labelled block
+ * of every document folio in every instance root (`term-passages.ts`
+ * `narrativeBlocks`, the walk the glossary's "Used in" uses), and each
+ * block's KG node beside it. A key is matched by name across the checkout:
+ * the cited IRI is `references/<key>` under the citing layer's own base.
+ */
+export async function loadCitedIn(repo: string = REPO): Promise<ReadonlyMap<string, readonly CitingBlock[]>> {
+  const { narrativeBlocks } = await import("./term-passages.ts");
+  const out = new Map<string, CitingBlock[]>();
+  const seen = new Set<string>();
+  for (const root of [...new Set([repo, ...instanceRootsIn(repo)])]) {
+    let blocks: Awaited<ReturnType<typeof narrativeBlocks>>;
+    try {
+      blocks = await narrativeBlocks(root);
+    } catch {
+      continue; // a root whose document manifests do not load here contributes nothing
+    }
+    for (const b of blocks) {
+      const id = `${b.document}#${b.label}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const node = join(root, b.source.replace(/\.(md|ts)$/, ".jsonld"));
+      if (!existsSync(node)) continue;
+      let parsed: { title?: unknown } | undefined;
+      try {
+        parsed = JSON.parse(readFileSync(node, "utf-8"));
+      } catch {
+        continue;
+      }
+      const keys = citedKeys(parsed);
+      if (!keys.length) continue;
+      const title = typeof parsed?.title === "string" && parsed.title.trim() ? parsed.title.trim() : b.label;
+      const cb: CitingBlock = { label: b.label, title, document: b.document, href: `${b.page}#${b.label}` };
+      for (const k of keys) out.set(k, [...(out.get(k) ?? []), cb]);
+    }
+  }
+  CITED_IN = out;
+  return out;
+}
+
+/** The "Cited in" list of one reference: each citing block, linked to its place in the rendered document. */
+export function citedInHtml(key: string, cited: ReadonlyMap<string, readonly CitingBlock[]> = CITED_IN): string {
+  const xs = cited.get(key) ?? [];
+  if (!xs.length) return "";
+  const item = (x: CitingBlock) =>
+    `<li><a href="{{ '/${esc(x.href.replace(/^\/+/, ""))}' | relative_url }}">${esc(x.title)}</a> <small>(${esc(x.document)}, <code>${esc(x.label)}</code>)</small></li>`;
+  return `<h3>Cited in</h3>\n<ol class="fa-bib-cited-in">\n${xs.map(item).join("\n")}\n</ol>\n`;
+}
+
 export function detailHtml(e: Entry, opts: { listHref?: string; listLabel?: string } = {}): string {
   const r = e.ref as ReferenceNode & Record<string, unknown>;
   const str = (k: string) => (typeof r[k] === "string" || typeof r[k] === "number" ? String(r[k]) : undefined);
@@ -589,7 +671,7 @@ ${fields}
 </dl>
 <h3>Sources</h3>
 ${sourceList}
-${pdfPanelHtml(r)}${realisationSlot(r)}<h3>In the knowledge graph</h3>
+${citedInHtml(r.id)}${pdfPanelHtml(r)}${realisationSlot(r)}<h3>In the knowledge graph</h3>
 <ul>
 ${kg.map((x) => `<li>${x}</li>`).join("\n")}
 </ul>
@@ -1287,6 +1369,8 @@ if (import.meta.main) {
     for (const f of c.invalid) console.error(`  ${f}`);
     process.exit(1);
   }
+  const cited = await loadCitedIn();
+  console.log(`  cited in: ${[...cited.values()].reduce((n, xs) => n + xs.length, 0)} citation(s) of ${cited.size} reference(s) by document blocks`);
   const files = outputs(c, instance !== undefined ? `/${instance}` : "", process.argv.includes("--site") ? { site: SITE } : undefined);
   const orphans = filesUnder(ROOT).filter((p) => !files.has(p));
   const stale = [...files].filter(([p, s]) => !existsSync(p) || readFileSync(p, "utf-8") !== s).map(([p]) => p);
