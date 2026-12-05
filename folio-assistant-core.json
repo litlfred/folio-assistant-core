@@ -207,7 +207,7 @@
     {
       "id": "glossary",
       "path": "glossary/",
-      "description": "Core's glossary: folio-glossary/v1 documents, each a SKOS concept scheme of local terms linked to external SKOS concepts by exactMatch/closeMatch, plus external concepts listed as members without being copied. A whole external scheme is referenced through remoteGraphs with graphTypologies [\"glossary\"]. `dependents: reproduce` so every folio built on core gets its own glossary/. Rendered on the glossary/ page with the swimlane ledger (cat-harness's `swimlane-glossary`) as one more source; checked by `check:glossary`.",
+      "description": "Core's glossary: folio-glossary/v1 documents, each a SKOS concept scheme of local terms linked to external SKOS concepts by exactMatch/closeMatch, plus external concepts listed as members without being copied. A whole external scheme is referenced through remoteGraphs with graphTypologies [\"glossary\"]. A new folio gets its own `glossary/` from the document adapter's `initDirectories` (a paper too, through `extends`; owner, 2026-12-05). Rendered on the glossary/ page with the swimlane ledger (cat-harness's `swimlane-glossary`) as one more source; checked by `check:glossary`.",
       "graphTypologies": [
         "glossary"
       ]
@@ -458,7 +458,17 @@
     {
       "contentType": "document",
       "module": "adapters/document/index.ts",
-      "className": "DocumentContentAdapter"
+      "className": "DocumentContentAdapter",
+      "initDirectories": [
+        {
+          "id": "glossary",
+          "path": "glossary/",
+          "graphTypologies": [
+            "glossary"
+          ],
+          "description": "This folio's glossary: folio-glossary/v1 documents, each a SKOS concept scheme of its own terms, linked to external SKOS concepts by exactMatch/closeMatch. A paper's definition blocks are authored terms. Rendered on the glossary/ page with SKOS JSON-LD beside it; checked by `check:glossary`."
+        }
+      ]
     }
   ],
   "taskIo": {
