@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -646,5 +646,13 @@ describe("a block that cannot load links to its own page (bean qou-ur83)", () =>
     expect(js).toContain("This block did not load.");
     // Only a page opened from disk, where no fetch can work, leaves for the whole document.
     expect(js).toContain('if (location.protocol !== "file:") { lose(');
+  });
+});
+
+describe("outlineTitle", () => {
+  it("shows a title's inline math as plain text, so the outline never shows raw TeX", () => {
+    expect(outlineTitle("The function $x \\log x + 1 - x$")).toBe("The function x log x + 1 - x");
+    expect(outlineTitle("$\\mathrm{SU}(2)$ and $\\chi$")).toBe("SU(2) and χ");
+    expect(outlineTitle("No math here")).toBe("No math here");
   });
 });
