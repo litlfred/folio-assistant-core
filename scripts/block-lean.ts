@@ -373,6 +373,11 @@ export function pagesUrlOf(repo: string | undefined): string | undefined {
  * `tsPath` is the block's manifest; `paperDir` the document's directory, whose
  * `lean/` is the Lake root the `lean.ref` resolves under.
  */
+/** Mathlib's published docs for one declaration: its search page, which lands on the declaration. */
+export function mathlibDocsUrl(decl: string): string {
+  return `https://leanprover-community.github.io/mathlib4_docs/find/?pattern=${encodeURIComponent(decl)}#doc`;
+}
+
 export function blockLean(block: Block, tsPath: string, paperDir: string, repoRoot: string, ctx: LeanLinkContext): BlockLeanFacts | undefined {
   const lean = "lean" in block ? (block.lean as { ref?: string; sorryFree?: boolean; validation?: string } | undefined) : undefined;
   const decl = declOf(lean?.ref);
@@ -396,7 +401,12 @@ export function blockLean(block: Block, tsPath: string, paperDir: string, repoRo
   } catch {
     source = undefined;
   }
-  const docs = ctx.docs?.(decl, paperDir);
+  const pkg = /^([a-z][a-z0-9-]*):/.exec((lean.ref ?? "").trim())?.[1];
+  // An upstream Mathlib declaration (`mathlib:X`, validation "external") is
+  // documented by Mathlib's own published docs, and compiles there: Mathlib's
+  // CI admits no `sorry` (owner, 2026-12-04: the ∀ pane had no link at all).
+  const upstream = pkg === "mathlib" && lean.validation === "external";
+  const docs = ctx.docs?.(decl, paperDir) ?? (upstream ? mathlibDocsUrl(decl) : undefined);
   const node = ctx.node?.(decl, paperDir);
-  return { decl, status, ...(source ? { source } : {}), ...(docs ? { docs } : {}), ...(node ?? {}) };
+  return { decl, status: upstream ? "compiled" : status, ...(source ? { source } : {}), ...(docs ? { docs } : {}), ...(node ?? {}) };
 }
