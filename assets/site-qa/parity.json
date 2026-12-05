@@ -4,21 +4,27 @@
  "shortfall": [],
  "droppedByRuling": [],
  "current": {
-  "pages": 2930,
+  "pages": 3083,
   "counts": {
    "siteNav": 1,
-   "search": 1105,
-   "navbarRow": 1105,
-   "rail": 1833,
-   "translationMeta": 1097
+   "search": 1184,
+   "navbarRow": 1184,
+   "rail": 1912,
+   "translationMeta": 1176
   },
   "dirs": [
+   "ar",
    "assets",
    "cat-harness",
    "en",
+   "es",
+   "folio-assistant-core",
+   "fr",
    "id-lookup",
    "payload",
-   "slices"
+   "ru",
+   "slices",
+   "zh"
   ],
   "index": [
    "search",
@@ -88,6 +94,6 @@
     "translationMeta"
    ]
   },
-  "from": "2669cb40601b"
+  "from": "d7fe770ec576"
  }
 }
