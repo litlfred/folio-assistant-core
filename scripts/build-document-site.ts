@@ -444,6 +444,8 @@ const TEX_TEXT: Record<string, string> = {
   lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π", varpi: "ϖ", rho: "ρ", varrho: "ϱ", sigma: "σ", varsigma: "ς", tau: "τ", upsilon: "υ", phi: "φ", varphi: "φ",
   chi: "χ", psi: "ψ", omega: "ω", Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ", Upsilon: "Υ", Phi: "Φ", Psi: "Ψ", Omega: "Ω",
   otimes: "⊗", oplus: "⊕", times: "×", cdot: "·", to: "→", infty: "∞", leq: "≤", geq: "≥", le: "≤", ge: "≥", neq: "≠", in: "∈", partial: "∂", hbar: "ħ", ell: "ℓ",
+  // Named operators read as their own names (owner, 2026-12-05: "$x \\log x$" lost its log).
+  log: "log", ln: "ln", exp: "exp", sin: "sin", cos: "cos", tan: "tan", det: "det", dim: "dim", ker: "ker", deg: "deg", gcd: "gcd", lim: "lim", max: "max", min: "min", sup: "sup", inf: "inf",
 };
 
 /**
@@ -456,8 +458,11 @@ export function texToText(tex: string): string {
   // One pass, command by command: `\Delta\mathrm{tr}` must not first become `\Deltatr`.
   const FONT = /^(?:mathrm|mathbf|mathit|mathsf|mathcal|mathfrak|mathbb|operatorname|text|textrm|textit|boldsymbol|mathscr)$/;
   return tex
-    .replace(/\\([A-Za-z]+)\s*(?:\{([^{}]*)\})?/g, (_m, name: string, arg: string | undefined) =>
-      FONT.test(name) ? (arg ?? "") : (TEX_TEXT[name] ?? "") + (arg ?? ""))
+    .replace(/\\([A-Za-z]+)\s*(?:\{([^{}]*)\})?/g, (m, name: string, arg: string | undefined) =>
+      FONT.test(name)
+        ? (arg ?? "")
+        : // A named operator keeps the space after it: `\log x` is "log x", not "logx".
+          (TEX_TEXT[name] ?? "") + (arg === undefined && /^[a-z]+$/.test(TEX_TEXT[name] ?? "") && /\s$/.test(m) ? " " : "") + (arg ?? ""))
     .replace(/\\[,;:! ]/g, " ")
     .replace(/[{}]/g, "")
     .replace(/\s+/g, " ")
@@ -1686,11 +1691,21 @@ export interface Outline {
 
 const isRef = (s: Section | SectionRef): s is SectionRef => !("blocks" in s);
 
+/**
+ * A manifest title as the outline shows it: inline `$…$` math as plain text
+ * ({@link texToText}), since the review page's outline cannot typeset it
+ * (owner, 2026-12-05: the mathlib4 outline showed "The function $x \log x +
+ * 1 - x$"). The section KEY keeps the raw title, as the ChangeSet does.
+ */
+export function outlineTitle(t: string): string {
+  return t.replace(/\$([^$]+)\$/g, (_m, tex: string) => texToText(tex));
+}
+
 /** One document's outline. Loads the manifests the Markdown build already loads. */
 export async function documentOutline(manifestPath: string, folioRoot: string, slug: string): Promise<OutlineDocument> {
   const docDir = dirname(manifestPath);
   const paper = (await import(manifestPath)).default as Paper;
-  const doc: OutlineDocument = { slug, title: paper.title ?? slug, page: documentPage(slug), chapters: [] };
+  const doc: OutlineDocument = { slug, title: outlineTitle(paper.title ?? slug), page: documentPage(slug), chapters: [] };
   for (const chRef of paper.chapters) {
     const chDir = join(docDir, chRef.dir);
     const chPath = join(chDir, `${chRef.dir}.ts`);
@@ -1708,12 +1723,12 @@ export async function documentOutline(manifestPath: string, folioRoot: string, s
           const b = (await import(ts)).default as { label?: string };
           if (b.label) labels.push(b.label);
         }
-        sections.push({ key: `${rel}::${sec.label ?? sec.title}`, title: sec.title, ...(sec.label ? { label: sec.label } : {}), blocks: labels });
+        sections.push({ key: `${rel}::${sec.label ?? sec.title}`, title: outlineTitle(sec.title), ...(sec.label ? { label: sec.label } : {}), blocks: labels });
         if (sec.subsections) await walk(sec.subsections);
       }
     };
     await walk(chapter.sections);
-    doc.chapters.push({ title: chapter.title, ...(chapter.label ? { label: chapter.label } : {}), sections });
+    doc.chapters.push({ title: outlineTitle(chapter.title), ...(chapter.label ? { label: chapter.label } : {}), sections });
   }
   return doc;
 }
