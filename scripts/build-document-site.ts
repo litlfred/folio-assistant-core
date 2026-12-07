@@ -200,6 +200,13 @@ const PAGE_STYLE = `<style>
   h1, h2, h3 { line-height: 1.25; }
 ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
+  /* Nothing in the column may be wider than the screen. Display math is lazy:
+     until KaTeX reaches it, it is a raw TeX line in a pre, and a long Lean name
+     in code has no break point. Either one widened a phone's layout viewport
+     to ~1500px, so the page shrank to half the screen and the header and the
+     language menu were laid out for that width (mathlib4 preview, 2026-12-07). */
+  main pre { overflow-x: auto; max-width: 100%; }
+  main :is(p, li, td, dd) code { overflow-wrap: anywhere; }
   dfn.defterm { font-style: italic; font-weight: inherit; }
   .cite { color: var(--muted); }
   .fa-blk:empty { min-height: 3rem; }
