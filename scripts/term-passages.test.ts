@@ -12,6 +12,9 @@ const block = (label: string, text: string, extra: Partial<{ defines: string[]; 
 });
 
 describe("term passages (folio-assistant-core#498)", () => {
+  test("proseTextHidesLiquidExpressions", () => {
+    expect(proseText("Conditional ($\\Delta = {{ qou.computations.acc.head.data.d | precision: 4 }}\\%$) here {% if x %}y{% endif %}.")).toBe("Conditional ($\\Delta = …\\%$) here …y….");
+  });
   test("proseTextKeepsLinkText", () => {
     expect(proseText("# Title\n\nSee [Trade Item](x.md) and `code` <b>bold</b> :defterm[Registry]{#registry}.")).toBe("See Trade Item and bold Registry.");
   });

@@ -87,11 +87,15 @@ const oneWord = (s: string) => !/[\s-]/.test(s);
 /**
  * A block's Markdown as the words a reader sees: headings, code, HTML,
  * directives' names, link targets and table rules dropped; a link's or a
- * directive's text kept.
+ * directive's text kept. A Liquid expression (`{{ qou.computations.… | precision: 4 }}`,
+ * `{% … %}`) is a value the site build fills in on the block's own page; an
+ * excerpt is never run through that step, so it shows "…" in its place rather
+ * than the raw expression.
  */
 export function proseText(md: string): string {
   return md
     .replace(/^---\n[\s\S]*?\n---\n/, "")
+    .replace(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g, "…")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/^#{1,6}\s.*$/gm, " ")
     .replace(/<[^>]+>/g, " ")
