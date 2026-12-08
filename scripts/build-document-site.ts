@@ -1376,7 +1376,9 @@ const PAPER_STYLE = `<style>
   h4, h5, h6 { font-size: 1em !important; font-weight: 700; margin: 1.5em 0 .5em; }
   .fa-front { text-align: center; margin: 0 0 2rem; }
   .fa-authors { font-size: .9em; font-variant: small-caps; letter-spacing: .02em; margin: .25em 0; text-align: center; }
+  .fa-authors sup.fa-author-fnref { font-variant: normal; font-size: .75em; line-height: 0; }
   .fa-date { font-size: .85em; margin: .25em 0; text-align: center; }
+  .fa-author-footnotes { font-size: .82em; font-variant: normal; margin: .2em 0; text-align: center; }
   .fa-abstract { margin: 1.75rem clamp(0rem, 6%, 4rem) 0; font-size: .92em; text-align: start; }
   .fa-abstract .fa-abstract-title { font-size: 1em; font-weight: 700; font-variant: small-caps; text-align: center; margin: 0 0 .4em; }
   /* The title, badges, downloads, authors and date left, the contents card
@@ -1905,15 +1907,29 @@ export function documentVersion(cwd: string): DocumentVersion {
 }
 
 export async function frontMatter(
-  paper: Pick<Paper, "authors" | "date" | "abstract">,
+  paper: Pick<Paper, "authors" | "emails" | "date" | "abstract">,
   render: (md: string) => Promise<string>,
   chapters: { id: string; title: string }[] = [],
   /** On a translated page: the heading in its language, and the source language when the abstract is not translated. */
   opts: { heading?: string; untranslatedFrom?: string; version?: DocumentVersion } = {},
 ): Promise<string> {
-  const authors = (paper.authors ?? []).filter((a) => a.trim());
+  const FN_SYMBOLS = ["*", "\u2020", "\u2021", "\u00a7", "\u00b6", "\u2016", "**", "\u2020\u2020", "\u2021\u2021"];
+  const authorParts: string[] = [];
+  const authorFootnotes: string[] = [];
+  (paper.authors ?? []).forEach((rawName, idx) => {
+    if (!rawName.trim()) return;
+    const email = paper.emails?.[idx]?.trim();
+    if (email) {
+      const fnIdx = authorFootnotes.length + 1;
+      const sym = FN_SYMBOLS[(fnIdx - 1) % FN_SYMBOLS.length]!;
+      authorParts.push(`${esc(rawName)}<sup class="fa-author-fnref" id="fa-author-fnref-${fnIdx}"><a href="#fa-author-fn-${fnIdx}" aria-label="Author footnote ${esc(sym)}">${esc(sym)}</a></sup>`);
+      authorFootnotes.push(`<span class="fa-author-fn" id="fa-author-fn-${fnIdx}"><sup>${esc(sym)}</sup> <a href="mailto:${esc(email)}"><code>${esc(email)}</code></a></span>`);
+    } else {
+      authorParts.push(esc(rawName));
+    }
+  });
   const parts: string[] = [];
-  if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
+  if (authorParts.length) parts.push(`<p class="fa-authors">${authorParts.join(", ")}</p>`);
   // The version's date, not the manifest's: the manifest `date` is when the
   // work began, typed once, and printing it made every version read as that
   // day (owner, 2026-11-29: "why date messed up", "keeps happening - address
@@ -1921,6 +1937,7 @@ export async function frontMatter(
   const version = opts.version;
   if (version) parts.push(`<p class="fa-date">${esc(version.date)}${version.commit ? ` <span class="fa-date-commit">(commit ${version.commitUrl ? `<a href="${esc(version.commitUrl)}"><code>${esc(version.commit)}</code></a>` : `<code>${esc(version.commit)}</code>`})</span>` : ""}</p>`);
   else if (paper.date?.trim()) parts.push(`<p class="fa-date">${esc(paper.date.trim())}</p>`);
+  if (authorFootnotes.length) parts.push(`<p class="fa-author-footnotes">${authorFootnotes.join(" · ")}</p>`);
   if (paper.abstract?.trim()) {
     const heading = opts.heading ?? "Abstract";
     let body = linkChapterMentions(await render(texProse(paper.abstract.trim())), chapters);

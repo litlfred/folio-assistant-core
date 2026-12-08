@@ -384,6 +384,13 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(f).toContain('<p class="fa-abstract-title">Abstract</p>');
     expect(f).toContain("math-inline");
     expect(await frontMatter({ authors: [] }, async (m) => m)).toBe("");
+
+    const withEmail = await frontMatter(
+      { authors: ["Frederick Carl Leitner"], emails: ["frederick.leitner@gmail.com"], date: "2026-12-08" },
+      async (m) => m,
+    );
+    expect(withEmail).toContain('<sup class="fa-author-fnref" id="fa-author-fnref-1"><a href="#fa-author-fn-1" aria-label="Author footnote *">*</a></sup>');
+    expect(withEmail).toContain('<p class="fa-author-footnotes"><span class="fa-author-fn" id="fa-author-fn-1"><sup>*</sup> <a href="mailto:frederick.leitner@gmail.com"><code>frederick.leitner@gmail.com</code></a></span></p>');
   });
 
   // Owner, 2026-11-29: the abstract shown on a translated page, in its words when translated, else marked.
