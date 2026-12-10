@@ -25,7 +25,7 @@ and the gates that judge content stay here.
 
 <!-- skills:index:begin -->
 
-_59 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
+_63 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
 
 **`skills/`** (1)
 
@@ -50,7 +50,7 @@ _59 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`review-comments`](skills/content/content-lifecycle-ext/review-comments.md) | Reviewer comments on a folio's edit-set, from a tagged pull-request comment to a structured todo on the review page. |
 | [`visual-development`](skills/content/content-lifecycle-ext/visual-development.md) | Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run… |
 
-**`skills/content/folio-document-adapter/`** (16)
+**`skills/content/folio-document-adapter/`** (18)
 
 | Skill | What it is for |
 |---|---|
@@ -67,9 +67,11 @@ _59 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`normative-statements`](skills/content/folio-document-adapter/normative-statements.md) | Carry a **recommendation, requirement or rule** in a document folio — the thing an L1 health-policy guidance note, a standard, or a terms-of-reference document exists to state. |
 | [`public-comment-channels`](skills/content/folio-document-adapter/public-comment-channels.md) | Set up the channels a public-comment release goes out on (an offline Excel sheet, a Google Form, a GitHub issue form, and the review sheet), each limited to the release's fixed references, with the… |
 | [`public-comment`](skills/content/folio-document-adapter/public-comment.md) | Run a **public review** of a document folio. |
+| [`repository-pages`](skills/content/folio-document-adapter/repository-pages.md) | A folio site's landing page and README.md come from one source, INDEX.md, through one pipeline (HTML for the landing, Markdown for README.md); every standard repository file (CONTRIBUTING, LICENSE,… |
 | [`review-log-watch`](skills/content/folio-document-adapter/review-log-watch.md) | Poll a review log (a drafting Contributor Feedback sheet, or a public-comment sheet's Review Change Sets) and its folio repository's issues mechanically, with Tool `review-log-watch`, and start… |
 | [`review-sheet-agent-columns`](skills/content/folio-document-adapter/review-sheet-agent-columns.md) | Whenever an agent works on a change set of a folio whose review sheet is kept by the Tool `review-sheet-sync`, it writes the Agent tabs' columns for that change set and its comments as it goes:… |
 | [`review-sheet-script`](skills/content/folio-document-adapter/review-sheet-script.md) | Build, install and reuse the Google Apps Script that keeps a review sheet's links and joined columns current (Tool `review-sheet-sync`). |
+| [`structured-submission`](skills/content/folio-document-adapter/structured-submission.md) | Hand a structured record (feedback on a block, a reference review, a translation review) to the folio process that acts on it, through one contract whatever carries it: the record is captured… |
 
 **`skills/content/requirements-planning/`** (2)
 
@@ -84,7 +86,7 @@ _59 skills in 11 directories, generated from each skill's front matter. `bun run
 |---|---|
 | [`dublin-core-renderings`](skills/library/catalogue/dublin-core-renderings.md) | Render a catalogue's Dublin Core records in the two standard forms an outside reader can use: Dublin Core XML, which a harvester reads, and JSON-LD bound to DCMI Metadata Terms. |
 
-**`skills/library/cataloguing/`** (9)
+**`skills/library/cataloguing/`** (11)
 
 | Skill | What it is for |
 |---|---|
@@ -92,11 +94,13 @@ _59 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`archiving-web-pages`](skills/library/cataloguing/archiving-web-pages.md) | Capturing a web page so it can be cited later — the two fidelities, what each one is evidence of, and why capturing only one of them loses something that cannot be recovered. |
 | [`bib-human-review`](skills/library/cataloguing/bib-human-review.md) | Human-validated bibliography workflow. |
 | [`bib-qa`](skills/library/cataloguing/bib-qa.md) | Bibliography quality-assurance agent — validates every reference in content/schema/references.ts against several QA checks: URL availability, URL resolution, metadata completeness, citation… |
+| [`bib-review`](skills/library/cataloguing/bib-review.md) | Review the bibliographic references of one content block, from the block's ⋮ menu (which carries a 📚 badge when the block cites sources): see each reference's entry, its review status and… |
 | [`filing-dublin-core`](skills/library/cataloguing/filing-dublin-core.md) | Cataloguing a source as it arrives — which facts are `dcterms`, which are this project's own, and why the line is drawn by the vocabulary rather than by convenience. |
 | [`glossary-build`](skills/library/cataloguing/glossary-build.md) | Glossary Build Skill |
 | [`glossary-terms`](skills/library/cataloguing/glossary-terms.md) | Add terms to a layer's glossary: local SKOS terms (folio-glossary/v1) with a definition, a code and links to external SKOS concepts, and references to whole external schemes. |
 | [`mesh-subject-indexing`](skills/library/cataloguing/mesh-subject-indexing.md) | Assign Medical Subject Headings (MeSH) to a work as a DRAFT for a person to review, in the four stages of skill-pipeline-subject-indexing: over-generate concepts, filter them by NLM's own rules,… |
 | [`ontologist`](skills/library/cataloguing/ontologist.md) | Semantic Ontologist — scans narrative text for ambiguous terms, generates a formal glossary/registry, and produces a mapping linking narrative strings to formal identifiers. |
+| [`private-document-store`](skills/library/cataloguing/private-document-store.md) | Set up and run a folio's PRIVATE document store: the private repository that holds the works the public folio may not redistribute, by convention named <folio>-private (litlfred/qou-private for… |
 
 **`skills/library/ingestion/`** (9)
 
