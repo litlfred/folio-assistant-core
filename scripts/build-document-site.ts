@@ -112,6 +112,9 @@ import { blockLean, docsFromIndex, nodeFromIndex, linkFromPage, leanDocs, leanDo
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
 import { documentNumbering, numberHeadings } from "./section-numbers.ts";
+import { BIB_REVIEW_FILE, BibReviewLogSchema, summarizeLog } from "../schemas/bib-review.ts";
+import { bibReviewScript } from "./bib-review-runtime.ts";
+import { privateStoreOf } from "./check-private-store.ts";
 import { crossDocumentIndex, folioDocuments, siteCrossDocumentLinks, siteCrossDocumentRefs } from "./cross-document-refs.ts";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -2099,6 +2102,7 @@ export async function buildDocumentSite(
   const suggestProfiles = contentType ? await bundleEditorProfiles(repoRoot, contentType, join(outDir, ...SUGGEST_DIR.split("/")), "") : [];
   let library: LibraryLink[] | undefined;
   let citeLabels: Map<string, string> | undefined;
+  let privateStoreRepo: string | undefined;
   /** Every node this site serves at its IRI ({@link writeNodeIris}). */
   const iriNodes: PublishedNode[] = [];
   // A block of one document may link into another of the same folio,
@@ -2229,10 +2233,34 @@ export async function buildDocumentSite(
     // The compact form brings the runtime with it. The full form (a small,
     // one-page document) gets it too: the runtime is what adds ✍ suggest beside
     // every ✎ edit, and a document is not less editable for being short.
+    // Reference review (skill bib-review): wherever the block panel's runtime
+    // is, the 📚 badge, review controls and PDF provenance capture follow it.
+    // The recorded reviews are published beside the page's data and loaded
+    // when the page settles; a document with none publishes none.
+    const reviewSummary = (() => {
+      const p = join(dirname(d.path), BIB_REVIEW_FILE);
+      return existsSync(p) ? summarizeLog(BibReviewLogSchema.parse(JSON.parse(readFileSync(p, "utf8")))) : undefined;
+    })();
+    if (reviewSummary && cfg?.repo) {
+      mkdirSync(data, { recursive: true });
+      writeFileSync(join(data, BIB_REVIEW_FILE), JSON.stringify(reviewSummary));
+    }
+    // The folio's private document store, named (never linked into) so a reviewer
+    // with access knows where a copy that is not open is held.
+    const bibScript = cfg?.repo
+      ? bibReviewScript({
+          repo: cfg.repo,
+          content: d.slug,
+          ...(reviewSummary ? { data: fromPageDir(pageDir, `${documentDataDir(d.slug)}/${BIB_REVIEW_FILE}`) } : {}),
+          ...(opts.bibliographyUrl ? { bibliography: opts.bibliographyUrl } : {}),
+          ...((privateStoreRepo ??= privateStoreOf(repoRoot)?.repo ?? "") ? { privateStore: privateStoreRepo } : {}),
+        })
+      : "";
+    const withBib = (h: string) => (bibScript && h.includes('id="fa-edit-cfg"') && !h.includes('id="fa-bib-review"') ? h.replace("</body>", `${bibScript}</body>`) : h);
     const withActions = (h: string, compact = false) => {
       if (!cfg) return h;
       const r = injectBlockActions(h, blocks, cfg, { compact });
-      return compact || r.inserted === 0 ? r.html : r.html.replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`);
+      return withBib(compact || r.inserted === 0 ? r.html : r.html.replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`));
     };
     // A lazy page (bean v433): `index.hydrated.html` is the whole document;
     // `index.html` is a shell whose blocks (and, with --lazy-chapters, whose
@@ -2312,8 +2340,8 @@ export async function buildDocumentSite(
       // The shell holds no block, so the actions runtime and styles that the
       // chapters' rows need are added here rather than by injection.
       const actionsRuntime = (h: string) =>
-        !o.actions || !index.chap || !cfg || h.includes('id="fa-edit-cfg"') ? h
-          : h.replace("</head>", `<style>${BLOCK_ACTIONS_CSS}</style></head>`).replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`);
+        withBib(!o.actions || !index.chap || !cfg || h.includes('id="fa-edit-cfg"') ? h
+          : h.replace("</head>", `<style>${BLOCK_ACTIONS_CSS}</style></head>`).replace("</body>", `${compactActionsScript(cfg, documentPage(d.slug))}</body>`));
       if (themed) writeFileSync(join(o.dir, "index.html"), themedDocumentPage(themed, o.title, actionsRuntime(act(page(o.title, note + headingIds(shellHtml), mathOpts, loader, o.meta), true)), o.locale, o.locales));
       else writeFileSync(join(o.dir, "index.html"), actionsRuntime(act(page(o.title, pageContents(shellHtml) + note + shellHtml, mathOpts, loader, o.meta), true)));
       return index;

@@ -95,7 +95,13 @@
     "kg:materialize:check": "bun run folio-assistant-core/scripts/kg-materialize.ts --check",
     "check:dsa-hash": "bun run folio-assistant-core/scripts/check-dsa-hash.ts",
     "check:test-gherkin:core": "bun run cat-harness-tools/scripts/check-test-gherkin.ts --root folio-assistant-core",
-    "check:core-security-gate": "bun run folio-assistant-core/scripts/check-security-gate.ts"
+    "check:core-security-gate": "bun run folio-assistant-core/scripts/check-security-gate.ts",
+    "bib-review": "bun run folio-assistant-core/scripts/bib-review.ts",
+    "check:review-bindings": "bun run folio-assistant-core/scripts/check-review-bindings.ts",
+    "issue-forms": "bun run folio-assistant-core/scripts/issue-forms.ts --write",
+    "issue-forms:check": "bun run folio-assistant-core/scripts/issue-forms.ts",
+    "submission": "bun run folio-assistant-core/scripts/github-issue-transport.ts",
+    "check:private-store": "bun run folio-assistant-core/scripts/check-private-store.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

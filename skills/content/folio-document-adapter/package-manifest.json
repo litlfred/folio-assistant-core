@@ -19,7 +19,8 @@
     "repository-pages",
     "review-log-watch",
     "review-sheet-agent-columns",
-    "review-sheet-script"
+    "review-sheet-script",
+    "structured-submission"
   ],
   "docker": {
     "baseImage": "ubuntu:24.04",

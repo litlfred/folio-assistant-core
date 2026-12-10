@@ -7,11 +7,13 @@
     "archiving-web-pages",
     "bib-human-review",
     "bib-qa",
+    "bib-review",
     "filing-dublin-core",
     "glossary-build",
     "glossary-terms",
     "mesh-subject-indexing",
-    "ontologist"
+    "ontologist",
+    "private-document-store"
   ],
   "lifecycleStages": [
     "plan",
