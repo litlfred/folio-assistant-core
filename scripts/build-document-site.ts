@@ -1379,6 +1379,7 @@ const PAPER_STYLE = `<style>
   h4, h5, h6 { font-size: 1em !important; font-weight: 700; margin: 1.5em 0 .5em; }
   .fa-front { text-align: center; margin: 0 0 2rem; }
   .fa-authors { font-size: .9em; font-variant: small-caps; letter-spacing: .02em; margin: .25em 0; text-align: center; }
+  .fa-author-mail { text-decoration: none; display: inline-block; vertical-align: -.1em; margin-inline-start: .15em; }
   .fa-date { font-size: .85em; margin: .25em 0; text-align: center; }
   .fa-abstract { margin: 1.75rem clamp(0rem, 6%, 4rem) 0; font-size: .92em; text-align: start; }
   .fa-abstract .fa-abstract-title { font-size: 1em; font-weight: 700; font-variant: small-caps; text-align: center; margin: 0 0 .4em; }
@@ -1907,8 +1908,11 @@ export function documentVersion(cwd: string): DocumentVersion {
   return { date: new Date().toISOString().slice(0, 10) };
 }
 
+/** An envelope, drawn in the text colour, for an author's mailto link. */
+const MAIL_ICON = '<svg class="fa-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg>';
+
 export async function frontMatter(
-  paper: Pick<Paper, "authors" | "date" | "abstract">,
+  paper: Pick<Paper, "authors" | "date" | "abstract"> & Partial<Pick<Paper, "emails">>,
   render: (md: string) => Promise<string>,
   chapters: { id: string; title: string }[] = [],
   /** On a translated page: the heading in its language, and the source language when the abstract is not translated. */
@@ -1916,7 +1920,13 @@ export async function frontMatter(
 ): Promise<string> {
   const authors = (paper.authors ?? []).filter((a) => a.trim());
   const parts: string[] = [];
-  if (authors.length) parts.push(`<p class="fa-authors">${authors.map(esc).join(", ")}</p>`);
+  // Each author's email, when the manifest gives one (`emails`, parallel to
+  // `authors`), as a mail icon linking to it (owner, 2026-12-10: "email should
+  // be on ... too as a mailto icon").
+  const named = (paper.authors ?? []).map((a, i) => ({ a, e: (paper.emails?.[i] ?? "").trim() })).filter(({ a }) => a.trim());
+  const author = ({ a, e }: { a: string; e: string }) =>
+    e ? `${esc(a)} <a class="fa-author-mail" href="mailto:${esc(e)}" title="${esc(e)}" aria-label="Email ${esc(a)}">${MAIL_ICON}</a>` : esc(a);
+  if (authors.length) parts.push(`<p class="fa-authors">${named.map(author).join(", ")}</p>`);
   // The version's date, not the manifest's: the manifest `date` is when the
   // work began, typed once, and printing it made every version read as that
   // day (owner, 2026-11-29: "why date messed up", "keeps happening - address
