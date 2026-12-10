@@ -3548,6 +3548,21 @@
       "isTest": false
     },
     {
+      "module": "schemas/bib-review.test.ts",
+      "instance": "folio-assistant-core",
+      "name": "bib-review.test",
+      "graphNode": "undeclared",
+      "isTest": true
+    },
+    {
+      "module": "schemas/bib-review.ts",
+      "instance": "folio-assistant-core",
+      "name": "bib-review",
+      "graphNode": "schema",
+      "summary": "Reference review: a person's or an agent's judgement on ONE bibliographic",
+      "isTest": false
+    },
+    {
       "module": "schemas/catalogue.ts",
       "instance": "folio-assistant-core",
       "name": "catalogue",
@@ -3797,6 +3812,21 @@
       "isTest": false
     },
     {
+      "module": "schemas/private-store.test.ts",
+      "instance": "folio-assistant-core",
+      "name": "private-store.test",
+      "graphNode": "undeclared",
+      "isTest": true
+    },
+    {
+      "module": "schemas/private-store.ts",
+      "instance": "folio-assistant-core",
+      "name": "private-store",
+      "graphNode": "schema",
+      "summary": "A folio's PRIVATE document store: where the copies it may not redistribute",
+      "isTest": false
+    },
+    {
       "module": "schemas/public-comment.ts",
       "instance": "folio-assistant-core",
       "name": "public-comment",
@@ -3845,6 +3875,14 @@
       "isTest": true
     },
     {
+      "module": "schemas/review-binding.ts",
+      "instance": "folio-assistant-core",
+      "name": "review-binding",
+      "graphNode": "schema",
+      "summary": "Which process reviews and adjudicates each kind of content this layer's",
+      "isTest": false
+    },
+    {
       "module": "schemas/review-comment.test.ts",
       "instance": "folio-assistant-core",
       "name": "review-comment.test",
@@ -3890,6 +3928,29 @@
       "graphNode": "undeclared",
       "summary": "This layer's skill contracts carry `stagingLinks`, copied inline from the",
       "isTest": true
+    },
+    {
+      "module": "schemas/structured-submission.test.ts",
+      "instance": "folio-assistant-core",
+      "name": "structured-submission.test",
+      "graphNode": "undeclared",
+      "isTest": true
+    },
+    {
+      "module": "schemas/structured-submission.ts",
+      "instance": "folio-assistant-core",
+      "name": "structured-submission",
+      "graphNode": "schema",
+      "summary": "Structured submission: ONE way a reader, a reviewer or an agent hands a",
+      "isTest": false
+    },
+    {
+      "module": "schemas/submission-kinds.ts",
+      "instance": "folio-assistant-core",
+      "name": "submission-kinds",
+      "graphNode": "schema",
+      "summary": "The structured-submission kinds this layer knows: every kind of record a",
+      "isTest": false
     },
     {
       "module": "schemas/trusted-data-observatory.ts",
@@ -128197,6 +128258,984 @@
       "exported": true
     },
     {
+      "id": "schemas/bib-review.ts#BibReview",
+      "name": "BibReview",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewAction",
+      "name": "BibReviewAction",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewActorSchema",
+      "name": "BibReviewActorSchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "z.enum(ADJUDICATOR_KINDS)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "name",
+          "type": "z.string().trim().min(1).max(200).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "For an agent: what it is (a model id, a skill, a tool), as it names itself."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [
+        "ADJUDICATOR_KINDS"
+      ],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewEntry",
+      "name": "BibReviewEntry",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewEntrySchema",
+      "name": "BibReviewEntrySchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "review",
+          "type": "BibReviewSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "issue",
+          "type": "z.number().int().positive()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "by",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The issue's author (GitHub login)."
+        },
+        {
+          "name": "association",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "at",
+          "type": "z.string().datetime()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "standing",
+          "type": "z.enum([\"adjudicated\", \"proposed\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          },
+          "doc": "`adjudicated` when the author may adjudicate, else `proposed`."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#BibReviewSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewLog",
+      "name": "BibReviewLog",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewLogSchema",
+      "name": "BibReviewLogSchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(BIB_REVIEW_LOG_TAG)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "BIB_REVIEW_LOG_TAG"
+        },
+        {
+          "name": "content",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "entries",
+          "type": "z.array(BibReviewEntrySchema)",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "utype": "BibReviewEntrySchema[]"
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#BibReviewEntrySchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "BIB_REVIEW_LOG_TAG",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewSchema",
+      "name": "BibReviewSchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(BIB_REVIEW_TAG)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "BIB_REVIEW_TAG"
+        },
+        {
+          "name": "action",
+          "type": "z.enum(BIB_REVIEW_ACTIONS)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "content",
+          "type": "z.string().min(1).max(200)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The document's slug, the code issues are triaged by."
+        },
+        {
+          "name": "block",
+          "type": "z.string().min(1).max(300)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The block's label."
+        },
+        {
+          "name": "source",
+          "type": "z.string().min(1).max(500).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The block's source file, repository-relative."
+        },
+        {
+          "name": "key",
+          "type": "ReferenceKeySchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "ReferenceKeySchema",
+          "doc": "The reference reviewed, or (add-reference) the existing one to add."
+        },
+        {
+          "name": "verdict",
+          "type": "z.enum(VERDICT_CODES).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "actor",
+          "type": "z.array(BibReviewActorSchema).min(1).max(4)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "BibReviewActorSchema[]",
+          "doc": "The judgement was made by a person, an agent, or (both) an agent and then a person."
+        },
+        {
+          "name": "feedback",
+          "type": "z.string().max(6000).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "provenance",
+          "type": "ProvenanceSnapshotSchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "ProvenanceSnapshotSchema"
+        },
+        {
+          "name": "reference",
+          "type": "NewReferenceSchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "NewReferenceSchema"
+        },
+        {
+          "name": "ingest",
+          "type": "z.enum(BIB_REVIEW_INGEST).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#BibReviewActorSchema",
+        "schemas/bib-review.ts#NewReferenceSchema",
+        "schemas/bib-review.ts#ProvenanceSnapshotSchema",
+        "schemas/reference.ts#ReferenceKeySchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "BIB_REVIEW_ACTIONS",
+        "BIB_REVIEW_INGEST",
+        "BIB_REVIEW_TAG",
+        "VERDICT_CODES",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewSummary",
+      "name": "BibReviewSummary",
+      "module": "schemas/bib-review.ts",
+      "kind": "interface",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "\"folio-bib-review-summary/v1\"",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "blocks",
+          "type": "Record<string, { refs: Record<string, RefReviewState>; missing: MissingReference[] }>",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#MissingReference",
+        "schemas/bib-review.ts#RefReviewState"
+      ],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#BibReviewVerdict",
+      "name": "BibReviewVerdict",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#DcEntry",
+      "name": "DcEntry",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#DcEntrySchema",
+      "name": "DcEntrySchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "undetermined",
+      "note": "z .object(Object.fromEntries(DC_ENTRY_ELEMENTS.map((e) => [e, dcList.optional()])) as Record<(typeof DC_ENTRY_ELEMENTS)[number], z.ZodOptional<typeof dcList>>)…",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#dcList",
+      "name": "dcList",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-array",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": false
+    },
+    {
+      "id": "schemas/bib-review.ts#FixitySchema",
+      "name": "FixitySchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "sha256",
+          "type": "z.string().regex(/^[0-9a-f]{64}$/).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "SHA-256 of the copy's bytes, hex."
+        },
+        {
+          "name": "version",
+          "type": "z.string().trim().min(1).max(200).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The publisher's own version or edition (arXiv `v2`, a DOI's version, an ETag)."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#MissingReference",
+      "name": "MissingReference",
+      "module": "schemas/bib-review.ts",
+      "kind": "interface",
+      "fields": [
+        {
+          "name": "issue",
+          "type": "number",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "standing",
+          "type": "\"adjudicated\" | \"proposed\"",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "by",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#NewReference",
+      "name": "NewReference",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#NewReferenceSchema",
+      "name": "NewReferenceSchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "doc": "A reference the folio does not hold yet, as the reviewer describes it:",
+      "fields": [
+        {
+          "name": "key",
+          "type": "ReferenceKeySchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "ReferenceKeySchema",
+          "doc": "A key the reviewer proposes; the workflow derives one when absent."
+        },
+        {
+          "name": "citation",
+          "type": "z.string().trim().min(1).max(8000).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The citation in the reviewer's own words, or pasted BibTeX / CSL-JSON."
+        },
+        {
+          "name": "dc",
+          "type": "DcEntrySchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "DcEntrySchema"
+        },
+        {
+          "name": "pdf",
+          "type": "z.string().url().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "An open-access PDF of the work, offered in the viewer once recorded."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#DcEntrySchema",
+        "schemas/reference.ts#ReferenceKeySchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#PageRegionSchema",
+      "name": "PageRegionSchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "doc": "A highlighted region on a page, as fractions of the page's width and height.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "z.number().min(0).max(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "y",
+          "type": "z.number().min(0).max(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "w",
+          "type": "z.number().min(0).max(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "h",
+          "type": "z.number().min(0).max(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#ProvenanceSnapshot",
+      "name": "ProvenanceSnapshot",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#ProvenanceSnapshotSchema",
+      "name": "ProvenanceSnapshotSchema",
+      "module": "schemas/bib-review.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "page",
+          "type": "z.number().int().positive()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "The page, in the PDF's own numbering from 1."
+        },
+        {
+          "name": "toPage",
+          "type": "z.number().int().positive().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "The last page, when the passage runs over a page break."
+        },
+        {
+          "name": "regions",
+          "type": "z.array(PageRegionSchema).max(40).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "PageRegionSchema[]",
+          "doc": "The highlighted region(s) — the coordinates — when selected in the viewer."
+        },
+        {
+          "name": "head",
+          "type": "z.string().trim().min(1).max(ANCHOR_MAX).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The first words of the passage, to re-find it."
+        },
+        {
+          "name": "tail",
+          "type": "z.string().trim().min(1).max(ANCHOR_MAX).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The last words of the passage, to re-find it."
+        },
+        {
+          "name": "length",
+          "type": "z.number().int().nonnegative().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "The passage's length in characters, as selected."
+        },
+        {
+          "name": "quote",
+          "type": "z.string().trim().min(1).max(FAIR_USE_QUOTE_MAX).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The passage verbatim: only of an open source, and only a short one."
+        },
+        {
+          "name": "access",
+          "type": "z.enum(SOURCE_ACCESS).default(\"restricted\")",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          },
+          "doc": "Whether the source may be quoted (`dcterms:accessRights`)."
+        },
+        {
+          "name": "store",
+          "type": "z.enum(SOURCE_STORES).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          },
+          "doc": "Where the copy read is held."
+        },
+        {
+          "name": "source",
+          "type": "z.string().url().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The copy it was read from (a held copy, a private-store path's URL, or a mirror)."
+        },
+        {
+          "name": "retrieved",
+          "type": "z.string().datetime({ offset: true })",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "When that copy was retrieved, ISO 8601."
+        },
+        {
+          "name": "fixity",
+          "type": "FixitySchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "FixitySchema",
+          "doc": "Which copy, exactly: what lets a later reviewer know the coordinates still hold."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#FixitySchema",
+        "schemas/bib-review.ts#PageRegionSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "ANCHOR_MAX",
+        "FAIR_USE_QUOTE_MAX",
+        "SOURCE_ACCESS",
+        "SOURCE_STORES",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#RefReviewState",
+      "name": "RefReviewState",
+      "module": "schemas/bib-review.ts",
+      "kind": "interface",
+      "fields": [
+        {
+          "name": "verdict",
+          "type": "BibReviewVerdict",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "doc": "The latest adjudicated verdict, else the latest proposed one."
+        },
+        {
+          "name": "status",
+          "type": "\"person\" | \"agent\" | \"person+agent\" | \"proposed\" | \"feedback\"",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "doc": "Who adjudicated: by a person, by an agent, both, or only proposals so far."
+        },
+        {
+          "name": "disputed",
+          "type": "boolean",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          },
+          "doc": "The latest adjudicated verdicts of a person and of an agent disagree."
+        },
+        {
+          "name": "provenance",
+          "type": "ProvenanceSnapshot & { standing: \"adjudicated\" | \"proposed\" }",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "doc": "The latest adjudicated snapshot, else the latest proposed one."
+        },
+        {
+          "name": "history",
+          "type": "{ issue: number; by: string; at: string; action: BibReviewAction; standing: \"adjudicated\" | \"proposed\"; verdict?: strin…",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "doc": "Each review, newest first, as a line a reader can follow to its issue."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#BibReviewAction",
+        "schemas/bib-review.ts#BibReviewVerdict",
+        "schemas/bib-review.ts#ProvenanceSnapshot"
+      ],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/bib-review.ts#SourceAccess",
+      "name": "SourceAccess",
+      "module": "schemas/bib-review.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
       "id": "schemas/catalogue.ts#Bitstream",
       "name": "Bitstream",
       "module": "schemas/catalogue.ts",
@@ -133979,6 +135018,383 @@
       "exported": true
     },
     {
+      "id": "schemas/private-store.ts#IngestedPartSchema",
+      "name": "IngestedPartSchema",
+      "module": "schemas/private-store.ts",
+      "kind": "zod-object",
+      "doc": "A located part of a privately held copy that was ingested deeply into the public folio.",
+      "fields": [
+        {
+          "name": "page",
+          "type": "z.number().int().positive()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "toPage",
+          "type": "z.number().int().positive().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "regions",
+          "type": "z.array(PageRegionSchema).max(40).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "PageRegionSchema[]"
+        },
+        {
+          "name": "head",
+          "type": "z.string().trim().min(1).max(60).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "First and last words, to re-find it; never the passage itself."
+        },
+        {
+          "name": "tail",
+          "type": "z.string().trim().min(1).max(60).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "purpose",
+          "type": "z.string().trim().min(1).max(500)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Why this part, and what in the public folio it became (a statement id, a block label)."
+        },
+        {
+          "name": "at",
+          "type": "z.string().datetime({ offset: true })",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "When it was ingested, ISO 8601."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/bib-review.ts#PageRegionSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/private-store.ts#PrivateCopy",
+      "name": "PrivateCopy",
+      "module": "schemas/private-store.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/private-store.ts#PrivateCopySchema",
+      "name": "PrivateCopySchema",
+      "module": "schemas/private-store.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(PRIVATE_COPY_TAG)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "PRIVATE_COPY_TAG"
+        },
+        {
+          "name": "store",
+          "type": "RepoSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "doc": "The store, as `private-store.json` names it."
+        },
+        {
+          "name": "path",
+          "type": "RelPathSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "doc": "The copy's path in the store."
+        },
+        {
+          "name": "sha256",
+          "type": "Sha256Schema",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "bytes",
+          "type": "z.number().int().positive().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "from",
+          "type": "z.string().url().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Where the copy was retrieved from, when it came from the web."
+        },
+        {
+          "name": "retrieved",
+          "type": "z.string().datetime({ offset: true })",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "When it was retrieved, ISO 8601: with sha256, which copy, exactly."
+        },
+        {
+          "name": "licence",
+          "type": "z .object({ status: z.enum([\"stated\", \"unknown\"]), /** SPDX id or URL, when stated (and then not an open one). */ id: z…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "z .object({ status: enum([\"stated\", \"unknown\"]), /** SPDX id or URL, when stated (and then not an open one). */ id: z…",
+          "doc": "Why it is private: the licence status (`cat-harness-tools`'"
+        },
+        {
+          "name": "by",
+          "type": "z.string().min(1).max(100)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Who put it in the store, and when."
+        },
+        {
+          "name": "ingested",
+          "type": "z.array(IngestedPartSchema).max(500).default([])",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "IngestedPartSchema[]",
+          "doc": "The parts ingested deeply into the public folio, located, never copied."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/private-store.ts#IngestedPartSchema",
+        "schemas/private-store.ts#RelPathSchema",
+        "schemas/private-store.ts#RepoSchema",
+        "schemas/private-store.ts#Sha256Schema"
+      ],
+      "unresolved": [],
+      "external": [
+        "PRIVATE_COPY_TAG",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/private-store.ts#PrivateStore",
+      "name": "PrivateStore",
+      "module": "schemas/private-store.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/private-store.ts#PrivateStoreSchema",
+      "name": "PrivateStoreSchema",
+      "module": "schemas/private-store.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(PRIVATE_STORE_TAG)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "PRIVATE_STORE_TAG"
+        },
+        {
+          "name": "repo",
+          "type": "RepoSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "doc": "The private repository, `owner/name` (by convention `<folio>-private`)."
+        },
+        {
+          "name": "layout",
+          "type": "z.enum([\"mirror\", \"flat\"]).default(\"mirror\")",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          },
+          "doc": "`mirror`: a copy is held at the SAME path as its public entry"
+        },
+        {
+          "name": "root",
+          "type": "RelPathSchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "RelPathSchema",
+          "doc": "For `flat`: the folder copies are held under."
+        },
+        {
+          "name": "inbox",
+          "type": "RelPathSchema.default(\"uploads/\")",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "RelPathSchema",
+          "doc": "Where new third-party files are dropped before they are reviewed and ingested."
+        },
+        {
+          "name": "notice",
+          "type": "z.string().min(20).max(2000).default( \"This repository holds third parties' works that the public folio may not redistr…",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string().min(20).max(2000).default( \"This repository holds third parties' works that the public folio may not redistr…",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "What the store's README and LICENSE must say: its contents are third"
+        },
+        {
+          "name": "readers",
+          "type": "z.array(z.string().min(1).max(100)).max(200).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Who may read it: GitHub logins or `@org/team`; everyone else sees only the public folio."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/private-store.ts#RelPathSchema",
+        "schemas/private-store.ts#RepoSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "PRIVATE_STORE_TAG",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/private-store.ts#RelPathSchema",
+      "name": "RelPathSchema",
+      "module": "schemas/private-store.ts",
+      "kind": "zod-scalar",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": false
+    },
+    {
+      "id": "schemas/private-store.ts#RepoSchema",
+      "name": "RepoSchema",
+      "module": "schemas/private-store.ts",
+      "kind": "zod-scalar",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": false
+    },
+    {
+      "id": "schemas/private-store.ts#Sha256Schema",
+      "name": "Sha256Schema",
+      "module": "schemas/private-store.ts",
+      "kind": "zod-scalar",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": false
+    },
+    {
       "id": "schemas/public-comment.ts#Anchor",
       "name": "Anchor",
       "module": "schemas/public-comment.ts",
@@ -136370,6 +137786,171 @@
       "exported": true
     },
     {
+      "id": "schemas/review-binding.ts#BoundReview",
+      "name": "BoundReview",
+      "module": "schemas/review-binding.ts",
+      "kind": "interface",
+      "fields": [
+        {
+          "name": "contentKind",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "A content typology's `kind`, or `document-block` for the document adapter's blocks."
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "What of the kind the binding covers, when it is not all of it."
+        },
+        {
+          "name": "review",
+          "type": "ProcessRef",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "doc": "The process a review of this content goes through."
+        },
+        {
+          "name": "adjudication",
+          "type": "ProcessRef & { codeList: string }",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "doc": "The instance of the shared adjudication that settles a disagreement, and the answers it declares."
+        },
+        {
+          "name": "submission",
+          "type": "string[]",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The submission kinds a reviewer files with (`schemas/submission-kinds.ts`): the tool."
+        },
+        {
+          "name": "skills",
+          "type": "string[]",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The skills that carry it."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/review-binding.ts#ProcessRef"
+      ],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/review-binding.ts#PendingReview",
+      "name": "PendingReview",
+      "module": "schemas/review-binding.ts",
+      "kind": "interface",
+      "fields": [
+        {
+          "name": "contentKind",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "pending",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Why there is no process yet, and where review of it happens meanwhile."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/review-binding.ts#ProcessRef",
+      "name": "ProcessRef",
+      "module": "schemas/review-binding.ts",
+      "kind": "interface",
+      "doc": "Which process reviews and adjudicates each kind of content this layer's",
+      "fields": [
+        {
+          "name": "process",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The `<bpmn:process id>`."
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "`<layer>/<path>` of the diagram, from the index root."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/review-binding.ts#ReviewBinding",
+      "name": "ReviewBinding",
+      "module": "schemas/review-binding.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
       "id": "schemas/review-comment.ts#AnchorChange",
       "name": "AnchorChange",
       "module": "schemas/review-comment.ts",
@@ -138101,6 +139682,494 @@
       "external": [],
       "source": "typescript",
       "exported": false
+    },
+    {
+      "id": "schemas/structured-submission.ts#FormField",
+      "name": "FormField",
+      "module": "schemas/structured-submission.ts",
+      "kind": "interface",
+      "doc": "One field of a kind's form. `path` is where its value goes in the record (dots for nesting).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "type",
+          "type": "\"input\" | \"textarea\" | \"dropdown\" | \"checkboxes\" | \"markdown\"",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Where the field's value goes in the record. Absent: the field is for the person only (a heading, a note)."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "options",
+          "type": "readonly string[]",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "doc": "`dropdown` and `checkboxes`: the choices, as the record spells them."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          }
+        },
+        {
+          "name": "number",
+          "type": "boolean",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          },
+          "doc": "`input` holding a number."
+        },
+        {
+          "name": "list",
+          "type": "boolean",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          },
+          "doc": "The value is a list: one item per line (or per `;` on an input)."
+        },
+        {
+          "name": "checkboxKey",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "`checkboxes`: each ticked option becomes `{ [checkboxKey]: option }` in an array at `path`."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "`markdown`: the text shown."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "render",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "`textarea`: GitHub's syntax highlighting for the field."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/structured-submission.ts#IssueFacts",
+      "name": "IssueFacts",
+      "module": "schemas/structured-submission.ts",
+      "kind": "interface",
+      "doc": "Who filed a submission and when, as the transport reports it (never read from the record).",
+      "fields": [
+        {
+          "name": "number",
+          "type": "number",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "login",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "association",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "GitHub's `author_association`: OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE …"
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/structured-submission.ts#Parsed",
+      "name": "Parsed",
+      "module": "schemas/structured-submission.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/structured-submission.ts#SubmissionKind",
+      "name": "SubmissionKind",
+      "module": "schemas/structured-submission.ts",
+      "kind": "interface",
+      "doc": "What one kind of record is, and how it travels.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The kind's name: the fence's info string is `json <name>`, the form's file `<name>.yml`."
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The record's `$schema` tag, when the record carries one."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "What a person filing it sees as the form's name, and its one-line description."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The issue label the transport adds, which the process's watcher listens for."
+        },
+        {
+          "name": "titlePrefix",
+          "type": "string",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The issue title's prefix, and the title a form opens with."
+        },
+        {
+          "name": "schema",
+          "type": "z.ZodType<T>",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "ZodType<T>",
+          "doc": "The IO contract."
+        },
+        {
+          "name": "form",
+          "type": "readonly FormField[]",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "doc": "The form a person fills on GitHub. Absent: the kind is filed from pages and tools only."
+        },
+        {
+          "name": "formDefaults",
+          "type": "Record<string, unknown>",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "doc": "Fields a parsed form record gets that the form does not ask for (its `$schema`)."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/structured-submission.ts#FormField"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/submission-kinds.ts#BlockFeedback",
+      "name": "BlockFeedback",
+      "module": "schemas/submission-kinds.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/submission-kinds.ts#BlockFeedbackSchema",
+      "name": "BlockFeedbackSchema",
+      "module": "schemas/submission-kinds.ts",
+      "kind": "zod-object",
+      "doc": "Feedback on one block, as the 📣 link prefills it and the review sheet",
+      "fields": [
+        {
+          "name": "content",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "section",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "block",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "url",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "source",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "type",
+          "type": "z.enum([\"General\", \"Technical\", \"Editorial\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "comment",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "proposed",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/submission-kinds.ts#TranslationAdjudicationEnvelopeSchema",
+      "name": "TranslationAdjudicationEnvelopeSchema",
+      "module": "schemas/submission-kinds.ts",
+      "kind": "zod-object",
+      "doc": "The harness's `translation-adjudication` record (cat-harness-tools",
+      "fields": [
+        {
+          "name": "layer",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "items",
+          "type": "z.array(z.object({ locale: z.string(), catalogue: z.string(), verdict: z.string() }).passthrough()).min(1)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "object[]",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
     },
     {
       "id": "schemas/trusted-data-observatory.ts#ObservatoryAuthority",
@@ -160697,6 +162766,126 @@
       "array": true
     },
     {
+      "from": "schemas/bib-review.ts#BibReviewEntrySchema",
+      "to": "schemas/bib-review.ts#BibReviewSchema",
+      "via": "review",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewLogSchema",
+      "to": "schemas/bib-review.ts#BibReviewEntrySchema",
+      "via": "entries",
+      "kind": "field",
+      "optional": false,
+      "array": true
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewSchema",
+      "to": "schemas/bib-review.ts#BibReviewActorSchema",
+      "via": "actor",
+      "kind": "field",
+      "optional": false,
+      "array": true
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewSchema",
+      "to": "schemas/bib-review.ts#NewReferenceSchema",
+      "via": "reference",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewSchema",
+      "to": "schemas/bib-review.ts#ProvenanceSnapshotSchema",
+      "via": "provenance",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewSchema",
+      "to": "schemas/reference.ts#ReferenceKeySchema",
+      "via": "key",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewSummary",
+      "to": "schemas/bib-review.ts#MissingReference",
+      "via": "blocks",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#BibReviewSummary",
+      "to": "schemas/bib-review.ts#RefReviewState",
+      "via": "blocks",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#NewReferenceSchema",
+      "to": "schemas/bib-review.ts#DcEntrySchema",
+      "via": "dc",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#NewReferenceSchema",
+      "to": "schemas/reference.ts#ReferenceKeySchema",
+      "via": "key",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#ProvenanceSnapshotSchema",
+      "to": "schemas/bib-review.ts#FixitySchema",
+      "via": "fixity",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#ProvenanceSnapshotSchema",
+      "to": "schemas/bib-review.ts#PageRegionSchema",
+      "via": "regions",
+      "kind": "field",
+      "optional": true,
+      "array": true
+    },
+    {
+      "from": "schemas/bib-review.ts#RefReviewState",
+      "to": "schemas/bib-review.ts#BibReviewAction",
+      "via": "history",
+      "kind": "field",
+      "optional": false,
+      "array": true
+    },
+    {
+      "from": "schemas/bib-review.ts#RefReviewState",
+      "to": "schemas/bib-review.ts#BibReviewVerdict",
+      "via": "verdict",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/bib-review.ts#RefReviewState",
+      "to": "schemas/bib-review.ts#ProvenanceSnapshot",
+      "via": "provenance",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
       "from": "schemas/catalogue.ts#BitstreamSchema",
       "to": "schemas/catalogue.ts#MaskedRegionSchema",
       "via": "maskedRegions",
@@ -161561,6 +163750,70 @@
       "array": false
     },
     {
+      "from": "schemas/private-store.ts#IngestedPartSchema",
+      "to": "schemas/bib-review.ts#PageRegionSchema",
+      "via": "regions",
+      "kind": "field",
+      "optional": true,
+      "array": true
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateCopySchema",
+      "to": "schemas/private-store.ts#IngestedPartSchema",
+      "via": "ingested",
+      "kind": "field",
+      "optional": true,
+      "array": true
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateCopySchema",
+      "to": "schemas/private-store.ts#RelPathSchema",
+      "via": "path",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateCopySchema",
+      "to": "schemas/private-store.ts#RepoSchema",
+      "via": "store",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateCopySchema",
+      "to": "schemas/private-store.ts#Sha256Schema",
+      "via": "sha256",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateStoreSchema",
+      "to": "schemas/private-store.ts#RelPathSchema",
+      "via": "inbox",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateStoreSchema",
+      "to": "schemas/private-store.ts#RelPathSchema",
+      "via": "root",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "schemas/private-store.ts#PrivateStoreSchema",
+      "to": "schemas/private-store.ts#RepoSchema",
+      "via": "repo",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
       "from": "schemas/public-comment.ts#DecisionSchema",
       "to": "schemas/public-comment.ts#ChangeSetRefSchema",
       "via": "changeSet",
@@ -161785,6 +164038,22 @@
       "array": false
     },
     {
+      "from": "schemas/review-binding.ts#BoundReview",
+      "to": "schemas/review-binding.ts#ProcessRef",
+      "via": "adjudication",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "schemas/review-binding.ts#BoundReview",
+      "to": "schemas/review-binding.ts#ProcessRef",
+      "via": "review",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
       "from": "schemas/review-comment.ts#DecisionResult",
       "to": "schemas/review-comment.ts#ReviewComment",
       "via": "comments",
@@ -161911,6 +164180,14 @@
       "kind": "field",
       "optional": false,
       "array": true
+    },
+    {
+      "from": "schemas/structured-submission.ts#SubmissionKind",
+      "to": "schemas/structured-submission.ts#FormField",
+      "via": "form",
+      "kind": "field",
+      "optional": true,
+      "array": false
     },
     {
       "from": "schemas/trusted-data-observatory.ts#ObservatoryAuthoritySchema",

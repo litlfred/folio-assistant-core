@@ -285,9 +285,9 @@ is <code class="language-plaintext highlighter-rouge">satisfies</code>, and it r
 to do that</em>, never <em>this skill is a tool</em>.</p>
 
 <div class="tg-grid">
-<a class="tg-stat" href="#every-tool"><b>221</b><span>Tool nodes</span></a>
-<a class="tg-stat" href="#does-every-satisfies-name-a-skill-that-exists"><b>103</b><span>skills satisfied</span></a>
-<a class="tg-stat" href="#how-they-are-invoked-and-installed"><b>190</b><span>invoked as a shell command</span></a>
+<a class="tg-stat" href="#every-tool"><b>223</b><span>Tool nodes</span></a>
+<a class="tg-stat" href="#does-every-satisfies-name-a-skill-that-exists"><b>105</b><span>skills satisfied</span></a>
+<a class="tg-stat" href="#how-they-are-invoked-and-installed"><b>192</b><span>invoked as a shell command</span></a>
 <a class="tg-stat" href="#how-they-are-invoked-and-installed"><b>30</b><span>reachable over MCP</span></a>
 </div>
 
@@ -312,7 +312,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
   <tbody>
     <tr>
       <td><a href="folio-assistant-core/">folio-assistant-core</a></td>
-      <td>31</td>
+      <td>33</td>
     </tr>
     <tr>
       <td><a href="https://litlfred.github.io/folio-assistant/en/cat-harness/tools/cat-harness/">cat-harness</a></td>
@@ -345,7 +345,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
   <tbody>
     <tr>
       <td><span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
-      <td>190</td>
+      <td>192</td>
     </tr>
     <tr>
       <td><span class="tg-tag tg-inproc" data-surface="inProcess">inProcess</span></td>
@@ -372,7 +372,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">none</code></td>
-      <td>196</td>
+      <td>198</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">cli</code></td>
@@ -393,7 +393,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
 </h2>
     
 
-<p>Yes — all <strong>103</strong> skills named across <strong>221</strong> tools resolve to a
+<p>Yes — all <strong>105</strong> skills named across <strong>223</strong> tools resolve to a
 skill document in this checkout. A <code class="language-plaintext highlighter-rouge">satisfies</code> pointing at nothing would be a
 tool advertising a capability the graph cannot locate.</p>
 <h2 id="every-tool">
@@ -405,7 +405,7 @@ tool advertising a capability the graph cannot locate.</p>
 </h2>
     
 
-<div class="tg-filter" id="tg-filter" role="group" aria-label="Filter by how a tool is reached"><span>Reached as:</span><button type="button" aria-pressed="true" data-surface="">all</button><button type="button" aria-pressed="false" data-surface="action">github action (9)</button><button type="button" aria-pressed="false" data-surface="inProcess">inProcess (35)</button><button type="button" aria-pressed="false" data-surface="manual">manual (9)</button><button type="button" aria-pressed="false" data-surface="mcp">mcp (30)</button><button type="button" aria-pressed="false" data-surface="shell">cli (190)</button><span><span id="tg-shown">221</span> of 221 shown</span></div>
+<div class="tg-filter" id="tg-filter" role="group" aria-label="Filter by how a tool is reached"><span>Reached as:</span><button type="button" aria-pressed="true" data-surface="">all</button><button type="button" aria-pressed="false" data-surface="action">github action (10)</button><button type="button" aria-pressed="false" data-surface="inProcess">inProcess (35)</button><button type="button" aria-pressed="false" data-surface="manual">manual (9)</button><button type="button" aria-pressed="false" data-surface="mcp">mcp (30)</button><button type="button" aria-pressed="false" data-surface="shell">cli (192)</button><span><span id="tg-shown">223</span> of 223 shown</span></div>
 
 <div class="table-wrapper"><table>
   <thead>
@@ -545,6 +545,14 @@ tool advertising a capability the graph cannot locate.</p>
       <td><span class="tg-tag tg-manual" data-surface="manual">manual</span> <span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
       <td><code class="language-plaintext highlighter-rouge">bean-coordination</code><br /><code class="language-plaintext highlighter-rouge">continual-progress</code><br /><code class="language-plaintext highlighter-rouge">idle-backlog</code><br /><code class="language-plaintext highlighter-rouge">pending-show</code><br /><code class="language-plaintext highlighter-rouge">session-intent</code><br /><code class="language-plaintext highlighter-rouge">todo-manager</code></td>
       <td>3 in / 1 out</td>
+      <td><a href="https://github.com/litlfred/folio-assistant-core/blob/cat/cat-harness/qa-reports/index.json"><code class="language-plaintext highlighter-rouge">qa-reports</code></a></td>
+    </tr>
+    <tr>
+      <td><a id="bib-review"></a><a href="folio-assistant-core/bib-review/"><code class="language-plaintext highlighter-rouge">bib-review</code></a> · <a href="https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/bib-review.jsonld">JSON-LD</a><br />Record a reference review</td>
+      <td>Records a <code class="language-plaintext highlighter-rouge">bib-review</code> submission (a verdict, feedback, a provenance snapshot, or a missing reference on one block’s reference) in the document’s <code class="language-plaintext highlighter-rouge">bib-review.json</code>, adjudicated or proposed by the filer’s <code class="language-plaintext highlighter-rouge">author_association</code>, and, for an adjudicated new work, writes its <code class="language-plaintext highlighter-rouge">folio-reference/v1</code> node from its Dublin Core and free text. <code class="language-plaintext highlighter-rouge">summary</code> prints a document’s review state per block as the page shows it; <code class="language-plaintext highlighter-rouge">check</code> validates every log. The <code class="language-plaintext highlighter-rouge">layer-bib-review</code> workflow calls <code class="language-plaintext highlighter-rouge">apply</code>. Governed by the <code class="language-plaintext highlighter-rouge">bib-review</code> skill; process <code class="language-plaintext highlighter-rouge">reference-adjudication.bpmn</code>.</td>
+      <td><span class="tg-tag tg-shell" data-surface="shell">cli</span> <span class="tg-tag tg-action" data-surface="action">github action</span></td>
+      <td><code class="language-plaintext highlighter-rouge">bib-review</code></td>
+      <td>5 in / 1 out</td>
       <td><a href="https://github.com/litlfred/folio-assistant-core/blob/cat/cat-harness/qa-reports/index.json"><code class="language-plaintext highlighter-rouge">qa-reports</code></a></td>
     </tr>
     <tr>
@@ -1825,6 +1833,14 @@ tool advertising a capability the graph cannot locate.</p>
       <td><span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
       <td><code class="language-plaintext highlighter-rouge">graph-rendering</code></td>
       <td>3 in / 1 out</td>
+      <td><a href="https://github.com/litlfred/folio-assistant-core/blob/cat/cat-harness/qa-reports/index.json"><code class="language-plaintext highlighter-rouge">qa-reports</code></a></td>
+    </tr>
+    <tr>
+      <td><a id="structured-submission"></a><a href="folio-assistant-core/structured-submission/"><code class="language-plaintext highlighter-rouge">structured-submission</code></a> · <a href="https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/structured-submission.jsonld">JSON-LD</a><br />Structured submission over GitHub issues</td>
+      <td>The transport of a structured submission (<code class="language-plaintext highlighter-rouge">schemas/structured-submission.ts</code>): carries one record of a registered kind (<code class="language-plaintext highlighter-rouge">bib-review</code>, <code class="language-plaintext highlighter-rouge">block-feedback</code>, <code class="language-plaintext highlighter-rouge">translation-adjudication</code>; <code class="language-plaintext highlighter-rouge">schemas/submission-kinds.ts</code>) to a repository’s issues, or reads one back. With <code class="language-plaintext highlighter-rouge">--kind</code> and <code class="language-plaintext highlighter-rouge">--record</code> it prints the plan a page follows (a prefilled new-issue URL, or copy-then-open past GitHub’s URL limit), or with <code class="language-plaintext highlighter-rouge">--create</code> files it with <code class="language-plaintext highlighter-rouge">gh issue create</code>, the body written to a file. With <code class="language-plaintext highlighter-rouge">--event</code> it reads a workflow’s <code class="language-plaintext highlighter-rouge">issues</code> event into <code class="language-plaintext highlighter-rouge">{ kind, from, record, issue }</code>, the filer taken from <code class="language-plaintext highlighter-rouge">author_association</code>. GitHub is only the transport: the record and its kind are the contract. Governed by the <code class="language-plaintext highlighter-rouge">structured-submission</code> skill.</td>
+      <td><span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
+      <td><code class="language-plaintext highlighter-rouge">structured-submission</code></td>
+      <td>6 in / 1 out</td>
       <td><a href="https://github.com/litlfred/folio-assistant-core/blob/cat/cat-harness/qa-reports/index.json"><code class="language-plaintext highlighter-rouge">qa-reports</code></a></td>
     </tr>
     <tr>

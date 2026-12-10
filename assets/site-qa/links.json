@@ -1,6 +1,6 @@
 {
  "$schema": "site-link-report/v1",
- "pages": 3105,
+ "pages": 3123,
  "unresolved": [
   {
    "page": "en/cat-harness/processes/authoring-a-document.html",
@@ -323,8 +323,20 @@
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
   },
   {
+   "page": "en/cat-harness/processes/reference-adjudication.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-adjudicator"
+  },
+  {
+   "page": "en/cat-harness/processes/reference-adjudication.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-feedback-provider"
+  },
+  {
    "page": "en/cat-harness/processes/review-log-watch.html",
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
+  },
+  {
+   "page": "en/cat-harness/processes/structured-submission.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-feedback-provider"
   },
   {
    "page": "en/cat-harness/processes/visual-business-diagram.html",
@@ -365,6 +377,6 @@
  ],
  "selfAddress": [],
  "content": [],
- "diagrams": 38,
+ "diagrams": 41,
  "inDiagrams": []
 }

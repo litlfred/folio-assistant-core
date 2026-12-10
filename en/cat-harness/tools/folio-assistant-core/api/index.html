@@ -124,7 +124,7 @@
 
 <link rel="stylesheet" href="../../../../../assets/css/navbar.css"><script src="../../../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../../../assets/page-layout.css" data-fa-page-layout><script src="../../../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../../../.."></head>
 
-<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/tools/folio-assistant-core/api/","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#operations-31","label":"Operations (31)"},{"href":"#mcp-tools-0","label":"MCP tools (0)"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../">Folio Assistant Core</a></nav>
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/tools/folio-assistant-core/api/","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#operations-33","label":"Operations (33)"},{"href":"#mcp-tools-0","label":"MCP tools (0)"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../../">Folio Assistant Core</a></nav>
   <a class="skip-to-main" href="#main-content">Skip to main content</a>
   <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
   <symbol id="svg-link" viewBox="0 0 24 24">
@@ -226,10 +226,10 @@
   <li><a href="../openapi.json"><code class="language-plaintext highlighter-rouge">openapi.json</code></a> — OpenAPI 3.1.0, one operation per Tool. Open it in Swagger UI or Redoc, or generate a client from it. The paths are the Tools’ call contracts, not HTTP endpoints: each operation’s <code class="language-plaintext highlighter-rouge">x-invoke</code> says how the Tool is really reached.</li>
   <li><a href="../mcp-tools.json"><code class="language-plaintext highlighter-rouge">mcp-tools.json</code></a> — the answer an MCP server gives to <code class="language-plaintext highlighter-rouge">tools/list</code>: each tool’s name, description and input schema, read from the registrar that serves it.</li>
 </ul>
-<h2 id="operations-31">
+<h2 id="operations-33">
   
   
-    <a href="#operations-31" class="anchor-heading" aria-labelledby="operations-31"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Operations (31)
+    <a href="#operations-33" class="anchor-heading" aria-labelledby="operations-33"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Operations (33)
   
   
 </h2>
@@ -258,6 +258,13 @@
       <td>Figure redrawn as drawn, from its PDF vector layer</td>
       <td><code class="language-plaintext highlighter-rouge">data</code>: RepoPath, <code class="language-plaintext highlighter-rouge">out-dir</code>: RepoPath, <code class="language-plaintext highlighter-rouge">check</code>?: Flag</td>
       <td><code class="language-plaintext highlighter-rouge">svg</code>?: RepoPath</td>
+      <td>shell</td>
+    </tr>
+    <tr>
+      <td><a id="bib-review"></a><a href="../bib-review/"><code class="language-plaintext highlighter-rouge">POST</code> <code class="language-plaintext highlighter-rouge">/tools/bib-review</code></a></td>
+      <td>Record a reference review</td>
+      <td><code class="language-plaintext highlighter-rouge">command</code>: Slug, <code class="language-plaintext highlighter-rouge">root</code>?: RepoPath, <code class="language-plaintext highlighter-rouge">event</code>?: RepoPath, <code class="language-plaintext highlighter-rouge">summary</code>?: RepoPath, <code class="language-plaintext highlighter-rouge">doc</code>?: DocId</td>
+      <td><code class="language-plaintext highlighter-rouge">log</code>?: RepoPath</td>
       <td>shell</td>
     </tr>
     <tr>
@@ -447,6 +454,13 @@
       <td>WHO SMART Guidelines approach chart</td>
       <td><code class="language-plaintext highlighter-rouge">figure</code>: RepoPath, <code class="language-plaintext highlighter-rouge">out</code>?: RepoPath</td>
       <td><code class="language-plaintext highlighter-rouge">svg</code>?: RepoPath</td>
+      <td>shell</td>
+    </tr>
+    <tr>
+      <td><a id="structured-submission"></a><a href="../structured-submission/"><code class="language-plaintext highlighter-rouge">POST</code> <code class="language-plaintext highlighter-rouge">/tools/structured-submission</code></a></td>
+      <td>Structured submission over GitHub issues</td>
+      <td><code class="language-plaintext highlighter-rouge">kind</code>?: NodeId, <code class="language-plaintext highlighter-rouge">record</code>?: RepoPath, <code class="language-plaintext highlighter-rouge">repo</code>?: RepoFullName, <code class="language-plaintext highlighter-rouge">url</code>?: Url, <code class="language-plaintext highlighter-rouge">create</code>?: Flag, <code class="language-plaintext highlighter-rouge">event</code>?: RepoPath</td>
+      <td><code class="language-plaintext highlighter-rouge">plan</code>?: RepoPath</td>
       <td>shell</td>
     </tr>
     <tr>
