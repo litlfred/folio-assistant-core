@@ -386,6 +386,14 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(await frontMatter({ authors: [] }, async (m) => m)).toBe("");
   });
 
+  // Owner, 2026-12-10: an author's email as a mailto icon beside the name.
+  test("frontMatterAuthorEmailIcon", async () => {
+    const f = await frontMatter({ authors: ["A", "B"], emails: ["a@x.org"] }, async (m) => m);
+    expect(f).toContain('A <a class="fa-author-mail" href="mailto:a@x.org" title="a@x.org" aria-label="Email A"><svg');
+    expect(f).toContain(", B</p>");
+    expect(await frontMatter({ authors: ["A"] }, async (m) => m)).toBe('<div class="fa-front">\n<p class="fa-authors">A</p>\n</div>\n');
+  });
+
   // Owner, 2026-11-29: the abstract shown on a translated page, in its words when translated, else marked.
   test("frontMatterOnATranslatedPage", async () => {
     const f = await frontMatter({ authors: [], abstract: "Let $q$ vary." }, (md) => renderDocumentHtml(md, { math: true }), [], { heading: "Résumé", untranslatedFrom: "en" });
