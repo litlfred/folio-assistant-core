@@ -24599,6 +24599,9 @@
             "enum": [
               "bib-review",
               "block-feedback",
+              "block-question",
+              "block-error",
+              "block-reproducer",
               "translation-adjudication"
             ],
             "description": "The submission kind (schemas/submission-kinds.ts)."
@@ -24989,6 +24992,54 @@
         "title": "Reference review",
         "description": "Review a bibliographic reference as one block uses it: a verdict, feedback, its provenance, or a missing reference."
       },
+      "skill.structured-submission.input.block-error": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1
+          },
+          "block": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Mathematical error",
+              "Physics or data error",
+              "Wrong or missing reference",
+              "Typo or wording",
+              "Broken link, formula or page",
+              "Other"
+            ]
+          },
+          "what": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "category",
+          "what"
+        ],
+        "additionalProperties": false,
+        "title": "Error in the document",
+        "description": "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. A report, not a fix. Opened from a block's panel on the site."
+      },
       "skill.structured-submission.input.block-feedback": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -25037,6 +25088,104 @@
         "additionalProperties": false,
         "title": "Feedback on the document",
         "description": "Comment on one block of the working document. Opened from a 📣 feedback link on the site."
+      },
+      "skill.structured-submission.input.block-question": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1
+          },
+          "block": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tried": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false,
+        "title": "Question about the document",
+        "description": "Ask about one section: a step you did not follow, a term, or why something holds. Opened from a block's panel on the site."
+      },
+      "skill.structured-submission.input.block-reproducer": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1
+          },
+          "block": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "Lean",
+              "Python",
+              "Rust",
+              "TypeScript",
+              "Shell",
+              "Other"
+            ]
+          },
+          "problem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "language",
+          "problem",
+          "code",
+          "output"
+        ],
+        "additionalProperties": false,
+        "title": "Problem shown by code",
+        "description": "Report a problem in one section with code that shows it: a Lean counterexample, a failing test, a wrong number. A report, not a fix: a fix goes in a pull request."
       },
       "skill.structured-submission.input.translation-adjudication": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
