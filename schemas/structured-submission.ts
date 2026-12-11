@@ -71,6 +71,8 @@ export interface FormField {
   placeholder?: string;
   /** `textarea`: GitHub's syntax highlighting for the field. */
   render?: string;
+  /** `textarea`: code or output, drawn monospace by the block panel (any language). */
+  mono?: boolean;
 }
 
 /** What one kind of record is, and how it travels. */

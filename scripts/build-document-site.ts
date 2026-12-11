@@ -73,7 +73,7 @@ import { visit } from "unist-util-visit";
 import { findDeclarationFile, folioDir, readDeclaration, visualisationResolves, visualisationsOf, type CatHarnessDeclaration } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
 import { loadContributions, readHarnessConfig } from "@litlfred/cat-harness-tools/schemas/kg/harness-config.js";
 import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/git-refs.js";
-import { folioPanelEntries, panelKinds } from "../schemas/submission-kinds.ts";
+import { folioPanelEntries, panelForm, panelFormFromYaml, panelKinds } from "../schemas/submission-kinds.ts";
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
@@ -1834,11 +1834,12 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
     ...panelKinds().flatMap((k) => {
       const form = `${k.name}.yml`;
       const declared = readIssueForm(repoRoot, form);
-      return declared ? [{ order: k.panel!.order, kind: { name: k.name, template: form, fields: declared, title: k.panel!.word, heading: k.panel!.heading, explain: k.panel!.explain } }] : [];
+      return declared ? [{ order: k.panel!.order, kind: { name: k.name, template: form, fields: declared, title: k.panel!.word, heading: k.panel!.heading, explain: k.panel!.explain, form: panelForm(k) } }] : [];
     }),
     ...folioPanelEntries(repoRoot).flatMap((e) => {
       const declared = readIssueForm(repoRoot, e.form);
-      return declared ? [{ order: e.order, kind: { name: e.form.replace(/\.ya?ml$/, ""), template: e.form, fields: declared, title: e.word, heading: e.heading, explain: e.explain, ...(e.prefill ? { prefill: e.prefill } : {}) } }] : [];
+      const drawn = declared ? panelFormFromYaml(readFileSync(join(repoRoot, ".github", "ISSUE_TEMPLATE", e.form), "utf8")) : undefined;
+      return declared ? [{ order: e.order, kind: { name: e.form.replace(/\.ya?ml$/, ""), template: e.form, fields: declared, title: e.word, heading: e.heading, explain: e.explain, ...(e.prefill ? { prefill: e.prefill } : {}), ...(drawn ? { form: drawn } : {}) } }] : [];
     }),
   ].sort((a, b) => a.order - b.order).map((x) => x.kind);
   return {

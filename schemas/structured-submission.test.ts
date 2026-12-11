@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { issueBody as harnessTranslationIssueBody } from "@litlfred/cat-harness-tools/scripts/lib/translation-adjudication.ts";
 
 import { issueFormYaml, parseSubmission, submissionBody } from "./structured-submission.ts";
-import { bibReviewKind, blockErrorKind, blockFeedbackKind, blockReproducerKind, blockQuestionKind, kindOfIssue, panelKinds, translationAdjudicationKind } from "./submission-kinds.ts";
+import { bibReviewKind, blockErrorKind, blockFeedbackKind, blockReproducerKind, blockQuestionKind, kindOfIssue, panelForm, panelKinds, translationAdjudicationKind } from "./submission-kinds.ts";
 import { defaultBlockActions } from "../scripts/build-document-site.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -94,6 +94,7 @@ describe("structured submission: one contract, GitHub as the transport", () => {
     const e = parseSubmission(blockErrorKind, ["### Section", "", "Introduction", "", "### What kind of error?", "", "Typo or wording", "", "### What is wrong", "", "teh"].join("\n"));
     expect(e.ok && e.record).toEqual({ section: "Introduction", category: "Typo or wording", what: "teh" });
     // One reproducer kind whatever the language: the language is a tag.
+    expect(panelForm(blockReproducerKind).filter((f) => f.mono).map((f) => f.id)).toEqual(["code", "output"]);
     const r = parseSubmission(blockReproducerKind, ["### Block", "", "prop:x", "", "### Language", "", "Rust", "", "### What is wrong", "", "off by one", "", "### Code that shows it", "", "fn main() {}", "", "### Command and output", "", "cargo run"].join("\n"));
     expect(r.ok && r.record).toEqual({ block: "prop:x", language: "Rust", problem: "off by one", code: "fn main() {}", output: "cargo run" });
     expect(parseSubmission(blockErrorKind, "### What kind of error?\n\nNot a category\n\n### What is wrong\n\nx").ok).toBe(false);
@@ -113,6 +114,9 @@ describe("structured submission: one contract, GitHub as the transport", () => {
     const withOwn = defaultBlockActions(root, { repo: "o/r" }).feedbackKinds!;
     expect(withOwn.map((k) => k.name)).toEqual(["block-question", "lean-counterexample", "block-error"]);
     expect(withOwn[1]).toMatchObject({ fields: ["declaration"], prefill: { declaration: "block" } });
+    // The panel draws each form itself: the kind's own, or the folio's read from its YAML.
+    expect(kinds[0]!.form!.find((f) => f.id === "question")).toMatchObject({ type: "textarea", required: true });
+    expect(withOwn[1]!.form).toEqual([{ id: "declaration", label: "declaration", type: "input" }]);
     writeFileSync(join(root, ".github", "feedback-panel.json"), JSON.stringify([{ form: "x.yml" }]));
     expect(() => defaultBlockActions(root, { repo: "o/r" })).toThrow();
   });

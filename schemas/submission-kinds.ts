@@ -299,8 +299,8 @@ export const blockReproducerKind: SubmissionKind<BlockReproducer> = {
     ...BLOCK_FACT_FIELDS,
     { id: "language", label: "Language", type: "dropdown", path: "language", options: REPRODUCER_LANGUAGES, required: true },
     { id: "problem", label: "What is wrong", type: "textarea", path: "problem", required: true, description: "The claim or value, and what the code shows instead." },
-    { id: "code", label: "Code that shows it", type: "textarea", path: "code", required: true, description: "Minimal and self-contained, runnable against this repository's main branch." },
-    { id: "output", label: "Command and output", type: "textarea", path: "output", required: true, description: "The exact command you ran and what it printed." },
+    { id: "code", label: "Code that shows it", type: "textarea", path: "code", required: true, mono: true, description: "Minimal and self-contained, runnable against this repository's main branch." },
+    { id: "output", label: "Command and output", type: "textarea", path: "output", required: true, mono: true, description: "The exact command you ran and what it printed." },
   ],
   panel: {
     heading: "🧪 Show it with code",
@@ -384,4 +384,60 @@ export function folioPanelEntries(repoRoot: string): FolioPanelEntry[] {
   const parsed = z.array(FolioPanelEntrySchema).safeParse(JSON.parse(readFileSync(p, "utf8")));
   if (!parsed.success) throw new Error(`${FOLIO_PANEL_FILE}: ${parsed.error.message}`);
   return parsed.data;
+}
+
+/** A form field as the block panel draws it (cat-harness-tools `FeedbackField`). */
+export interface PanelField {
+  id: string;
+  label: string;
+  type: "input" | "textarea" | "dropdown" | "markdown";
+  description?: string;
+  placeholder?: string;
+  options?: string[];
+  required?: boolean;
+  mono?: boolean;
+  value?: string;
+}
+
+/** The kind's form as the panel draws it: no record paths, checkboxes left to GitHub. */
+export function panelForm(kind: SubmissionKind<any>): PanelField[] {
+  return (kind.form ?? []).flatMap((f): PanelField[] =>
+    f.type === "checkboxes"
+      ? []
+      : [{
+          id: f.id, label: f.label, type: f.type,
+          ...(f.description ? { description: f.description } : {}),
+          ...(f.placeholder ? { placeholder: f.placeholder } : {}),
+          ...(f.options ? { options: [...f.options] } : {}),
+          ...(f.required ? { required: true } : {}),
+          ...(f.mono || f.render ? { mono: true } : {}),
+          ...(f.value ? { value: f.value } : {}),
+        }],
+  );
+}
+
+/**
+ * A folio's own issue form (YAML) as the panel draws it, or undefined when it
+ * cannot be read (the button then opens GitHub's form directly).
+ */
+export function panelFormFromYaml(text: string): PanelField[] | undefined {
+  const parse = (globalThis as { Bun?: { YAML?: { parse(t: string): unknown } } }).Bun?.YAML?.parse;
+  if (!parse) return undefined;
+  let doc: { body?: { type?: string; id?: string; attributes?: Record<string, unknown>; validations?: { required?: boolean } }[] };
+  try { doc = parse(text) as typeof doc; } catch { return undefined; }
+  const out: PanelField[] = [];
+  for (const b of doc?.body ?? []) {
+    const a = b.attributes ?? {};
+    if (b.type === "markdown") { out.push({ id: "", label: "", type: "markdown", value: String(a.value ?? "") }); continue; }
+    if (!b.id || !["input", "textarea", "dropdown"].includes(b.type ?? "")) continue;
+    out.push({
+      id: b.id, label: String(a.label ?? b.id), type: b.type as PanelField["type"],
+      ...(a.description ? { description: String(a.description) } : {}),
+      ...(a.placeholder ? { placeholder: String(a.placeholder) } : {}),
+      ...(Array.isArray(a.options) ? { options: a.options.map(String) } : {}),
+      ...(b.validations?.required ? { required: true } : {}),
+      ...(a.render ? { mono: true } : {}),
+    });
+  }
+  return out;
 }
