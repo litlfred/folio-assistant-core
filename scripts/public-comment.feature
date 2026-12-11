@@ -258,6 +258,12 @@ Feature: the public comment store, its lifecycle and its change-sets
     Then the check finds the contradiction and warns about the other
     And the reconcile plan opens an issue for it
 
+  @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::changeSetTakesStoreMilestone
+  Scenario: a new change-set is filed under the milestone the store's config names, so every open change-set sits under a milestone
+    When the store's config names a milestone and a change-set is added
+    Then the change-set record carries that milestone
+    And a milestone given when adding the change-set wins over the config's
+
   @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::personReroutesCommittee
   Scenario: a person in the committee or editor lane can re-route a change-set to another committee with a reason; the move survives re-ingest, and agents cannot make it (bean se3i, issue #197)
     When a committee member re-routes a change-set with a reason, then again, then the store is re-ingested

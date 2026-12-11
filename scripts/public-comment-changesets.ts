@@ -182,12 +182,22 @@ export function seed(store: Store) {
   return [...buckets.values()].sort((x, y) => x.key.localeCompare(y.key, undefined, { numeric: true }));
 }
 
-export function addChangeSet(store: Store, p: { title: string; requirements: string; refs: string[]; anchor?: string; by: string; at: string; url?: string }): ChangeSet {
+/** The store's default milestone for new change-sets, if its config names one. */
+function storeMilestone(store: Store): string | undefined {
+  try {
+    return store.config().milestone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function addChangeSet(store: Store, p: { title: string; requirements: string; refs: string[]; anchor?: string; milestone?: string; by: string; at: string; url?: string }): ChangeSet {
   const known = new Set(store.all().map((c) => c.public.ref));
   const unknown = p.refs.filter((r) => !known.has(r));
   if (unknown.length) throw new Error(`not comments in the store: ${unknown.join(", ")}`);
   if (!p.refs.length) throw new Error("a change-set needs at least one comment");
   const n = changeSets(store).reduce((m, cs) => Math.max(m, Number(cs.id.slice(3))), 0) + 1;
+  const milestone = p.milestone ?? storeMilestone(store);
   const cs: ChangeSet = noted(
     {
       $schema: CHANGE_SET_SCHEMA,
@@ -197,6 +207,7 @@ export function addChangeSet(store: Store, p: { title: string; requirements: str
       refs: [...new Set(p.refs)],
       ...(p.anchor ? { anchor: p.anchor } : {}),
       status: "proposed",
+      ...(milestone ? { milestone } : {}),
       issues: [],
       committeeMoves: [],
       proposedBy: p.by,

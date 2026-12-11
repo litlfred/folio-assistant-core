@@ -113,6 +113,11 @@ export interface StoreConfig {
   site?: string;
   /** "owner/name" on GitHub: where change-set issues are opened. */
   repo?: string;
+  /**
+   * The milestone every new change-set is filed under (GitHub milestone title
+   * or milestone bean id). Written onto each change-set record as `milestone`.
+   */
+  milestone?: string;
 }
 
 /**

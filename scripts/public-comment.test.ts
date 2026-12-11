@@ -686,6 +686,17 @@ describe("change-sets and their issues (issue #2183)", () => {
     expect(changeSets(s)).toHaveLength(2);
   });
 
+  test("changeSetTakesStoreMilestone", () => {
+    const s = store();
+    expect(changeSets(s).every((cs) => cs.milestone === undefined)).toBe(true);
+    writeFileSync(join(s.dir, "config.json"), JSON.stringify({ document: "doc", editors: ["ed"], committee: ["cm"], milestone: "Public Comment Review" }));
+    const cs = addChangeSet(s, { title: "Third", requirements: "r", refs: ["PC-0004"], by: "agent", at });
+    expect(cs.milestone).toBe("Public Comment Review");
+    expect(changeSets(s).find((c) => c.id === cs.id)!.milestone).toBe("Public Comment Review");
+    const own = addChangeSet(s, { title: "Fourth", requirements: "r", refs: ["PC-0005"], milestone: "Other", by: "agent", at });
+    expect(own.milestone).toBe("Other");
+  });
+
   test("personReroutesCommittee", async () => {
     const s = store();
     // Seed routing.json so CS-001's derived plurality committee is "Core architects".
