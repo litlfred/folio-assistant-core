@@ -1,7 +1,7 @@
 ---
 name: block-feedback
 description: >
-  File, or read back, a general comment on one block of a document as a structured `block-feedback` record (general, technical or editorial, with an optional proposed change), through the GitHub issue transport. Use when a reader's comment is neither a question nor an error report, or when the review sheet or a workflow reads a feedback issue.
+  File, or read back, a general comment on one block of a document as a structured `block-feedback` record (general, technical or editorial), through the GitHub issue transport. Use when a reader's comment is neither a question nor an error report, or when the review sheet or a workflow reads a feedback issue.
 input: schemas/skills/block-feedback/input.schema.json
 output: schemas/skills/block-feedback/output.schema.json
 ---
@@ -23,7 +23,7 @@ for issue. each feedback type skill w/ contract, tool github issue."*
 
 Any other comment on one block: general, technical or editorial. The record holds the block's facts
 (`content`, `section`, `block`, `url`, `source`, all prefilled by the
-panel) and `type` (required: General, Technical or Editorial), `comment` (required) and `proposed` (optional), after the block facts.
+panel) and `type` (required: General, Technical or Editorial), and `comment` (required), after the block facts. The form no longer asks for a proposed change (2026-12-11): new wording goes through the ✍ editor and its `block-suggestion` form. `proposed` stays in the record so that older issues still read back.
 
 ## Where a reader meets it
 

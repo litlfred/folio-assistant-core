@@ -140208,7 +140208,8 @@
           "utype": "string",
           "links": {
             "string": "https://zod.dev/api#strings"
-          }
+          },
+          "doc": "Read from issues filed before the form dropped the field (2026-12-11); the form no longer asks for it."
         }
       ],
       "extendsNames": [],
@@ -140347,6 +140348,60 @@
       "unresolved": [],
       "external": [
         "REPRODUCER_LANGUAGES",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/submission-kinds.ts#BlockSuggestion",
+      "name": "BlockSuggestion",
+      "module": "schemas/submission-kinds.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/submission-kinds.ts#BlockSuggestionSchema",
+      "name": "BlockSuggestionSchema",
+      "module": "schemas/submission-kinds.ts",
+      "kind": "zod-object",
+      "doc": "New wording for one block, made in the ✍ suggest editor: the diff it",
+      "fields": [
+        {
+          "name": "change",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "why",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
         "z"
       ],
       "source": "zod",
