@@ -723,6 +723,33 @@ describe("change-sets and their issues (issue #2183)", () => {
     expect(log.join("\n")).toContain('under milestone "Public Comment Review"');
   });
 
+  test("editorChoosesMilestone", async () => {
+    const s = store();
+    // Discuss CS-001 in #50, then the committee member may not choose its milestone; the editor may.
+    await run(s, comment(50, "ed", "pc: PC-0001\ndecide: accepted\n\nAgreed."));
+    const n = getChangeSet(s, "CS-001").issue!;
+    const no = await run(s, comment(n, "cm", "cs-milestone: Public Comment Review"));
+    expect(no.log.join("\n")).toContain("is not an editor");
+    expect(getChangeSet(s, "CS-001").milestone).toBeUndefined();
+    const bot = await run(s, comment(n, "claude-agent", "cs-milestone: Public Comment Review"));
+    expect(getChangeSet(s, "CS-001").milestone).toBeUndefined();
+    expect(bot.log.join("\n")).toMatch(/not (an editor|on the committee)/);
+    const yes = await run(s, comment(n, "ed", "cs-milestone: Second Review"));
+    expect(yes.log.join("\n")).toContain('milestone "Second Review"');
+    const cs = getChangeSet(s, "CS-001");
+    expect(cs.milestone).toBe("Second Review");
+    expect(cs.history.at(-1)!.what).toBe('milestone "Second Review"');
+    expect(renderSection(cs, s)).toContain("### Milestone\n\n**Second Review**");
+  });
+
+  test("unfiledIssueAsksEditor", async () => {
+    const s = store();
+    const r = await run(s, comment(50, "ed", "pc: PC-0001\ndecide: accepted\n\nAgreed."));
+    const n = getChangeSet(s, "CS-001").issue!;
+    expect(r.comments.some(([k, b]) => k === n && b.includes("cs-milestone: <title>"))).toBe(true);
+    expect(r.issues.get(n)!.body).toContain("None yet: the editor files it");
+  });
+
   test("personReroutesCommittee", async () => {
     const s = store();
     // Seed routing.json so CS-001's derived plurality committee is "Core architects".

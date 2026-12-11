@@ -36,6 +36,7 @@ jobs:
           bun-version: 1.4.4
       - run: cd {{assistant}} && bash .github/mount-from-lock.sh --root . && bun install --frozen-lockfile
       - run: bun run {{assistant}}/folio-assistant-core/scripts/public-comment-changesets.ts check
+      - run: if [ -f review/public-comment/decision-log.json ]; then bun run {{assistant}}/folio-assistant-core/scripts/public-comment-decision-log.ts --check; fi
 
   reconcile:
     if: github.event_name != 'pull_request'

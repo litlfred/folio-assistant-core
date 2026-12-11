@@ -39,6 +39,7 @@
  *   cs-title: …                  rename
  *   cs-requirements: …           replace the requirements (the lines that follow)
  *   cs-committee: <TWG> — <why>  re-route to another committee, with a reason (person-only)
+ *   cs-milestone: <title>        file it under a milestone, an existing one or a new one (editor only)
  *   cs-merge: CS-087             fold CS-087 into this change-set
  *   cs-split: PC-0311, PC-0312 as New title
  *   cs-close: reason             no change is needed
@@ -55,6 +56,9 @@
  *   reroute <CS-012> --to <TWG> --why "reason" --by <login>
  *                                move a change-set to another committee (person-only)
  *   reopen <CS-012> --note "why"  back to discussing (closed or incorporated)
+ *   milestones                   every milestone open change-sets sit under, with counts
+ *   milestone <CS-012> --to "T" --by <editor>
+ *                                file it under milestone T, existing or new (editor only)
  *   check                        the records agree with each other (CI; no network)
  *   reconcile [--dry-run]        every issue agrees with its record (GITHUB_TOKEN)
  *   github --event e.json [--dry-run]   one issue, comment or PR event (the workflow)
@@ -316,6 +320,10 @@ export function renderSection(cs: ChangeSet, store: Store): string {
     "",
     cs.requirements,
     "",
+    "### Milestone",
+    "",
+    cs.milestone ? `**${cs.milestone}**` : "None yet: the editor files it under an existing milestone or a new one with `cs-milestone: <title>`.",
+    "",
     ...(cs.committee
       ? [
           "### Committee",
@@ -344,7 +352,7 @@ export function renderSection(cs: ChangeSet, store: Store): string {
     "",
     "- **Agree the requirements** in this thread.",
     "- **Recommend or decide** all its comments at once: a comment `decide: accepted` (or `recommend: …`), then the reason. Name some with `pc: PC-0042` first. Codes: " + DECISION_CODES.join(", ") + ".",
-    "- **Change it** (committee and editor), in a comment: `cs-add: PC-…`, `cs-remove: PC-…`, `cs-title: …`, `cs-requirements:` and the new text on the lines below, `cs-committee: <TWG> — <reason>`, `cs-merge: CS-…`, `cs-split: PC-…, PC-… as New title`, `cs-close: reason`.",
+    "- **Change it** (committee and editor), in a comment: `cs-add: PC-…`, `cs-remove: PC-…`, `cs-title: …`, `cs-requirements:` and the new text on the lines below, `cs-committee: <TWG> — <reason>`, `cs-milestone: <title>` (editor), `cs-merge: CS-…`, `cs-split: PC-…, PC-… as New title`, `cs-close: reason`.",
     "- **Make the change** on a branch, in a PR whose body says `Closes #<this issue>`. Its staging preview is where the change is reviewed and approved.",
     "",
     "</details>",
@@ -413,11 +421,11 @@ export function canonicalText(body: string): string {
 // ── Commands ─────────────────────────────────────────────────────
 
 export interface Command {
-  cmd: "add" | "remove" | "title" | "requirements" | "committee" | "merge" | "split" | "close" | "new";
+  cmd: "add" | "remove" | "title" | "requirements" | "committee" | "milestone" | "merge" | "split" | "close" | "new";
   arg: string;
 }
 
-const CMD_RE = /^\s*cs-(add|remove|title|requirements|committee|merge|split|close|new):\s*(.*)$/i;
+const CMD_RE = /^\s*cs-(add|remove|title|requirements|committee|milestone|merge|split|close|new):\s*(.*)$/i;
 const TAG_LINE_RE = /^\s*(cs|pc|recommend|decide):\s*/i;
 
 function splitCommitteeLine(line: string): { to: string; why: string } {
@@ -651,6 +659,26 @@ function applyCommands(x: Ctx, cmds: Command[], text: string, n: number, opts: {
           x.url,
         );
         x.out.log.push(`✓ ${cs.id}: committee ${from ?? "not routed"} → ${group} (${why})`);
+        break;
+      }
+      case "milestone": {
+        // Which milestone a change-set (an open question) sits under is the
+        // editor's call (Task_FileUnderMilestone): an existing milestone, or a
+        // new title, which the watcher creates on GitHub when it files the issue.
+        const cfg = x.store.config();
+        if (isAgent(by) || !isEditor(cfg, by, x.association)) {
+          x.out.log.push(`✗ \`cs-milestone\`: choosing a change-set's milestone is the editor's step; @${by} is not an editor`);
+          break;
+        }
+        const title = c.arg.split("\n")[0]!.trim();
+        if (!title) {
+          x.out.log.push("✗ `cs-milestone` needs the milestone's title (an existing one, or a new one to create)");
+          break;
+        }
+        if (cs.milestone === title) break;
+        const from = cs.milestone;
+        cs = noted({ ...cs, milestone: title }, by, x.at, `milestone ${from ? `"${from}" → ` : ""}"${title}"`, x.url);
+        x.out.log.push(`✓ ${cs.id}: milestone ${from ? `"${from}" → ` : ""}"${title}"`);
         break;
       }
       case "merge": {
@@ -1060,6 +1088,7 @@ export async function executeActions(store: Store, actions: GithubAction[], api:
         saveChangeSet(store, cs);
         await fileUnderMilestone(api, n, cs);
         for (const note of a.notes) await api.comment(n, `Opened because somebody engaged with ${cs.id}. ${note}`);
+        if (!cs.milestone) await api.comment(n, `${cs.id} is under no milestone yet. Editor: file it under an existing milestone or a new one with \`cs-milestone: <title>\` (a new title creates the milestone).`);
         log.push(`✓ ${cs.id}: opened #${n}${cs.milestone ? ` under milestone "${cs.milestone}"` : ""}`);
       } else if (a.kind === "render") {
         const cs = getChangeSet(store, a.cs);
@@ -1275,6 +1304,24 @@ if (import.meta.main) {
         if (!REOPENABLE.includes(cs.status)) throw new Error(`${cs.id} is ${cs.status}; only ${REOPENABLE.join(" or ")} reopens`);
         saveChangeSet(store, noted({ ...cs, status: "discussing" }, by, at, opt("note") ?? "reopened"));
         console.error(`✓ ${cs.id}: discussing again`);
+        break;
+      }
+      case "milestones": {
+        // What the editor chooses from: every milestone in use, with its open count.
+        const n = new Map<string, number>();
+        for (const cs of changeSets(store)) if (!["merged", "closed", "incorporated"].includes(cs.status)) n.set(cs.milestone ?? "(none)", (n.get(cs.milestone ?? "(none)") ?? 0) + 1);
+        for (const [m, k] of [...n].sort()) console.log(`${String(k).padStart(4)}  ${m}`);
+        break;
+      }
+      case "milestone": {
+        // The editor's choice, recorded from outside GitHub. Person-only.
+        const to = opt("to");
+        const who = opt("by") ?? process.env.GITHUB_ACTOR ?? "";
+        if (!positional || !to || !who) throw new Error('milestone <CS-012> --to "Milestone title" --by <editor login>');
+        if (isAgent(who)) throw new Error("choosing a change-set's milestone is the editor's step; agents cannot make it");
+        const cs = getChangeSet(store, positional);
+        saveChangeSet(store, noted({ ...cs, milestone: to }, who, at, `milestone ${cs.milestone ? `"${cs.milestone}" → ` : ""}"${to}"`));
+        console.error(`✓ ${cs.id}: milestone "${to}"`);
         break;
       }
       case "reroute":
