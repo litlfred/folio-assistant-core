@@ -82,7 +82,11 @@ function outsideFences(markdown: string, fn: (line: string) => string): string {
 }
 
 const TEX_REF = /\\(?:eq)?ref\{([^}]+)\}/g;
-const MD_LINK = /(?<!!)\[([^\]]*)\]\(#([^)\s]+)\)/g;
+// The `#` is optional: `[text](a:sec:x)` is as common as `[text](#a:sec:x)`
+// (litlfred/qou, 2026-12-11: 97 bare against 14 with `#`). splitCrossRef
+// rewrites only a ref whose first part is a document of the folio, so an
+// ordinary URL (`https://…`, a relative path) is left alone either way.
+const MD_LINK = /(?<!!)\[([^\]]*)\]\(#?([^)\s]+)\)/g;
 
 /**
  * The site, before Markdown is rendered: a cross-document `\ref{a:sec:x}`
@@ -104,14 +108,16 @@ export function siteCrossDocumentRefs(markdown: string, self: string, index: Cro
 }
 
 /**
- * The site, after rendering: every `href="#a:sec:x"` (a Markdown link, a
+ * The site, after rendering: every `href="#a:sec:x"` or bare `href="a:sec:x"` (a Markdown link, a
  * `uses`-derived link, raw HTML) whose first part is a sibling document goes
  * to that document's page. A colon a renderer percent-encoded (`%3A`) is read
  * as a colon. Every other anchor is unchanged.
  */
 export function siteCrossDocumentLinks(html: string, self: string, docs: { has(slug: string): boolean; size: number }): string {
   if (docs.size < 2) return html;
-  return html.replace(/href="#([^"]+)"/g, (whole, raw: string) => {
+  // `#` optional, as in MD_LINK: a bare `href="a:sec:x"` was left as a link
+  // to the made-up URL scheme `a:`, dead on every page that carried it.
+  return html.replace(/href="#?([^"]+)"/g, (whole, raw: string) => {
     const x = splitCrossRef(raw.replace(/%3A/gi, ":"), docs);
     if (!x) return whole;
     return x.slug === self ? `href="#${x.label}"` : `href="${siblingPage(self, x.slug)}#${x.label}"`;
