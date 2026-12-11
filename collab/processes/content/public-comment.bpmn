@@ -289,7 +289,7 @@
         <dc:Bounds x="790" y="548" width="120" height="120" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_FileUnderMilestone_di" bpmnElement="Task_FileUnderMilestone">
-        <dc:Bounds x="790" y="740" width="120" height="120" />
+        <dc:Bounds x="790" y="785" width="120" height="120" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Assign_di" bpmnElement="Task_Assign">
         <dc:Bounds x="790" y="388" width="120" height="120" />
@@ -373,11 +373,11 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_RerouteToMilestone_di" bpmnElement="Flow_RerouteToMilestone">
         <di:waypoint x="850" y="668" />
-        <di:waypoint x="850" y="740" />
+        <di:waypoint x="850" y="785" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_GroupedToAssign_di" bpmnElement="Flow_GroupedToAssign">
-        <di:waypoint x="790" y="800" />
-        <di:waypoint x="775" y="800" />
+        <di:waypoint x="790" y="845" />
+        <di:waypoint x="775" y="845" />
         <di:waypoint x="775" y="448" />
         <di:waypoint x="790" y="448" />
       </bpmndi:BPMNEdge>
