@@ -72,6 +72,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run {{assistant}}/folio-assistant-core/scripts/public-comment-changesets.ts github --event "$GITHUB_EVENT_PATH"
+      - name: Regenerate the decision log
+        run: bun run {{assistant}}/folio-assistant-core/scripts/public-comment-decision-log.ts
 
       - name: Commit the record
         id: commit

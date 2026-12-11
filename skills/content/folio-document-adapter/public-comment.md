@@ -490,6 +490,7 @@ answered with why it changed nothing.
 | `cs-title: …` | rename |
 | `cs-requirements:` then the text on the following lines | replace the requirements |
 | `cs-committee: <TWG> — <reason>` | re-route the change-set to another TWG review committee, with a reason (`Task_RerouteChangeSet`, person-only; also `reroute <CS-012> --to <TWG> --why "reason" --by <login>`) |
+| `cs-milestone: <title>` | file the change-set under a milestone, an existing one or a new one (`Task_FileUnderMilestone`, editor only; also `milestone <CS-012> --to "title" --by <editor>`; skill `changeset-milestone`) |
 | `cs-merge: CS-087` | fold CS-087 in; its issue is linked, and closed with a pointer (or adopted, if this one had none) |
 | `cs-split: PC-0311, PC-0312 as New title` | move those comments into a new change-set, which gets its own issue |
 | `cs-close: reason` | no change is needed |
