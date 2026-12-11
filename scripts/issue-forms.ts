@@ -23,7 +23,7 @@ import { z } from "zod";
 
 import { BibReviewEntrySchema } from "../schemas/bib-review.ts";
 import { issueFormYaml, submissionJsonSchema } from "../schemas/structured-submission.ts";
-import { SUBMISSION_KINDS, bibReviewKind, panelKinds } from "../schemas/submission-kinds.ts";
+import { SUBMISSION_KINDS, bibReviewKind, blockSuggestionKind, panelKinds } from "../schemas/submission-kinds.ts";
 
 const LAYER = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const FORMS_DIR = join(LAYER, "templates", "issue-forms");
@@ -68,7 +68,8 @@ export function ioContracts(): Map<string, string> {
   // Each panel kind is a skill of its own (owner, 2026-12-11: "each
   // feedback type skill w/ contract, tool github issue"): its record in, and
   // the transport's plan or read-back out, the same shape as the general one.
-  for (const k of panelKinds()) {
+  // The ✍ editor's suggestion is one too, though it has no panel button.
+  for (const k of [...panelKinds(), blockSuggestionKind]) {
     out.set(`schemas/skills/${k.name}/input.schema.json`, json({ $schema: DRAFT, ...submissionJsonSchema(k) }));
     out.set(`schemas/skills/${k.name}/output.schema.json`, json({
       $schema: DRAFT,

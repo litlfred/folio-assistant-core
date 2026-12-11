@@ -29,6 +29,13 @@ Feature: structured submission — one contract for every kind of review record,
     And a folio's block panel offers one button per kind whose form it has installed, in the kinds' order
     And a folio adds buttons for forms of its own from .github/feedback-panel.json, and a malformed file is an error
 
+  @test:schemas/structured-submission.test.ts::structured_submission:_one_contract,_GitHub_as_the_transport::suggestionFromEditor
+  Scenario: the ✍ editor's change is filed through its own form, which a folio installs
+    When a reader submits new wording from the ✍ suggest editor
+    Then it is a block-suggestion record, the diff and the reason read back from the form
+    And it has no panel button of its own
+    And the page config names the suggestion form only when the folio has installed it
+
   @test:schemas/structured-submission.test.ts::structured_submission:_one_contract,_GitHub_as_the_transport::harnessTranslationRecordReadable
   Scenario: the harness's translation review issue is read by the same parser
     When the harness writes a translation-adjudication issue body

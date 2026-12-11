@@ -19,7 +19,8 @@ Feature: feedback issues become Contributor Feedback rows
   @test:tools/review-sheet-sync/feedback-issue.test.ts::feedback_issues_become_Contributor_Feedback_rows::sharedFormIds
   Scenario: the shared form declares every id the site's link prefills and the parser reads
     When the shared issue form is read
-    Then its ids are content, section, block, url, source, type, comment and proposed
+    Then its ids are content, section, block, url, source, type and comment
+    And it no longer asks for a proposed change, since new wording goes through the ✍ editor's suggestion form
 
   @test:tools/review-sheet-sync/feedback-issue.test.ts::feedbackBasis::basisChangesWithPersonCell
   Scenario: changes when a person's cell changes
