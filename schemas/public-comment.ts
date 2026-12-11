@@ -547,6 +547,14 @@ const ChangeSetFields = {
   /** For `merged`: the change-set it was folded into. */
   mergedInto: z.string().regex(/^CS-\d{3,}$/).optional(),
   /**
+   * The milestone the change-set is tracked under, as an open question: the
+   * GitHub milestone title (e.g. "Public Comment Review") or a milestone bean
+   * id. Written by the public-comment workflow from the store's
+   * `config.json` `milestone`; absent where the folio names none. Every open
+   * question sits under a milestone (skill `decision-log`, cat-harness).
+   */
+  milestone: z.string().min(1).optional(),
+  /**
    * The review committee (TWG sub-group) a person routed this change-set to by
    * hand (bean `se3i`, issue #197), overriding the plurality rolled up from its
    * comments. Stored on the change-set record so re-ingesting comments never

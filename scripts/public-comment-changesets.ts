@@ -182,12 +182,22 @@ export function seed(store: Store) {
   return [...buckets.values()].sort((x, y) => x.key.localeCompare(y.key, undefined, { numeric: true }));
 }
 
-export function addChangeSet(store: Store, p: { title: string; requirements: string; refs: string[]; anchor?: string; by: string; at: string; url?: string }): ChangeSet {
+/** The store's default milestone for new change-sets, if its config names one. */
+function storeMilestone(store: Store): string | undefined {
+  try {
+    return store.config().milestone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function addChangeSet(store: Store, p: { title: string; requirements: string; refs: string[]; anchor?: string; milestone?: string; by: string; at: string; url?: string }): ChangeSet {
   const known = new Set(store.all().map((c) => c.public.ref));
   const unknown = p.refs.filter((r) => !known.has(r));
   if (unknown.length) throw new Error(`not comments in the store: ${unknown.join(", ")}`);
   if (!p.refs.length) throw new Error("a change-set needs at least one comment");
   const n = changeSets(store).reduce((m, cs) => Math.max(m, Number(cs.id.slice(3))), 0) + 1;
+  const milestone = p.milestone ?? storeMilestone(store);
   const cs: ChangeSet = noted(
     {
       $schema: CHANGE_SET_SCHEMA,
@@ -197,6 +207,7 @@ export function addChangeSet(store: Store, p: { title: string; requirements: str
       refs: [...new Set(p.refs)],
       ...(p.anchor ? { anchor: p.anchor } : {}),
       status: "proposed",
+      ...(milestone ? { milestone } : {}),
       issues: [],
       committeeMoves: [],
       proposedBy: p.by,
@@ -298,7 +309,7 @@ export function renderSection(cs: ChangeSet, store: Store): string {
   const moves = cs.committeeMoves ?? [];
   return [
     sectionStart(cs.id),
-    `> **Change-set ${cs.id}** · ${cs.status}${cs.committee ? ` · **${cs.committee}**` : ""} · ${cs.refs.length} comment(s)${site ? ` · [dashboard](${dash}#${cs.id})` : ""}`,
+    `> **Change-set ${cs.id}** · ${cs.status}${cs.milestone ? ` · milestone **${cs.milestone}**` : ""}${cs.committee ? ` · **${cs.committee}**` : ""} · ${cs.refs.length} comment(s)${site ? ` · [dashboard](${dash}#${cs.id})` : ""}`,
     "> This section is written from the change-set's record, so an edit to it here is replaced. Change it with the commands below; discuss it anywhere in this issue.",
     "",
     "### Requirements",
@@ -979,9 +990,14 @@ export function handleGithubEvent(store: Store, ev: GithubEvent, now: string): O
 
 export interface GithubApi {
   createIssue(title: string, body: string, labels: string[]): Promise<number>;
-  getIssue(n: number): Promise<{ body: string | null; state: string }>;
-  updateIssue(n: number, patch: { body?: string; state?: "open" | "closed"; state_reason?: string }): Promise<void>;
+  getIssue(n: number): Promise<{ body: string | null; state: string; milestone?: { title: string } | null }>;
+  updateIssue(n: number, patch: { body?: string; state?: "open" | "closed"; state_reason?: string; milestone?: number }): Promise<void>;
   comment(n: number, body: string): Promise<void>;
+  /**
+   * The repository milestone with this title, created when absent. Optional:
+   * an API without it leaves issues' milestones alone.
+   */
+  milestoneNumber?(title: string): Promise<number>;
 }
 
 export function restApi(repo: string, token: string): GithubApi {
@@ -1004,7 +1020,7 @@ export function restApi(repo: string, token: string): GithubApi {
       }
     },
     async getIssue(n) {
-      return (await call("GET", `/issues/${n}`)) as { body: string | null; state: string };
+      return (await call("GET", `/issues/${n}`)) as { body: string | null; state: string; milestone?: { title: string } | null };
     },
     async updateIssue(n, patch) {
       await call("PATCH", `/issues/${n}`, patch);
@@ -1012,7 +1028,23 @@ export function restApi(repo: string, token: string): GithubApi {
     async comment(n, body) {
       await call("POST", `/issues/${n}/comments`, { body });
     },
+    async milestoneNumber(title) {
+      for (let page = 1; page <= 10; page++) {
+        const ms = (await call("GET", `/milestones?state=all&per_page=100&page=${page}`)) as Array<{ number: number; title: string }>;
+        const hit = ms.find((m) => m.title === title);
+        if (hit) return hit.number;
+        if (ms.length < 100) break;
+      }
+      return ((await call("POST", "/milestones", { title })) as { number: number }).number;
+    },
   };
+}
+
+/** File `issue` under `cs`'s milestone, when it names one and the API can. */
+async function fileUnderMilestone(api: GithubApi, issue: number, cs: ChangeSet, current?: string | null): Promise<boolean> {
+  if (!cs.milestone || !api.milestoneNumber || current === cs.milestone) return false;
+  await api.updateIssue(issue, { milestone: await api.milestoneNumber(cs.milestone) });
+  return true;
 }
 
 /** Tell GitHub, in order. A created issue is recorded as its change-set's primary one at once. */
@@ -1026,14 +1058,16 @@ export async function executeActions(store: Store, actions: GithubAction[], api:
         const n = await api.createIssue(issueTitle(cs), renderSection({ ...cs, status: "discussing" }, store), ["change-set"]);
         cs = noted({ ...cs, issue: n, issues: [...new Set([...cs.issues, n])].sort((p, q) => p - q), status: cs.status === "proposed" ? "discussing" : cs.status }, by, now, `issue #${n} opened`);
         saveChangeSet(store, cs);
+        await fileUnderMilestone(api, n, cs);
         for (const note of a.notes) await api.comment(n, `Opened because somebody engaged with ${cs.id}. ${note}`);
-        log.push(`✓ ${cs.id}: opened #${n}`);
+        log.push(`✓ ${cs.id}: opened #${n}${cs.milestone ? ` under milestone "${cs.milestone}"` : ""}`);
       } else if (a.kind === "render") {
         const cs = getChangeSet(store, a.cs);
         if (!cs.issue) continue;
         const is = await api.getIssue(cs.issue);
         const body = spliceBody(is.body, renderSection(cs, store));
         if (body !== (is.body ?? "").replace(/\r\n/g, "\n")) await api.updateIssue(cs.issue, { body });
+        if (await fileUnderMilestone(api, cs.issue, cs, is.milestone?.title ?? null)) log.push(`✓ ${cs.id}: #${cs.issue} filed under milestone "${cs.milestone}"`);
       } else if (a.kind === "comment") await api.comment(a.issue, a.body);
       else await api.updateIssue(a.issue, { state: a.state, ...(a.reason ? { state_reason: a.reason } : {}) });
     } catch (e) {
@@ -1086,7 +1120,10 @@ export function checkChangeSets(store: Store): { errors: string[]; warnings: str
   const comments = new Map(store.all().map((c) => [c.public.ref, c]));
   const byId = new Map(all.map((c) => [c.id, c]));
   const primaries = new Map<number, string>();
+  const milestone = storeMilestone(store);
   for (const cs of all) {
+    // An open change-set is an open question, and every open question sits under a milestone.
+    if (milestone && cs.status !== "merged" && cs.milestone === undefined) warnings.push(`${cs.id}: under no milestone; config.json files change-sets under "${milestone}"`);
     const unknown = cs.refs.filter((r) => !comments.has(r));
     if (unknown.length) errors.push(`${cs.id}: not comments in the store: ${unknown.join(", ")}`);
     if (cs.status === "merged") {

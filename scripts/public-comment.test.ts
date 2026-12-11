@@ -686,6 +686,43 @@ describe("change-sets and their issues (issue #2183)", () => {
     expect(changeSets(s)).toHaveLength(2);
   });
 
+  test("changeSetTakesStoreMilestone", () => {
+    const s = store();
+    expect(changeSets(s).every((cs) => cs.milestone === undefined)).toBe(true);
+    writeFileSync(join(s.dir, "config.json"), JSON.stringify({ document: "doc", editors: ["ed"], committee: ["cm"], milestone: "Public Comment Review" }));
+    expect(checkChangeSets(s).warnings.filter((w) => w.includes("under no milestone"))).toHaveLength(2);
+    const cs = addChangeSet(s, { title: "Third", requirements: "r", refs: ["PC-0004"], by: "agent", at });
+    expect(cs.milestone).toBe("Public Comment Review");
+    expect(renderSection(cs, s)).toContain("milestone **Public Comment Review**");
+    expect(changeSets(s).find((c) => c.id === cs.id)!.milestone).toBe("Public Comment Review");
+    const own = addChangeSet(s, { title: "Fourth", requirements: "r", refs: ["PC-0005"], milestone: "Other", by: "agent", at });
+    expect(own.milestone).toBe("Other");
+  });
+
+  test("watcherFilesIssueUnderMilestone", async () => {
+    const s = store();
+    writeFileSync(join(s.dir, "config.json"), JSON.stringify({ document: "doc", editors: ["ed"], committee: ["cm"], milestone: "Public Comment Review" }));
+    saveChangeSet(s, { ...getChangeSet(s, "CS-001"), milestone: "Public Comment Review" });
+    const f = fake();
+    const filed = new Map<number, number>();
+    const made: string[] = [];
+    const api: GithubApi = {
+      ...f.api,
+      getIssue: async (n) => ({ ...(await f.api.getIssue(n)), milestone: null }),
+      updateIssue: async (n, p) => {
+        if (p.milestone !== undefined) filed.set(n, p.milestone);
+        await f.api.updateIssue(n, p);
+      },
+      milestoneNumber: async (t) => (made.push(t), 7),
+    };
+    const out = handleGithubEvent(s, comment(50, "ed", "pc: PC-0001\ndecide: accepted\n\nAgreed."), at);
+    const log = await executeActions(s, out.actions, api, "bot", at);
+    const n = getChangeSet(s, "CS-001").issue!;
+    expect(filed.get(n)).toBe(7);
+    expect(made[0]).toBe("Public Comment Review");
+    expect(log.join("\n")).toContain('under milestone "Public Comment Review"');
+  });
+
   test("personReroutesCommittee", async () => {
     const s = store();
     // Seed routing.json so CS-001's derived plurality committee is "Core architects".
