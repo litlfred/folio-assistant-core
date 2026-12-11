@@ -263,6 +263,12 @@ Feature: the public comment store, its lifecycle and its change-sets
     When the store's config names a milestone and a change-set is added
     Then the change-set record carries that milestone
     And a milestone given when adding the change-set wins over the config's
+    And the issue section names the milestone, and the check warns about a live change-set under none
+
+  @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::watcherFilesIssueUnderMilestone
+  Scenario: the watcher files a change-set's issue under the change-set's GitHub milestone, creating the milestone when the repository has none of that title
+    When a decision on a comment opens an issue for a change-set that names a milestone
+    Then the new issue is filed under the repository milestone with that title
 
   @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::personReroutesCommittee
   Scenario: a person in the committee or editor lane can re-route a change-set to another committee with a reason; the move survives re-ingest, and agents cannot make it (bean se3i, issue #197)
