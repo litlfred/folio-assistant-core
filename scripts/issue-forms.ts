@@ -23,7 +23,7 @@ import { z } from "zod";
 
 import { BibReviewEntrySchema } from "../schemas/bib-review.ts";
 import { issueFormYaml, submissionJsonSchema } from "../schemas/structured-submission.ts";
-import { SUBMISSION_KINDS, bibReviewKind } from "../schemas/submission-kinds.ts";
+import { SUBMISSION_KINDS, bibReviewKind, panelKinds } from "../schemas/submission-kinds.ts";
 
 const LAYER = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const FORMS_DIR = join(LAYER, "templates", "issue-forms");
@@ -65,6 +65,21 @@ export function ioContracts(): Map<string, string> {
       { type: "object", required: ["kind", "record", "issue"], properties: { kind: { type: "string" }, from: { enum: ["record", "form"] }, record: {}, issue: { type: "object", required: ["number", "login", "association", "at"], properties: { number: { type: "integer" }, login: { type: "string" }, association: { type: "string" }, at: { type: "string" } } } } },
     ],
   }));
+  // Each panel kind is a skill of its own (owner, 2026-12-11: "each
+  // feedback type skill w/ contract, tool github issue"): its record in, and
+  // the transport's plan or read-back out, the same shape as the general one.
+  for (const k of panelKinds()) {
+    out.set(`schemas/skills/${k.name}/input.schema.json`, json({ $schema: DRAFT, ...submissionJsonSchema(k) }));
+    out.set(`schemas/skills/${k.name}/output.schema.json`, json({
+      $schema: DRAFT,
+      title: `${k.title}, filed`,
+      description: `What the GitHub issue transport gives back for a ${k.name} record: the plan a page or an agent follows to file it, or the record read back off its issue with who filed it.`,
+      oneOf: [
+        { type: "object", required: ["mode", "url", "title", "body"], properties: { mode: { enum: ["url", "paste"] }, url: { type: "string" }, title: { type: "string" }, body: { type: "string" } } },
+        { type: "object", required: ["kind", "record", "issue"], properties: { kind: { const: k.name }, from: { enum: ["record", "form"] }, record: {}, issue: { type: "object", required: ["number", "login", "association", "at"], properties: { number: { type: "integer" }, login: { type: "string" }, association: { type: "string" }, at: { type: "string" } } } } },
+      ],
+    }));
+  }
   out.set("schemas/skills/bib-review/input.schema.json", json({ $schema: DRAFT, ...submissionJsonSchema(bibReviewKind) }));
   out.set("schemas/skills/bib-review/output.schema.json", json({
     $schema: DRAFT,

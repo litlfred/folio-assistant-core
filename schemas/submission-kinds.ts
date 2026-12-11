@@ -6,6 +6,8 @@
  * | kind | its process | filed from |
  * |---|---|---|
  * | `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | a block's 📣 feedback link, or the form on GitHub |
+ * | `block-question` | `contributor-feedback.bpmn` | a block's panel (❓ Ask a question), or the form on GitHub |
+ * | `block-error` | `contributor-feedback.bpmn` | a block's panel (⚠ Report an error), or the form on GitHub |
  * | `bib-review` | `reference-adjudication.bpmn` (a specialisation of the harness's `adjudication.bpmn`) | a block's 📚 References pane, the `structured-submission` Tool, or the form on GitHub |
  * | `translation-adjudication` | the harness's `translation-review-adjudication.bpmn` | a block's 🌐 pane and the translation review page (the harness writes the record; it is read here by the same parser) |
  *
@@ -117,6 +119,12 @@ export const blockFeedbackKind: SubmissionKind<BlockFeedback> = {
   titlePrefix: "Feedback:",
   schema: BlockFeedbackSchema,
   recordTitle: (r) => `Feedback${r.content ? ` [${r.content}]` : ""}: ${[r.section, r.block].filter(Boolean).join(" — ")}`,
+  panel: {
+    heading: "📣 Leave a comment",
+    explain: "Anything else about this section: general, technical or editorial. Opens a short GitHub form that already names the section.",
+    word: "Feedback",
+    order: 30,
+  },
   summary: (r) =>
     [
       r.content ? `**Content:** \`${r.content}\`` : "",
@@ -148,6 +156,114 @@ export const blockFeedbackKind: SubmissionKind<BlockFeedback> = {
   ],
 };
 
+// ── block-question and block-error: one block, one form each ───────────────
+
+/** The facts the panel prefills: which document, section and block, and where. */
+const BLOCK_FACTS = {
+  content: z.string().min(1).optional(),
+  section: z.string().min(1).optional(),
+  block: z.string().min(1).optional(),
+  url: z.string().min(1).optional(),
+  source: z.string().min(1).optional(),
+};
+const BLOCK_FACT_FIELDS: readonly FormField[] = [
+  { id: "content", label: "Content", type: "input", path: "content" },
+  { id: "section", label: "Section", type: "input", path: "section" },
+  { id: "block", label: "Block", type: "input", path: "block" },
+  { id: "url", label: "On the site", type: "input", path: "url" },
+  { id: "source", label: "Source", type: "input", path: "source" },
+];
+const factLines = (r: { content?: string; block?: string; section?: string; source?: string; url?: string }) => [
+  r.content ? `**Content:** \`${r.content}\`` : "",
+  r.block ? `**Block:** \`${r.block}\`` : "",
+  r.section ? `**Section:** ${r.section}` : "",
+  r.source ? `**Source:** ${r.source}` : "",
+  r.url ? `**On the site:** ${r.url}` : "",
+];
+const where = (r: { content?: string; section?: string; block?: string }) =>
+  `${r.content ? ` [${r.content}]` : ""}: ${[r.section, r.block].filter(Boolean).join(" — ")}`;
+const tidy = (ls: string[]) => ls.filter((l, i, a) => l !== "" || a[i - 1] !== "");
+const PREFILLED =
+  "The fields under this note come from the link you clicked: leave them as they are, and write below them.";
+
+/** A question about one block: something a reader did not follow. */
+export const BlockQuestionSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    question: z.string().min(1),
+    tried: z.string().min(1).optional(),
+  })
+  .strict();
+export type BlockQuestion = z.infer<typeof BlockQuestionSchema>;
+
+export const blockQuestionKind: SubmissionKind<BlockQuestion> = {
+  name: "block-question",
+  title: "Question about the document",
+  description: "Ask about one section: a step you did not follow, a term, or why something holds. Opened from a block's panel on the site.",
+  label: "question",
+  titlePrefix: "Question:",
+  schema: BlockQuestionSchema,
+  recordTitle: (r) => `Question${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", `**Question:** ${r.question}`, r.tried ? `\n**What I read or tried:** ${r.tried}` : ""]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you for asking. ${PREFILLED} The editors answer on this issue, and a question that shows a gap in the text becomes a change.` },
+    ...BLOCK_FACT_FIELDS,
+    { id: "question", label: "Your question", type: "textarea", path: "question", required: true, description: "What you would like explained. Quote the words you mean if it helps." },
+    { id: "tried", label: "What you read or tried", type: "textarea", path: "tried", description: "Optional. Where you looked, or how far you got." },
+  ],
+  panel: {
+    heading: "❓ Ask a question",
+    explain: "Something you did not follow, a term, or why a step holds. Opens a short GitHub form that already names the section.",
+    word: "Question",
+    order: 10,
+  },
+};
+
+/** The kinds of error a reader can report. */
+export const BLOCK_ERROR_CATEGORIES = [
+  "Mathematical error",
+  "Physics or data error",
+  "Wrong or missing reference",
+  "Typo or wording",
+  "Broken link, formula or page",
+  "Other",
+] as const;
+
+/** An error a reader found in one block. */
+export const BlockErrorSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    category: z.enum(BLOCK_ERROR_CATEGORIES),
+    what: z.string().min(1),
+    correction: z.string().min(1).optional(),
+  })
+  .strict();
+export type BlockError = z.infer<typeof BlockErrorSchema>;
+
+export const blockErrorKind: SubmissionKind<BlockError> = {
+  name: "block-error",
+  title: "Error in the document",
+  description: "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. Opened from a block's panel on the site.",
+  label: "error-report",
+  titlePrefix: "Error:",
+  schema: BlockErrorSchema,
+  recordTitle: (r) => `Error${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", `**Category:** ${r.category}`, "", r.what, r.correction ? `\n**Correction:** ${r.correction}` : ""]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you for reporting it. ${PREFILLED} An editor checks the report; a confirmed error is fixed in a change and this issue is closed with it.` },
+    ...BLOCK_FACT_FIELDS,
+    { id: "category", label: "What kind of error?", type: "dropdown", path: "category", options: BLOCK_ERROR_CATEGORIES, required: true },
+    { id: "what", label: "What is wrong", type: "textarea", path: "what", required: true, description: "Quote the words, formula or step, and say why it is wrong." },
+    { id: "correction", label: "Correction", type: "textarea", path: "correction", description: "Optional. What it should say, if you know." },
+  ],
+  panel: {
+    heading: "⚠ Report an error",
+    explain: "A wrong step, value, reference or word, or a broken link or formula. Opens a short GitHub form that already names the section.",
+    word: "Error",
+    order: 20,
+  },
+};
+
 // ── translation-adjudication (the harness's record, read here) ─────────────
 
 /**
@@ -175,6 +291,8 @@ export const translationAdjudicationKind: SubmissionKind<z.infer<typeof Translat
 export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
   [bibReviewKind.name]: bibReviewKind,
   [blockFeedbackKind.name]: blockFeedbackKind,
+  [blockQuestionKind.name]: blockQuestionKind,
+  [blockErrorKind.name]: blockErrorKind,
   [translationAdjudicationKind.name]: translationAdjudicationKind,
 };
 
@@ -183,4 +301,11 @@ export function kindOfIssue(issue: { title?: string; labels?: readonly (string |
   const labels = new Set((issue.labels ?? []).map((l) => (typeof l === "string" ? l : l.name ?? "")));
   for (const k of Object.values(SUBMISSION_KINDS)) if (labels.has(k.label) || (issue.title ?? "").startsWith(k.titlePrefix)) return k;
   return undefined;
+}
+
+/** The kinds a reader files about one block from the panel, in the panel's order. */
+export function panelKinds(): SubmissionKind<any>[] {
+  return Object.values(SUBMISSION_KINDS)
+    .filter((k) => k.panel && k.form)
+    .sort((a, b) => a.panel!.order - b.panel!.order);
 }

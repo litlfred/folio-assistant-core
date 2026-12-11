@@ -5,7 +5,10 @@ import { join } from "node:path";
 import { issueBody as harnessTranslationIssueBody } from "@litlfred/cat-harness-tools/scripts/lib/translation-adjudication.ts";
 
 import { issueFormYaml, parseSubmission, submissionBody } from "./structured-submission.ts";
-import { bibReviewKind, blockFeedbackKind, kindOfIssue, translationAdjudicationKind } from "./submission-kinds.ts";
+import { bibReviewKind, blockErrorKind, blockFeedbackKind, blockQuestionKind, kindOfIssue, panelKinds, translationAdjudicationKind } from "./submission-kinds.ts";
+import { defaultBlockActions } from "../scripts/build-document-site.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import type { BibReview } from "./bib-review.ts";
 import { fromIssueEvent, ghCreateArgs, issueUrl, MAX_ISSUE_URL } from "../scripts/github-issue-transport.ts";
 import { staleForms } from "../scripts/issue-forms.ts";
@@ -82,6 +85,25 @@ describe("structured submission: one contract, GitHub as the transport", () => {
     expect(committed).toBe(issueFormYaml(blockFeedbackKind));
     // The ids the harness's feedback link prefills, and the review sheet reads, are kept.
     for (const id of ["content", "section", "block", "url", "source", "type", "comment", "proposed"]) expect(committed).toMatch(new RegExp(`^    id: ${id}$`, "m"));
+  });
+
+  test("feedbackKindsFromForms", () => {
+    // Each panel kind is read back from its own form, by its own contract.
+    const q = parseSubmission(blockQuestionKind, ["### Content", "", "doc", "", "### Block", "", "prose:x", "", "### Your question", "", "Why does q > 1?", "", "### What you read or tried", "", "_No response_"].join("\n"));
+    expect(q.ok && q.record).toEqual({ content: "doc", block: "prose:x", question: "Why does q > 1?" });
+    const e = parseSubmission(blockErrorKind, ["### Section", "", "Introduction", "", "### What kind of error?", "", "Typo or wording", "", "### What is wrong", "", "teh", "", "### Correction", "", "the"].join("\n"));
+    expect(e.ok && e.record).toEqual({ section: "Introduction", category: "Typo or wording", what: "teh", correction: "the" });
+    expect(parseSubmission(blockErrorKind, "### What kind of error?\n\nNot a category\n\n### What is wrong\n\nx").ok).toBe(false);
+    // The panel offers a button for each kind whose form the folio installed, in order.
+    expect(panelKinds().map((k) => k.name)).toEqual(["block-question", "block-error", "block-feedback"]);
+    const root = mkdtempSync(join(tmpdir(), "fk-"));
+    expect(defaultBlockActions(root, { repo: "o/r" }).feedbackKinds).toBeUndefined();
+    mkdirSync(join(root, ".github", "ISSUE_TEMPLATE"), { recursive: true });
+    for (const k of [blockErrorKind, blockQuestionKind]) writeFileSync(join(root, ".github", "ISSUE_TEMPLATE", `${k.name}.yml`), issueFormYaml(k));
+    const kinds = defaultBlockActions(root, { repo: "o/r" }).feedbackKinds!;
+    expect(kinds.map((k) => k.name)).toEqual(["block-question", "block-error"]);
+    expect(kinds[0]).toMatchObject({ template: "block-question.yml", title: "Question", heading: "❓ Ask a question" });
+    expect(kinds[0]!.fields).toEqual(["content", "section", "block", "url", "source", "question", "tried"]);
   });
 
   test("harnessTranslationRecordReadable", () => {

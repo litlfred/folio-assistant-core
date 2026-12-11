@@ -73,6 +73,7 @@ import { visit } from "unist-util-visit";
 import { findDeclarationFile, folioDir, readDeclaration, visualisationResolves, visualisationsOf, type CatHarnessDeclaration } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
 import { loadContributions, readHarnessConfig } from "@litlfred/cat-harness-tools/schemas/kg/harness-config.js";
 import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/git-refs.js";
+import { panelKinds } from "../schemas/submission-kinds.ts";
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
@@ -1825,10 +1826,18 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
   const repo = over.repo ?? process.env.GITHUB_REPOSITORY ?? (origin && GITHUB_ORIGIN.test(origin) ? ownerRepo(origin) : undefined);
   const template = over.template ?? DEFAULT_TEMPLATE;
   const fields = readIssueForm(repoRoot, template);
+  // One panel button per feedback kind whose form the folio has installed
+  // (`issue-forms.ts --install`): each opens its own form, prefilled.
+  const feedbackKinds = over.feedbackKinds ?? panelKinds().flatMap((k) => {
+    const form = `${k.name}.yml`;
+    const declared = readIssueForm(repoRoot, form);
+    return declared ? [{ name: k.name, template: form, fields: declared, title: k.panel!.word, heading: k.panel!.heading, explain: k.panel!.explain }] : [];
+  });
   return {
     ...(repo ? { repo } : {}),
     branch: over.branch ?? "main",
     ...(fields ? { template, templateFields: fields } : {}),
+    ...(feedbackKinds.length ? { feedbackKinds } : {}),
     ...(over.labels ? { labels: over.labels } : {}),
     ...(over.siteUrl ? { siteUrl: over.siteUrl } : {}),
     ...(over.content ? { content: over.content } : {}),

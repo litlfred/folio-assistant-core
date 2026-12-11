@@ -22,6 +22,12 @@ Feature: structured submission — one contract for every kind of review record,
     Then every committed form and IO contract equals what its kind generates
     And the block feedback form keeps the field ids the feedback link and review sheet read
 
+  @test:schemas/structured-submission.test.ts::structured_submission:_one_contract,_GitHub_as_the_transport::feedbackKindsFromForms
+  Scenario: each feedback type is its own kind, read from its own form, and a panel button once installed
+    When a reader files a question or an error report from its form on GitHub
+    Then each is read into its own kind's record, and a value outside the contract is refused
+    And a folio's block panel offers one button per kind whose form it has installed, in the kinds' order
+
   @test:schemas/structured-submission.test.ts::structured_submission:_one_contract,_GitHub_as_the_transport::harnessTranslationRecordReadable
   Scenario: the harness's translation review issue is read by the same parser
     When the harness writes a translation-adjudication issue body
