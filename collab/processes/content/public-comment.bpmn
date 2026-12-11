@@ -74,6 +74,7 @@
       </bpmn:lane>
       <bpmn:lane id="Lane_Editor" name="Editor" partitionElementRef="editor">
         <bpmn:documentation>The one lane that decides. Every decision carries one of five codes and, for every code but accepted, a reason the commenter is owed. A decision that does not change the document ends here; one that does goes on to the change phase.</bpmn:documentation>
+        <bpmn:flowNodeRef>Task_FileUnderMilestone</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_EditorDecides</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_ChangesDocument</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_Decided</bpmn:flowNodeRef>
@@ -128,6 +129,12 @@
       <bpmn:documentation>public-comment-changesets reroute, or cs-committee: &lt;TWG&gt; — &lt;why&gt; on GitHub from a person in the committee or editor lane. Moves the change-set to another TWG review committee and records who, when, from, to and why on the change-set record, so re-ingesting comments never resets it. Person-only (userTask): agents cannot re-route a change-set on their own.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="public-comment"/></bpmn:extensionElements>
       <bpmn:incoming>Flow_ToReroute</bpmn:incoming>
+      <bpmn:outgoing>Flow_RerouteToMilestone</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FileUnderMilestone" name="File the change-set under a milestone">
+      <bpmn:documentation>A change-set is an open question, and every open question sits under a milestone. The editor names one: an existing milestone, or a new title (the watcher creates it on GitHub when it files the issue). cs-milestone: &lt;title&gt; on the change-set's issue, or public-comment-changesets milestone &lt;CS&gt; --to "title" --by &lt;editor&gt;. The store's config.json milestone is the default a new change-set starts under; the editor may change it. Until one is chosen, the watcher asks the editor on the issue and the check warns. Editor only (userTask): agents and committee members cannot choose it. Skill changeset-milestone.</bpmn:documentation>
+      <bpmn:extensionElements><bootstrap.processes:skill ref="changeset-milestone"/></bpmn:extensionElements>
+      <bpmn:incoming>Flow_RerouteToMilestone</bpmn:incoming>
       <bpmn:outgoing>Flow_GroupedToAssign</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:task id="Task_Assign" name="Assign to committee members">
@@ -199,7 +206,8 @@
     <bpmn:sequenceFlow id="Flow_ToAssign" name="to be weighed" sourceRef="Gateway_Triage" targetRef="Task_ProposeChangeSets" />
     <bpmn:sequenceFlow id="Flow_ToGroup" sourceRef="Task_ProposeChangeSets" targetRef="Task_GroupChangeSets" />
     <bpmn:sequenceFlow id="Flow_ToReroute" sourceRef="Task_GroupChangeSets" targetRef="Task_RerouteChangeSet" />
-    <bpmn:sequenceFlow id="Flow_GroupedToAssign" sourceRef="Task_RerouteChangeSet" targetRef="Task_Assign" />
+    <bpmn:sequenceFlow id="Flow_RerouteToMilestone" sourceRef="Task_RerouteChangeSet" targetRef="Task_FileUnderMilestone" />
+    <bpmn:sequenceFlow id="Flow_GroupedToAssign" sourceRef="Task_FileUnderMilestone" targetRef="Task_Assign" />
     <bpmn:sequenceFlow id="Flow_EditorialDirect" name="plain editorial" sourceRef="Gateway_Triage" targetRef="Task_EditorDecides" />
     <bpmn:sequenceFlow id="Flow_ToRecommend" sourceRef="Task_Assign" targetRef="Task_CommitteeRecommends" />
     <bpmn:sequenceFlow id="Flow_ToDecide" sourceRef="Task_CommitteeRecommends" targetRef="Task_EditorDecides" />
@@ -279,6 +287,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_RerouteChangeSet_di" bpmnElement="Task_RerouteChangeSet">
         <dc:Bounds x="790" y="548" width="120" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FileUnderMilestone_di" bpmnElement="Task_FileUnderMilestone">
+        <dc:Bounds x="790" y="740" width="120" height="120" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Assign_di" bpmnElement="Task_Assign">
         <dc:Bounds x="790" y="388" width="120" height="120" />
@@ -360,9 +371,15 @@
         <di:waypoint x="765" y="608" />
         <di:waypoint x="790" y="608" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RerouteToMilestone_di" bpmnElement="Flow_RerouteToMilestone">
+        <di:waypoint x="850" y="668" />
+        <di:waypoint x="850" y="740" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_GroupedToAssign_di" bpmnElement="Flow_GroupedToAssign">
-        <di:waypoint x="850" y="548" />
-        <di:waypoint x="850" y="508" />
+        <di:waypoint x="790" y="800" />
+        <di:waypoint x="775" y="800" />
+        <di:waypoint x="775" y="448" />
+        <di:waypoint x="790" y="448" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ToRecommend_di" bpmnElement="Flow_ToRecommend">
         <di:waypoint x="910" y="448" />

@@ -270,6 +270,16 @@ Feature: the public comment store, its lifecycle and its change-sets
     When a decision on a comment opens an issue for a change-set that names a milestone
     Then the new issue is filed under the repository milestone with that title
 
+  @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::editorChoosesMilestone
+  Scenario: only an editor files a change-set under a milestone, an existing one or a new one
+    When a committee member, an agent and then an editor write `cs-milestone:` on a change-set's issue
+    Then only the editor's choice is recorded, in the history and in the issue section
+
+  @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::unfiledIssueAsksEditor
+  Scenario: an issue opened for a change-set under no milestone asks the editor to choose one
+    When the watcher opens an issue for a change-set with no milestone
+    Then it comments asking the editor for `cs-milestone: <title>`, and the section says none is chosen yet
+
   @test:scripts/public-comment.test.ts::change-sets_and_their_issues_(issue_#2183)::personReroutesCommittee
   Scenario: a person in the committee or editor lane can re-route a change-set to another committee with a reason; the move survives re-ingest, and agents cannot make it (bean se3i, issue #197)
     When a committee member re-routes a change-set with a reason, then again, then the store is re-ingested

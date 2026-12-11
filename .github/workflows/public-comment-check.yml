@@ -45,6 +45,13 @@ jobs:
       - env:
           STORE: ${{ inputs.store }}
         run: bun run folio-assistant-core/scripts/public-comment-changesets.ts check --store "$STORE"
+      - name: The decision log agrees with the change-sets
+        env:
+          STORE: ${{ inputs.store }}
+        run: |
+          if [ -f "$STORE/decision-log.json" ]; then
+            bun run folio-assistant-core/scripts/public-comment-decision-log.ts --store "$STORE" --check
+          fi
 
   reconcile:
     if: github.event_name != 'pull_request'
@@ -60,6 +67,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           STORE: ${{ inputs.store }}
         run: bun run folio-assistant-core/scripts/public-comment-changesets.ts reconcile --store "$STORE"
+      - name: Regenerate the decision log
+        env:
+          STORE: ${{ inputs.store }}
+        run: bun run folio-assistant-core/scripts/public-comment-decision-log.ts --store "$STORE"
       - name: Commit what it recorded
         env:
           STORE: ${{ inputs.store }}

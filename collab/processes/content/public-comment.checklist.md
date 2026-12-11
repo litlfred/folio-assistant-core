@@ -99,7 +99,7 @@ A frozen, line-numbered draft went out for public review.
 - Skill: `public-comment`.
 - What: public-comment-changesets reroute, or cs-committee: <TWG> — <why> on GitHub from a person in the committee or editor lane.
 - Record it: `workflow_complete` with `node: "Task_RerouteChangeSet"`.
-- next: → `Task_Assign` (Assign to committee members)
+- next: → `Task_FileUnderMilestone` (File the change-set under a milestone)
 
 ## Done — Decided, answer recorded (`EndEvent_Decided`)
 
@@ -113,7 +113,15 @@ A frozen, line-numbered draft went out for public review.
 - A subprocess (`Process_PublicCommentChange`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `EndEvent_Incorporated` (Incorporated in the document)
 
-### 9. Assign to committee members (`Task_Assign`)
+### 9. File the change-set under a milestone (`Task_FileUnderMilestone`)
+
+- Who: the `Editor` lane (role `editor`).
+- Skill: `changeset-milestone`.
+- What: A change-set is an open question, and every open question sits under a milestone.
+- Record it: `workflow_complete` with `node: "Task_FileUnderMilestone"`.
+- next: → `Task_Assign` (Assign to committee members)
+
+### 10. Assign to committee members (`Task_Assign`)
 
 - Who: the `Review coordinator` lane (role `review-coordinator`).
 - Skill: `public-comment`.
@@ -125,7 +133,7 @@ A frozen, line-numbered draft went out for public review.
 
 - The instance completes here. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
-### 10. Recommend a decision, with a rationale (`Task_CommitteeRecommends`)
+### 11. Recommend a decision, with a rationale (`Task_CommitteeRecommends`)
 
 - Who: the `Review committee` lane (role `reviewer`).
 - Skill: `public-comment`.
