@@ -71,6 +71,8 @@ export interface FormField {
   placeholder?: string;
   /** `textarea`: GitHub's syntax highlighting for the field. */
   render?: string;
+  /** `textarea`: code or output, drawn monospace by the block panel (any language). */
+  mono?: boolean;
 }
 
 /** What one kind of record is, and how it travels. */
@@ -96,6 +98,23 @@ export interface SubmissionKind<T = unknown> {
   form?: readonly FormField[];
   /** Fields a parsed form record gets that the form does not ask for (its `$schema`). */
   formDefaults?: Record<string, unknown>;
+  /**
+   * The kind as a button in a block's panel (✎ Improve), for a kind a reader
+   * files about one block from its form. The panel shows one button per
+   * such kind whose form the folio has installed (owner, 2026-12-11: "use
+   * templates … a nicer interface to collect feedback … each feedback type
+   * skill w/ contract, tool github issue"). Absent: no button.
+   */
+  panel?: {
+    /** The button's heading, with its icon. */
+    heading: string;
+    /** One line under it on what the button does. */
+    explain: string;
+    /** The word the issue's title starts with (the title is `<word> [content]: section — block`). */
+    word: string;
+    /** The panel's order: lower first. */
+    order: number;
+  };
 }
 
 /** The fence a kind's record travels in. */

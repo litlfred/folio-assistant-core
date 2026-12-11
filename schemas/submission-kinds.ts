@@ -6,6 +6,9 @@
  * | kind | its process | filed from |
  * |---|---|---|
  * | `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | a block's 📣 feedback link, or the form on GitHub |
+ * | `block-question` | `contributor-feedback.bpmn` | a block's panel (❓ Ask a question), or the form on GitHub |
+ * | `block-error` | `contributor-feedback.bpmn` | a block's panel (⚠ Report an error), or the form on GitHub |
+ * | `block-reproducer` | `contributor-feedback.bpmn` | a block's panel (🧪 Show it with code: any language, a tag), or the form on GitHub |
  * | `bib-review` | `reference-adjudication.bpmn` (a specialisation of the harness's `adjudication.bpmn`) | a block's 📚 References pane, the `structured-submission` Tool, or the form on GitHub |
  * | `translation-adjudication` | the harness's `translation-review-adjudication.bpmn` | a block's 🌐 pane and the translation review page (the harness writes the record; it is read here by the same parser) |
  *
@@ -15,6 +18,9 @@
  * @module folio-assistant-core/schemas/submission-kinds
  * @graphNode schema
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { z } from "zod";
 
 import {
@@ -117,6 +123,12 @@ export const blockFeedbackKind: SubmissionKind<BlockFeedback> = {
   titlePrefix: "Feedback:",
   schema: BlockFeedbackSchema,
   recordTitle: (r) => `Feedback${r.content ? ` [${r.content}]` : ""}: ${[r.section, r.block].filter(Boolean).join(" — ")}`,
+  panel: {
+    heading: "📣 Leave a comment",
+    explain: "Anything else about this section: general, technical or editorial. Opens a short GitHub form that already names the section.",
+    word: "Feedback",
+    order: 30,
+  },
   summary: (r) =>
     [
       r.content ? `**Content:** \`${r.content}\`` : "",
@@ -148,6 +160,156 @@ export const blockFeedbackKind: SubmissionKind<BlockFeedback> = {
   ],
 };
 
+// ── block-question and block-error: one block, one form each ───────────────
+
+/** The facts the panel prefills: which document, section and block, and where. */
+const BLOCK_FACTS = {
+  content: z.string().min(1).optional(),
+  section: z.string().min(1).optional(),
+  block: z.string().min(1).optional(),
+  url: z.string().min(1).optional(),
+  source: z.string().min(1).optional(),
+};
+const BLOCK_FACT_FIELDS: readonly FormField[] = [
+  { id: "content", label: "Content", type: "input", path: "content" },
+  { id: "section", label: "Section", type: "input", path: "section" },
+  { id: "block", label: "Block", type: "input", path: "block" },
+  { id: "url", label: "On the site", type: "input", path: "url" },
+  { id: "source", label: "Source", type: "input", path: "source" },
+];
+const factLines = (r: { content?: string; block?: string; section?: string; source?: string; url?: string }) => [
+  r.content ? `**Content:** \`${r.content}\`` : "",
+  r.block ? `**Block:** \`${r.block}\`` : "",
+  r.section ? `**Section:** ${r.section}` : "",
+  r.source ? `**Source:** ${r.source}` : "",
+  r.url ? `**On the site:** ${r.url}` : "",
+];
+const where = (r: { content?: string; section?: string; block?: string }) =>
+  `${r.content ? ` [${r.content}]` : ""}: ${[r.section, r.block].filter(Boolean).join(" — ")}`;
+const tidy = (ls: string[]) => ls.filter((l, i, a) => l !== "" || a[i - 1] !== "");
+const PREFILLED =
+  "The fields under this note come from the link you clicked: leave them as they are, and write below them.";
+
+/** A question about one block: something a reader did not follow. */
+export const BlockQuestionSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    question: z.string().min(1),
+    tried: z.string().min(1).optional(),
+  })
+  .strict();
+export type BlockQuestion = z.infer<typeof BlockQuestionSchema>;
+
+export const blockQuestionKind: SubmissionKind<BlockQuestion> = {
+  name: "block-question",
+  title: "Question about the document",
+  description: "Ask about one section: a step you did not follow, a term, or why something holds. Opened from a block's panel on the site.",
+  label: "question",
+  titlePrefix: "Question:",
+  schema: BlockQuestionSchema,
+  recordTitle: (r) => `Question${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", `**Question:** ${r.question}`, r.tried ? `\n**What I read or tried:** ${r.tried}` : ""]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you for asking. ${PREFILLED} The editors answer on this issue, and a question that shows a gap in the text becomes a change.` },
+    ...BLOCK_FACT_FIELDS,
+    { id: "question", label: "Your question", type: "textarea", path: "question", required: true, description: "What you would like explained. Quote the words you mean if it helps." },
+    { id: "tried", label: "What you read or tried", type: "textarea", path: "tried", description: "Optional. Where you looked, or how far you got." },
+  ],
+  panel: {
+    heading: "❓ Ask a question",
+    explain: "Something you did not follow, a term, or why a step holds. Opens a short GitHub form that already names the section.",
+    word: "Question",
+    order: 10,
+  },
+};
+
+/** The kinds of error a reader can report. */
+export const BLOCK_ERROR_CATEGORIES = [
+  "Mathematical error",
+  "Physics or data error",
+  "Wrong or missing reference",
+  "Typo or wording",
+  "Broken link, formula or page",
+  "Other",
+] as const;
+
+/** An error a reader found in one block. */
+export const BlockErrorSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    category: z.enum(BLOCK_ERROR_CATEGORIES),
+    what: z.string().min(1),
+  })
+  .strict();
+export type BlockError = z.infer<typeof BlockErrorSchema>;
+
+export const blockErrorKind: SubmissionKind<BlockError> = {
+  name: "block-error",
+  title: "Error in the document",
+  description: "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. A report, not a fix. Opened from a block's panel on the site.",
+  label: "error-report",
+  titlePrefix: "Error:",
+  schema: BlockErrorSchema,
+  recordTitle: (r) => `Error${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", `**Category:** ${r.category}`, "", r.what]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you for reporting it. ${PREFILLED} An editor checks the report; a confirmed error is fixed in a change and this issue is closed with it.` },
+    ...BLOCK_FACT_FIELDS,
+    { id: "category", label: "What kind of error?", type: "dropdown", path: "category", options: BLOCK_ERROR_CATEGORIES, required: true },
+    { id: "what", label: "What is wrong", type: "textarea", path: "what", required: true, description: "Quote the words, formula or step, and say why it is wrong. A fix goes in a pull request, not here." },
+  ],
+  panel: {
+    heading: "⚠ Report an error",
+    explain: "A wrong step, value, reference or word, or a broken link or formula. Opens a short GitHub form that already names the section.",
+    word: "Error",
+    order: 20,
+  },
+};
+
+/**
+ * The languages a reproducer may be in. A tag, not a kind: the form is the
+ * same whatever the language (owner, 2026-12-11: "coding languages are just
+ * tags … why need separate form?").
+ */
+export const REPRODUCER_LANGUAGES = ["Lean", "Python", "Rust", "TypeScript", "Shell", "Other"] as const;
+
+/** A problem in one block, shown by code that reproduces it. A report, never a fix. */
+export const BlockReproducerSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    language: z.enum(REPRODUCER_LANGUAGES),
+    problem: z.string().min(1),
+    code: z.string().min(1),
+    output: z.string().min(1),
+  })
+  .strict();
+export type BlockReproducer = z.infer<typeof BlockReproducerSchema>;
+
+export const blockReproducerKind: SubmissionKind<BlockReproducer> = {
+  name: "block-reproducer",
+  title: "Problem shown by code",
+  description: "Report a problem in one section with code that shows it: a Lean counterexample, a failing test, a wrong number. A report, not a fix: a fix goes in a pull request.",
+  label: "reproducer",
+  titlePrefix: "Reproducer:",
+  schema: BlockReproducerSchema,
+  recordTitle: (r) => `Reproducer${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", `**Language:** ${r.language}`, "", r.problem, "", "**Code:**", "", "```", r.code, "```", "", "**Command and output:**", "", "```", r.output, "```"]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you. ${PREFILLED} This reports a problem; a fix goes in a pull request.` },
+    ...BLOCK_FACT_FIELDS,
+    { id: "language", label: "Language", type: "dropdown", path: "language", options: REPRODUCER_LANGUAGES, required: true },
+    { id: "problem", label: "What is wrong", type: "textarea", path: "problem", required: true, description: "The claim or value, and what the code shows instead." },
+    { id: "code", label: "Code that shows it", type: "textarea", path: "code", required: true, mono: true, description: "Minimal and self-contained, runnable against this repository's main branch." },
+    { id: "output", label: "Command and output", type: "textarea", path: "output", required: true, mono: true, description: "The exact command you ran and what it printed." },
+  ],
+  panel: {
+    heading: "🧪 Show it with code",
+    explain: "A problem shown by code: a Lean counterexample, a failing test, a wrong number. Any language. Opens a short GitHub form that already names the section.",
+    word: "Reproducer",
+    order: 25,
+  },
+};
+
 // ── translation-adjudication (the harness's record, read here) ─────────────
 
 /**
@@ -175,6 +337,9 @@ export const translationAdjudicationKind: SubmissionKind<z.infer<typeof Translat
 export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
   [bibReviewKind.name]: bibReviewKind,
   [blockFeedbackKind.name]: blockFeedbackKind,
+  [blockQuestionKind.name]: blockQuestionKind,
+  [blockErrorKind.name]: blockErrorKind,
+  [blockReproducerKind.name]: blockReproducerKind,
   [translationAdjudicationKind.name]: translationAdjudicationKind,
 };
 
@@ -183,4 +348,96 @@ export function kindOfIssue(issue: { title?: string; labels?: readonly (string |
   const labels = new Set((issue.labels ?? []).map((l) => (typeof l === "string" ? l : l.name ?? "")));
   for (const k of Object.values(SUBMISSION_KINDS)) if (labels.has(k.label) || (issue.title ?? "").startsWith(k.titlePrefix)) return k;
   return undefined;
+}
+
+/** The kinds a reader files about one block from the panel, in the panel's order. */
+export function panelKinds(): SubmissionKind<any>[] {
+  return Object.values(SUBMISSION_KINDS)
+    .filter((k) => k.panel && k.form)
+    .sort((a, b) => a.panel!.order - b.panel!.order);
+}
+
+/**
+ * A button a folio adds to the block panel for an issue form of its own
+ * (`.github/feedback-panel.json`, an array of these). The form, under
+ * `.github/ISSUE_TEMPLATE/`, is the contract: such a kind is the folio's, so
+ * this layer does not know its record. `prefill` maps a form field to the
+ * block fact it takes (`{ "declaration": "block" }`).
+ */
+export const FolioPanelEntrySchema = z
+  .object({
+    form: z.string().regex(/^[\w.-]+\.ya?ml$/),
+    heading: z.string().min(1),
+    explain: z.string().min(1),
+    word: z.string().min(1),
+    order: z.number(),
+    prefill: z.record(z.string(), z.enum(["block", "section", "source", "page", "url", "content"])).optional(),
+  })
+  .strict();
+export type FolioPanelEntry = z.infer<typeof FolioPanelEntrySchema>;
+export const FOLIO_PANEL_FILE = ".github/feedback-panel.json";
+
+/** The folio's own panel entries; none when it has no file. A malformed file is an error, not silence. */
+export function folioPanelEntries(repoRoot: string): FolioPanelEntry[] {
+  const p = join(repoRoot, FOLIO_PANEL_FILE);
+  if (!existsSync(p)) return [];
+  const parsed = z.array(FolioPanelEntrySchema).safeParse(JSON.parse(readFileSync(p, "utf8")));
+  if (!parsed.success) throw new Error(`${FOLIO_PANEL_FILE}: ${parsed.error.message}`);
+  return parsed.data;
+}
+
+/** A form field as the block panel draws it (cat-harness-tools `FeedbackField`). */
+export interface PanelField {
+  id: string;
+  label: string;
+  type: "input" | "textarea" | "dropdown" | "markdown";
+  description?: string;
+  placeholder?: string;
+  options?: string[];
+  required?: boolean;
+  mono?: boolean;
+  value?: string;
+}
+
+/** The kind's form as the panel draws it: no record paths, checkboxes left to GitHub. */
+export function panelForm(kind: SubmissionKind<any>): PanelField[] {
+  return (kind.form ?? []).flatMap((f): PanelField[] =>
+    f.type === "checkboxes"
+      ? []
+      : [{
+          id: f.id, label: f.label, type: f.type,
+          ...(f.description ? { description: f.description } : {}),
+          ...(f.placeholder ? { placeholder: f.placeholder } : {}),
+          ...(f.options ? { options: [...f.options] } : {}),
+          ...(f.required ? { required: true } : {}),
+          ...(f.mono || f.render ? { mono: true } : {}),
+          ...(f.value ? { value: f.value } : {}),
+        }],
+  );
+}
+
+/**
+ * A folio's own issue form (YAML) as the panel draws it, or undefined when it
+ * cannot be read (the button then opens GitHub's form directly).
+ */
+export function panelFormFromYaml(text: string): PanelField[] | undefined {
+  const parse = (globalThis as { Bun?: { YAML?: { parse(t: string): unknown } } }).Bun?.YAML?.parse;
+  if (!parse) return undefined;
+  let doc: { body?: { type?: string; id?: string; attributes?: Record<string, unknown>; validations?: { required?: boolean } }[] };
+  try { doc = parse(text) as typeof doc; } catch { return undefined; }
+  const out: PanelField[] = [];
+  for (const b of doc?.body ?? []) {
+    const a = b.attributes ?? {};
+    if (b.type === "markdown") { out.push({ id: "", label: "", type: "markdown", value: String(a.value ?? "") }); continue; }
+    if (!b.id || !["input", "textarea", "dropdown"].includes(b.type ?? "")) continue;
+    out.push({
+      id: b.id, label: String(a.label ?? b.id), type: b.type as PanelField["type"],
+      ...(a.description ? { description: String(a.description) } : {}),
+      ...(a.placeholder ? { placeholder: String(a.placeholder) } : {}),
+      ...(Array.isArray(a.options) ? { options: a.options.map(String) } : {}),
+      ...(b.validations?.required ? { required: true } : {}),
+      ...(a.render ? { mono: true } : {}),
+    });
+  }
+  return out;
 }

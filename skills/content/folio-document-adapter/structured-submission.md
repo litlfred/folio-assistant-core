@@ -43,7 +43,10 @@ one record.
 
 | kind | process it reaches | filed from |
 |---|---|---|
-| `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | a block's 📣 link, or its form |
+| `block-question` | `contributor-feedback.bpmn` | the panel's ❓ button, or its form (skill `block-question`) |
+| `block-error` | `contributor-feedback.bpmn` | the panel's ⚠ button, or its form (skill `block-error`) |
+| `block-reproducer` | `contributor-feedback.bpmn` | the panel's 🧪 button (any language: a tag, not a kind), or its form (skill `block-reproducer`) |
+| `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | the panel's 📣 button (the one 📣 link on a folio without kinds), or its form (skill `block-feedback`) |
 | `bib-review` | `reference-adjudication.bpmn` | a block's ⋮ → 📚 References, the Tool, or its form (skill `bib-review`) |
 | `translation-adjudication` | the harness's `translation-review-adjudication.bpmn` | the 🌐 pane and the translation review page; the harness writes it, this parser reads it |
 
@@ -98,7 +101,17 @@ bun run folio-assistant-core/scripts/issue-forms.ts --install <folio root>
 ```
 
 copies every kind's form into `.github/ISSUE_TEMPLATE/`. The 📣 feedback link
-uses `block-feedback.yml` when it is there.
+uses `block-feedback.yml` when it is there, and a block's panel shows one
+button per kind that has a `panel` entry and whose form is installed
+(`defaultBlockActions` → `feedbackKinds`), each opening its own form with the
+block's facts prefilled.
+
+A folio adds buttons for issue forms of its own in
+`.github/feedback-panel.json`: an array of `{ form, heading, explain, word,
+order, prefill? }` (`FolioPanelEntrySchema`). There the form is the
+contract, since the kind is the folio's; `prefill` maps a form field to the
+block fact it takes (`{ "declaration": "block" }`). `order` places the
+button among the kinds' (question 10, error 20, reproducer 25, comment 30).
 
 ## The QA check
 

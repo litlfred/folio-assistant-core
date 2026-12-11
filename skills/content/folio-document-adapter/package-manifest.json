@@ -4,6 +4,10 @@
   "description": "Authoring skills for structured prose folios — policy guidance, standards, reports, books — with no Lean formalization and no required LaTeX toolchain",
   "skills": [
     "block-actions",
+    "block-error",
+    "block-feedback",
+    "block-question",
+    "block-reproducer",
     "changeset-milestone",
     "document-authoring",
     "document-publishing",
