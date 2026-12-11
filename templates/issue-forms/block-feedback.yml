@@ -45,11 +45,6 @@ body:
     id: comment
     attributes:
       label: "Comment"
-      description: "What should change, and why."
+      description: "What you think about this section, and why. To propose new wording, use ✍ Suggest a change on the site instead."
     validations:
       required: true
-  - type: textarea
-    id: proposed
-    attributes:
-      label: "Proposed change"
-      description: "Optional. New wording, or what the text should do."

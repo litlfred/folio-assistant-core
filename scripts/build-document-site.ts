@@ -73,7 +73,7 @@ import { visit } from "unist-util-visit";
 import { findDeclarationFile, folioDir, readDeclaration, visualisationResolves, visualisationsOf, type CatHarnessDeclaration } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
 import { loadContributions, readHarnessConfig } from "@litlfred/cat-harness-tools/schemas/kg/harness-config.js";
 import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/git-refs.js";
-import { folioPanelEntries, panelForm, panelFormFromYaml, panelKinds } from "../schemas/submission-kinds.ts";
+import { blockSuggestionKind, folioPanelEntries, panelForm, panelFormFromYaml, panelKinds } from "../schemas/submission-kinds.ts";
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
@@ -1821,7 +1821,10 @@ export async function documentBlocks(
  * issue form is the folio's `.github/ISSUE_TEMPLATE/block-feedback.yml` when
  * it has one. Explicit options win.
  */
-export function defaultBlockActions(repoRoot: string, over: Partial<BlockActionsConfig> = {}): BlockActionsConfig {
+/** The page config, with the ✍ editor's issue form (cat-harness-tools `suggestTemplate`; named here too, so a tools pin that predates it still typechecks). */
+export type BlockActionsWithSuggest = BlockActionsConfig & { suggestTemplate?: string };
+
+export function defaultBlockActions(repoRoot: string, over: Partial<BlockActionsWithSuggest> = {}): BlockActionsWithSuggest {
   const origin = detectRepoUrl(repoRoot);
   const repo = over.repo ?? process.env.GITHUB_REPOSITORY ?? (origin && GITHUB_ORIGIN.test(origin) ? ownerRepo(origin) : undefined);
   const template = over.template ?? DEFAULT_TEMPLATE;
@@ -1842,11 +1845,15 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
       return declared ? [{ order: e.order, kind: { name: e.form.replace(/\.ya?ml$/, ""), template: e.form, fields: declared, title: e.word, heading: e.heading, explain: e.explain, ...(e.prefill ? { prefill: e.prefill } : {}), ...(drawn ? { form: drawn } : {}) } }] : [];
     }),
   ].sort((a, b) => a.order - b.order).map((x) => x.kind);
+  // The ✍ editor files through the suggestion form when it is installed: a
+  // repository with blank issues off turns its plain issue away.
+  const suggestTemplate = over.suggestTemplate ?? (readIssueForm(repoRoot, `${blockSuggestionKind.name}.yml`) ? `${blockSuggestionKind.name}.yml` : undefined);
   return {
     ...(repo ? { repo } : {}),
     branch: over.branch ?? "main",
     ...(fields ? { template, templateFields: fields } : {}),
     ...(feedbackKinds.length ? { feedbackKinds } : {}),
+    ...(suggestTemplate ? { suggestTemplate } : {}),
     ...(over.labels ? { labels: over.labels } : {}),
     ...(over.siteUrl ? { siteUrl: over.siteUrl } : {}),
     ...(over.content ? { content: over.content } : {}),

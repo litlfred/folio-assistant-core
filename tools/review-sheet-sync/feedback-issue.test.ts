@@ -55,7 +55,7 @@ describe("feedback issues become Contributor Feedback rows", () => {
   test("sharedFormIds", () => {
     const yml = readFileSync(join(import.meta.dir, "../../templates/issue-forms/block-feedback.yml"), "utf8");
     const ids = [...yml.matchAll(/^\s+id:\s*(\S+)\s*$/gm)].map((m) => m[1]);
-    expect(ids).toEqual(["content", "section", "block", "url", "source", "type", "comment", "proposed"]);
+    expect(ids).toEqual(["content", "section", "block", "url", "source", "type", "comment"]);
   });
 });
 

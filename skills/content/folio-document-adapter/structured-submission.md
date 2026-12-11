@@ -46,6 +46,7 @@ one record.
 | `block-question` | `contributor-feedback.bpmn` | the panel's ❓ button, or its form (skill `block-question`) |
 | `block-error` | `contributor-feedback.bpmn` | the panel's ⚠ button, or its form (skill `block-error`) |
 | `block-reproducer` | `contributor-feedback.bpmn` | the panel's 🧪 button (any language: a tag, not a kind), or its form (skill `block-reproducer`) |
+| `block-suggestion` | `contributor-feedback.bpmn` | the ✍ suggest editor, which fills its form when the folio installed it (skill `block-suggestion`) |
 | `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | the panel's 📣 button (the one 📣 link on a folio without kinds), or its form (skill `block-feedback`) |
 | `bib-review` | `reference-adjudication.bpmn` | a block's ⋮ → 📚 References, the Tool, or its form (skill `bib-review`) |
 | `translation-adjudication` | the harness's `translation-review-adjudication.bpmn` | the 🌐 pane and the translation review page; the harness writes it, this parser reads it |

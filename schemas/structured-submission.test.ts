@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { issueBody as harnessTranslationIssueBody } from "@litlfred/cat-harness-tools/scripts/lib/translation-adjudication.ts";
 
 import { issueFormYaml, parseSubmission, submissionBody } from "./structured-submission.ts";
-import { bibReviewKind, blockErrorKind, blockFeedbackKind, blockReproducerKind, blockQuestionKind, kindOfIssue, panelForm, panelKinds, translationAdjudicationKind } from "./submission-kinds.ts";
+import { bibReviewKind, blockErrorKind, blockFeedbackKind, blockReproducerKind, blockQuestionKind, blockSuggestionKind, kindOfIssue, panelForm, panelKinds, translationAdjudicationKind } from "./submission-kinds.ts";
 import { defaultBlockActions } from "../scripts/build-document-site.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -84,7 +84,7 @@ describe("structured submission: one contract, GitHub as the transport", () => {
     const committed = readFileSync(join(import.meta.dir, "..", "templates", "issue-forms", "block-feedback.yml"), "utf8");
     expect(committed).toBe(issueFormYaml(blockFeedbackKind));
     // The ids the harness's feedback link prefills, and the review sheet reads, are kept.
-    for (const id of ["content", "section", "block", "url", "source", "type", "comment", "proposed"]) expect(committed).toMatch(new RegExp(`^    id: ${id}$`, "m"));
+    for (const id of ["content", "section", "block", "url", "source", "type", "comment"]) expect(committed).toMatch(new RegExp(`^    id: ${id}$`, "m"));
   });
 
   test("feedbackKindsFromForms", () => {
@@ -119,6 +119,20 @@ describe("structured submission: one contract, GitHub as the transport", () => {
     expect(withOwn[1]!.form).toEqual([{ id: "declaration", label: "declaration", type: "input" }]);
     writeFileSync(join(root, ".github", "feedback-panel.json"), JSON.stringify([{ form: "x.yml" }]));
     expect(() => defaultBlockActions(root, { repo: "o/r" })).toThrow();
+  });
+
+  test("suggestionFromEditor", () => {
+    // The ✍ editor's change is a kind of its own, with no panel button.
+    expect(panelKinds().map((k) => k.name)).not.toContain("block-suggestion");
+    const s = parseSubmission(blockSuggestionKind, ["### Block", "", "prose:x", "", "### Suggested change", "", "```diff", "-old", "+new", "```", "", "### Why", "", "Clearer."].join("\n"));
+    expect(s.ok && s.record).toEqual({ block: "prose:x", change: "-old\n+new", why: "Clearer." });
+    expect(issueFormYaml(blockSuggestionKind)).toContain("render: diff");
+    // The page config names its form only once the folio installed it.
+    const root = mkdtempSync(join(tmpdir(), "sg-"));
+    expect(defaultBlockActions(root, { repo: "o/r" }).suggestTemplate).toBeUndefined();
+    mkdirSync(join(root, ".github", "ISSUE_TEMPLATE"), { recursive: true });
+    writeFileSync(join(root, ".github", "ISSUE_TEMPLATE", "block-suggestion.yml"), issueFormYaml(blockSuggestionKind));
+    expect(defaultBlockActions(root, { repo: "o/r" }).suggestTemplate).toBe("block-suggestion.yml");
   });
 
   test("harnessTranslationRecordReadable", () => {

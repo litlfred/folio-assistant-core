@@ -110,6 +110,7 @@ export const BlockFeedbackSchema = z
     source: z.string().min(1).optional(),
     type: z.enum(["General", "Technical", "Editorial"]),
     comment: z.string().min(1),
+    /** Read from issues filed before the form dropped the field (2026-12-11); the form no longer asks for it. */
     proposed: z.string().min(1).optional(),
   })
   .strict();
@@ -155,8 +156,7 @@ export const blockFeedbackKind: SubmissionKind<BlockFeedback> = {
     { id: "url", label: "On the site", type: "input", path: "url" },
     { id: "source", label: "Source", type: "input", path: "source" },
     { id: "type", label: "Type", type: "dropdown", path: "type", options: ["General", "Technical", "Editorial"], required: true },
-    { id: "comment", label: "Comment", type: "textarea", path: "comment", description: "What should change, and why.", required: true },
-    { id: "proposed", label: "Proposed change", type: "textarea", path: "proposed", description: "Optional. New wording, or what the text should do." },
+    { id: "comment", label: "Comment", type: "textarea", path: "comment", description: "What you think about this section, and why. To propose new wording, use ✍ Suggest a change on the site instead.", required: true },
   ],
 };
 
@@ -310,6 +310,41 @@ export const blockReproducerKind: SubmissionKind<BlockReproducer> = {
   },
 };
 
+// ── block-suggestion: the ✍ editor's change ─────────────────────────────────
+
+/**
+ * New wording for one block, made in the ✍ suggest editor: the diff it
+ * computed and the reader's reason. Not a panel button: the editor files it,
+ * through this form when the folio installed it (`suggestTemplate` in the
+ * page config). An editor takes it into a pull request; the issue is a
+ * proposal, never the change itself (owner, 2026-12-11: "a fix goes in a PR").
+ */
+export const BlockSuggestionSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    change: z.string().min(1),
+    why: z.string().min(1),
+  })
+  .strict();
+export type BlockSuggestion = z.infer<typeof BlockSuggestionSchema>;
+
+export const blockSuggestionKind: SubmissionKind<BlockSuggestion> = {
+  name: "block-suggestion",
+  title: "Suggested change to the document",
+  description: "New wording for one section, made in the ✍ suggest editor on the site: the change as a diff, and why. An editor takes it into a pull request.",
+  label: "suggestion",
+  titlePrefix: "Suggested edit:",
+  schema: BlockSuggestionSchema,
+  recordTitle: (r) => `Suggested edit${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", "**Suggested change:**", "", "```diff", r.change, "```", "", `**Why:** ${r.why}`]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you. ${PREFILLED} The change came from the ✍ editor on the site; an editor checks it and makes it in a pull request that closes this issue.` },
+    ...BLOCK_FACT_FIELDS.filter((f) => f.id === "block" || f.id === "url" || f.id === "source"),
+    { id: "change", label: "Suggested change", type: "textarea", path: "change", required: true, render: "diff", description: "The change as a diff of the block's source. The editor fills this in." },
+    { id: "why", label: "Why", type: "textarea", path: "why", required: true, description: "What should change, and why." },
+  ],
+};
+
 // ── translation-adjudication (the harness's record, read here) ─────────────
 
 /**
@@ -340,6 +375,7 @@ export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
   [blockQuestionKind.name]: blockQuestionKind,
   [blockErrorKind.name]: blockErrorKind,
   [blockReproducerKind.name]: blockReproducerKind,
+  [blockSuggestionKind.name]: blockSuggestionKind,
   [translationAdjudicationKind.name]: translationAdjudicationKind,
 };
 
