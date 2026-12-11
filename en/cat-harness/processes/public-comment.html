@@ -233,7 +233,7 @@
 </h1>
     
 
-<p><code class="language-plaintext highlighter-rouge">Process_PublicComment</code> · strict · 10 step(s)</p>
+<p><code class="language-plaintext highlighter-rouge">Process_PublicComment</code> · strict · 11 step(s)</p>
 
 <p>A frozen, line-numbered draft went out for public review. This is what
 happens to ONE comment that comes back: placed on the block it cites,
@@ -253,6 +253,7 @@ public-comment.</p>
 <button type="button" class="pt-mark" data-task="Task_ProposeChangeSets" style="left:35.61%;top:19.88%" aria-expanded="false" aria-label="About step: Propose change-sets, as records with no issue yet" title="About: Propose change-sets, as records with no issue yet">i</button>
 <button type="button" class="pt-mark" data-task="Task_GroupChangeSets" style="left:44.34%;top:55.65%" aria-expanded="false" aria-label="About step: Agree each change-set's requirements on its issue" title="About: Agree each change-set's requirements on its issue">i</button>
 <button type="button" class="pt-mark" data-task="Task_RerouteChangeSet" style="left:54.87%;top:55.65%" aria-expanded="false" aria-label="About step: Re-route to another committee" title="About: Re-route to another committee">i</button>
+<button type="button" class="pt-mark" data-task="Task_FileUnderMilestone" style="left:54.87%;top:83.53%" aria-expanded="false" aria-label="About step: File the change-set under a milestone" title="About: File the change-set under a milestone">i</button>
 <button type="button" class="pt-mark" data-task="Task_Assign" style="left:54.87%;top:36.82%" aria-expanded="false" aria-label="About step: Assign to committee members" title="About: Assign to committee members">i</button>
 <button type="button" class="pt-mark" data-task="Task_CommitteeRecommends" style="left:65.78%;top:55.65%" aria-expanded="false" aria-label="About step: Recommend a decision, with a rationale" title="About: Recommend a decision, with a rationale">i</button>
 <button type="button" class="pt-mark" data-task="Task_EditorDecides" style="left:65.78%;top:73.53%" aria-expanded="false" aria-label="About step: Decide, weighing the recommendations" title="About: Decide, weighing the recommendations">i</button>
@@ -540,7 +541,7 @@ public-comment.</p>
 </h2>
     
 
-<p>Every one of the 10 step(s) is documented.</p>
+<p>Every one of the 11 step(s) is documented.</p>
 
 <div class="table-wrapper"><table>
   <thead>
@@ -581,6 +582,12 @@ public-comment.</p>
       <td>Review committee</td>
       <td><a href="../../../en/cat-harness/processes/skills/public-comment.html"><code class="language-plaintext highlighter-rouge">public-comment</code></a></td>
       <td>public-comment-changesets reroute, or cs-committee: &lt;TWG&gt; — &lt;why&gt; on GitHub from a person in the committee or editor lane. Moves the change-set to another TWG review committee and records who, when, from, to and why on the change-set record, so re-ingesting comments never resets it. Person-only (userTask): agents cannot re-route a change-set on their own.</td>
+    </tr>
+    <tr>
+      <td><a id="step-Task_FileUnderMilestone"></a><strong>File the change-set under a milestone</strong><br /><code class="language-plaintext highlighter-rouge">Task_FileUnderMilestone</code></td>
+      <td>Editor</td>
+      <td><a href="../../../en/cat-harness/processes/skills/changeset-milestone.html"><code class="language-plaintext highlighter-rouge">changeset-milestone</code></a></td>
+      <td>A change-set is an open question, and every open question sits under a milestone. The editor names one: an existing milestone, or a new title (the watcher creates it on GitHub when it files the issue). cs-milestone: &lt;title&gt; on the change-set’s issue, or public-comment-changesets milestone &lt;CS&gt; –to “title” –by &lt;editor&gt;. The store’s config.json milestone is the default a new change-set starts under; the editor may change it. Until one is chosen, the watcher asks the editor on the issue and the check warns. Editor only (userTask): agents and committee members cannot choose it. Skill changeset-milestone.</td>
     </tr>
     <tr>
       <td><a id="step-Task_Assign"></a><strong>Assign to committee members</strong><br /><code class="language-plaintext highlighter-rouge">Task_Assign</code></td>

@@ -982,6 +982,10 @@ answered with why it changed nothing.</p>
       <td>re-route the change-set to another TWG review committee, with a reason (<code class="language-plaintext highlighter-rouge">Task_RerouteChangeSet</code>, person-only; also <code class="language-plaintext highlighter-rouge">reroute &lt;CS-012&gt; --to &lt;TWG&gt; --why "reason" --by &lt;login&gt;</code>)</td>
     </tr>
     <tr>
+      <td><code class="language-plaintext highlighter-rouge">cs-milestone: &lt;title&gt;</code></td>
+      <td>file the change-set under a milestone, an existing one or a new one (<code class="language-plaintext highlighter-rouge">Task_FileUnderMilestone</code>, editor only; also <code class="language-plaintext highlighter-rouge">milestone &lt;CS-012&gt; --to "title" --by &lt;editor&gt;</code>; skill <code class="language-plaintext highlighter-rouge">changeset-milestone</code>)</td>
+    </tr>
+    <tr>
       <td><code class="language-plaintext highlighter-rouge">cs-merge: CS-087</code></td>
       <td>fold CS-087 in; its issue is linked, and closed with a pointer (or adopted, if this one had none)</td>
     </tr>
