@@ -104,6 +104,14 @@ describe("structured submission: one contract, GitHub as the transport", () => {
     expect(kinds.map((k) => k.name)).toEqual(["block-question", "block-error"]);
     expect(kinds[0]).toMatchObject({ template: "block-question.yml", title: "Question", heading: "❓ Ask a question" });
     expect(kinds[0]!.fields).toEqual(["content", "section", "block", "url", "source", "question", "tried"]);
+    // A folio's own form joins the panel from .github/feedback-panel.json, in order.
+    writeFileSync(join(root, ".github", "ISSUE_TEMPLATE", "lean-counterexample.yml"), "name: L\nbody:\n  - type: input\n    id: declaration\n");
+    writeFileSync(join(root, ".github", "feedback-panel.json"), JSON.stringify([{ form: "lean-counterexample.yml", heading: "∀ Lean counterexample", explain: "x", word: "Lean counterexample", order: 15, prefill: { declaration: "block" } }]));
+    const withOwn = defaultBlockActions(root, { repo: "o/r" }).feedbackKinds!;
+    expect(withOwn.map((k) => k.name)).toEqual(["block-question", "lean-counterexample", "block-error"]);
+    expect(withOwn[1]).toMatchObject({ fields: ["declaration"], prefill: { declaration: "block" } });
+    writeFileSync(join(root, ".github", "feedback-panel.json"), JSON.stringify([{ form: "x.yml" }]));
+    expect(() => defaultBlockActions(root, { repo: "o/r" })).toThrow();
   });
 
   test("harnessTranslationRecordReadable", () => {

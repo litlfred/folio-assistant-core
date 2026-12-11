@@ -105,6 +105,13 @@ button per kind that has a `panel` entry and whose form is installed
 (`defaultBlockActions` → `feedbackKinds`), each opening its own form with the
 block's facts prefilled.
 
+A folio adds buttons for issue forms of its own in
+`.github/feedback-panel.json`: an array of `{ form, heading, explain, word,
+order, prefill? }` (`FolioPanelEntrySchema`). There the form is the
+contract, since the kind is the folio's; `prefill` maps a form field to the
+block fact it takes (`{ "declaration": "block" }`). `order` places the
+button among the kinds' (question 10, error 20, comment 30).
+
 ## The QA check
 
 `bun run folio-assistant-core/scripts/check-review-bindings.ts [--strict] [--json]`

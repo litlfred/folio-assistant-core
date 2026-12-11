@@ -17,6 +17,9 @@
  * @module folio-assistant-core/schemas/submission-kinds
  * @graphNode schema
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { z } from "zod";
 
 import {
@@ -308,4 +311,33 @@ export function panelKinds(): SubmissionKind<any>[] {
   return Object.values(SUBMISSION_KINDS)
     .filter((k) => k.panel && k.form)
     .sort((a, b) => a.panel!.order - b.panel!.order);
+}
+
+/**
+ * A button a folio adds to the block panel for an issue form of its own
+ * (`.github/feedback-panel.json`, an array of these). The form, under
+ * `.github/ISSUE_TEMPLATE/`, is the contract: such a kind is the folio's, so
+ * this layer does not know its record. `prefill` maps a form field to the
+ * block fact it takes (`{ "declaration": "block" }`).
+ */
+export const FolioPanelEntrySchema = z
+  .object({
+    form: z.string().regex(/^[\w.-]+\.ya?ml$/),
+    heading: z.string().min(1),
+    explain: z.string().min(1),
+    word: z.string().min(1),
+    order: z.number(),
+    prefill: z.record(z.string(), z.enum(["block", "section", "source", "page", "url", "content"])).optional(),
+  })
+  .strict();
+export type FolioPanelEntry = z.infer<typeof FolioPanelEntrySchema>;
+export const FOLIO_PANEL_FILE = ".github/feedback-panel.json";
+
+/** The folio's own panel entries; none when it has no file. A malformed file is an error, not silence. */
+export function folioPanelEntries(repoRoot: string): FolioPanelEntry[] {
+  const p = join(repoRoot, FOLIO_PANEL_FILE);
+  if (!existsSync(p)) return [];
+  const parsed = z.array(FolioPanelEntrySchema).safeParse(JSON.parse(readFileSync(p, "utf8")));
+  if (!parsed.success) throw new Error(`${FOLIO_PANEL_FILE}: ${parsed.error.message}`);
+  return parsed.data;
 }

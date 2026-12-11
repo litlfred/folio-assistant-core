@@ -73,7 +73,7 @@ import { visit } from "unist-util-visit";
 import { findDeclarationFile, folioDir, readDeclaration, visualisationResolves, visualisationsOf, type CatHarnessDeclaration } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
 import { loadContributions, readHarnessConfig } from "@litlfred/cat-harness-tools/schemas/kg/harness-config.js";
 import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/git-refs.js";
-import { panelKinds } from "../schemas/submission-kinds.ts";
+import { folioPanelEntries, panelKinds } from "../schemas/submission-kinds.ts";
 import { BLOCK_ACTIONS_CSS, DEFAULT_TEMPLATE, compactActionsScript, injectBlockActions, readIssueForm, type BlockActionsConfig, type BlockContext } from "./block-actions.js";
 import type { Chapter, Paper, Section, SectionRef } from "@litlfred/cat-harness-tools/schemas/types.js";
 import { buildDocumentMarkdown } from "@litlfred/cat-harness-tools/pipeline/render-markdown.js";
@@ -1828,11 +1828,19 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
   const fields = readIssueForm(repoRoot, template);
   // One panel button per feedback kind whose form the folio has installed
   // (`issue-forms.ts --install`): each opens its own form, prefilled.
-  const feedbackKinds = over.feedbackKinds ?? panelKinds().flatMap((k) => {
-    const form = `${k.name}.yml`;
-    const declared = readIssueForm(repoRoot, form);
-    return declared ? [{ name: k.name, template: form, fields: declared, title: k.panel!.word, heading: k.panel!.heading, explain: k.panel!.explain }] : [];
-  });
+  // A folio adds buttons for forms of its own in `.github/feedback-panel.json`
+  // (FOLIO_PANEL_FILE): there the form is the contract.
+  const feedbackKinds = over.feedbackKinds ?? [
+    ...panelKinds().flatMap((k) => {
+      const form = `${k.name}.yml`;
+      const declared = readIssueForm(repoRoot, form);
+      return declared ? [{ order: k.panel!.order, kind: { name: k.name, template: form, fields: declared, title: k.panel!.word, heading: k.panel!.heading, explain: k.panel!.explain } }] : [];
+    }),
+    ...folioPanelEntries(repoRoot).flatMap((e) => {
+      const declared = readIssueForm(repoRoot, e.form);
+      return declared ? [{ order: e.order, kind: { name: e.form.replace(/\.ya?ml$/, ""), template: e.form, fields: declared, title: e.word, heading: e.heading, explain: e.explain, ...(e.prefill ? { prefill: e.prefill } : {}) } }] : [];
+    }),
+  ].sort((a, b) => a.order - b.order).map((x) => x.kind);
   return {
     ...(repo ? { repo } : {}),
     branch: over.branch ?? "main",
