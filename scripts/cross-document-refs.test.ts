@@ -123,6 +123,13 @@ describe("the site", () => {
     );
   });
 
+  test("a bare cross-document link (no #) goes to the sibling's page too", () => {
+    const html = '<a href="guide:sec:access">a</a> <a href="toolkit:sec:step1">b</a> <a href="https://example.org/guide:x">c</a> <a href="notes.html">d</a>';
+    expect(siteCrossDocumentLinks(html, "toolkit", index)).toBe(
+      '<a href="../guide/index.html#sec:access">a</a> <a href="#sec:step1">b</a> <a href="https://example.org/guide:x">c</a> <a href="notes.html">d</a>',
+    );
+  });
+
   test("a folio of one document is untouched", () => {
     const one: CrossDocumentIndex = new Map([["guide", { title: "G", places: new Map() }]]);
     expect(siteCrossDocumentLinks('<a href="#guide:x">x</a>', "guide", one)).toBe('<a href="#guide:x">x</a>');
@@ -135,6 +142,12 @@ describe("Word and PDF", () => {
     const md = "Apply \\ref{guide:sec:backups}; see [the access controls](#guide:sec:access) and [](#guide:rec:backup).";
     expect(exportCrossDocumentRefs(md, "toolkit", index)).toBe(
       "Apply Cybersecurity Guidance, Section 2.2; see the access controls (Cybersecurity Guidance, Section 2.1) and Cybersecurity Guidance, Section 2.2.",
+    );
+  });
+
+  test("a bare cross-document link (no #) is a citation too", () => {
+    expect(exportCrossDocumentRefs("see [the access controls](guide:sec:access) and [web](https://example.org/x)", "toolkit", index)).toBe(
+      "see the access controls (Cybersecurity Guidance, Section 2.1) and [web](https://example.org/x)",
     );
   });
 
