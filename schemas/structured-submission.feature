@@ -24,7 +24,7 @@ Feature: structured submission — one contract for every kind of review record,
 
   @test:schemas/structured-submission.test.ts::structured_submission:_one_contract,_GitHub_as_the_transport::feedbackKindsFromForms
   Scenario: each feedback type is its own kind, read from its own form, and a panel button once installed
-    When a reader files a question or an error report from its form on GitHub
+    When a reader files a question, an error report or a reproducer in any language from its form on GitHub
     Then each is read into its own kind's record, and a value outside the contract is refused
     And a folio's block panel offers one button per kind whose form it has installed, in the kinds' order
     And a folio adds buttons for forms of its own from .github/feedback-panel.json, and a malformed file is an error

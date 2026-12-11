@@ -45,6 +45,7 @@ one record.
 |---|---|---|
 | `block-question` | `contributor-feedback.bpmn` | the panel's ❓ button, or its form (skill `block-question`) |
 | `block-error` | `contributor-feedback.bpmn` | the panel's ⚠ button, or its form (skill `block-error`) |
+| `block-reproducer` | `contributor-feedback.bpmn` | the panel's 🧪 button (any language: a tag, not a kind), or its form (skill `block-reproducer`) |
 | `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | the panel's 📣 button (the one 📣 link on a folio without kinds), or its form (skill `block-feedback`) |
 | `bib-review` | `reference-adjudication.bpmn` | a block's ⋮ → 📚 References, the Tool, or its form (skill `bib-review`) |
 | `translation-adjudication` | the harness's `translation-review-adjudication.bpmn` | the 🌐 pane and the translation review page; the harness writes it, this parser reads it |
@@ -110,7 +111,7 @@ A folio adds buttons for issue forms of its own in
 order, prefill? }` (`FolioPanelEntrySchema`). There the form is the
 contract, since the kind is the folio's; `prefill` maps a form field to the
 block fact it takes (`{ "declaration": "block" }`). `order` places the
-button among the kinds' (question 10, error 20, comment 30).
+button among the kinds' (question 10, error 20, reproducer 25, comment 30).
 
 ## The QA check
 

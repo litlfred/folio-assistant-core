@@ -36,10 +36,6 @@
     "what": {
       "type": "string",
       "minLength": 1
-    },
-    "correction": {
-      "type": "string",
-      "minLength": 1
     }
   },
   "required": [
@@ -48,5 +44,5 @@
   ],
   "additionalProperties": false,
   "title": "Error in the document",
-  "description": "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. Opened from a block's panel on the site."
+  "description": "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. A report, not a fix. Opened from a block's panel on the site."
 }

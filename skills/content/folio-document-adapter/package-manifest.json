@@ -7,6 +7,7 @@
     "block-error",
     "block-feedback",
     "block-question",
+    "block-reproducer",
     "changeset-milestone",
     "document-authoring",
     "document-publishing",

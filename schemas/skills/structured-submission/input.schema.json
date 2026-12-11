@@ -15,6 +15,7 @@
         "block-feedback",
         "block-question",
         "block-error",
+        "block-reproducer",
         "translation-adjudication"
       ],
       "description": "The submission kind (schemas/submission-kinds.ts)."
@@ -532,10 +533,6 @@
         "what": {
           "type": "string",
           "minLength": 1
-        },
-        "correction": {
-          "type": "string",
-          "minLength": 1
         }
       },
       "required": [
@@ -544,7 +541,65 @@
       ],
       "additionalProperties": false,
       "title": "Error in the document",
-      "description": "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. Opened from a block's panel on the site."
+      "description": "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. A report, not a fix. Opened from a block's panel on the site."
+    },
+    "block-reproducer": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string",
+          "minLength": 1
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1
+        },
+        "block": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "Lean",
+            "Python",
+            "Rust",
+            "TypeScript",
+            "Shell",
+            "Other"
+          ]
+        },
+        "problem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "language",
+        "problem",
+        "code",
+        "output"
+      ],
+      "additionalProperties": false,
+      "title": "Problem shown by code",
+      "description": "Report a problem in one section with code that shows it: a Lean counterexample, a failing test, a wrong number. A report, not a fix: a fix goes in a pull request."
     },
     "translation-adjudication": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

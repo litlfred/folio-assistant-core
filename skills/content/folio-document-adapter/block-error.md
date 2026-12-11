@@ -1,7 +1,7 @@
 ---
 name: block-error
 description: >
-  File, or read back, an error report on one block of a document as a structured `block-error` record: the block's facts, the kind of error, what is wrong and an optional correction, through the GitHub issue transport. Use when a reader or an agent finds an error in a section (mathematics, data, a reference, wording, a broken link or formula), or when a workflow reads an error-report issue.
+  File, or read back, an error report on one block of a document as a structured `block-error` record: the block's facts, the kind of error, and what is wrong, through the GitHub issue transport. Use when a reader or an agent finds an error in a section (mathematics, data, a reference, wording, a broken link or formula), or when a workflow reads an error-report issue.
 input: schemas/skills/block-error/input.schema.json
 output: schemas/skills/block-error/output.schema.json
 ---
@@ -23,7 +23,7 @@ for issue. each feedback type skill w/ contract, tool github issue."*
 
 An error in one block: a wrong step, value, reference or word, or a broken link or formula. The record holds the block's facts
 (`content`, `section`, `block`, `url`, `source`, all prefilled by the
-panel) and `category` (required, one of `BLOCK_ERROR_CATEGORIES`), `what` (required) and `correction` (optional), after the block facts.
+panel) and `category` (required, one of `BLOCK_ERROR_CATEGORIES`), and `what` (required), after the block facts. There is no correction field: this reports a problem, and a fix goes in a pull request.
 
 ## Where a reader meets it
 

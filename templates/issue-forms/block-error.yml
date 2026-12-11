@@ -3,7 +3,7 @@
 # and run `bun run folio-assistant-core/scripts/issue-forms.ts --write`.
 # A submitted form is read back into the same record (parseSubmission).
 name: "Error in the document"
-description: "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. Opened from a block's panel on the site."
+description: "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. A report, not a fix. Opened from a block's panel on the site."
 title: "Error: "
 labels: ["error-report"]
 body:
@@ -48,11 +48,6 @@ body:
     id: what
     attributes:
       label: "What is wrong"
-      description: "Quote the words, formula or step, and say why it is wrong."
+      description: "Quote the words, formula or step, and say why it is wrong. A fix goes in a pull request, not here."
     validations:
       required: true
-  - type: textarea
-    id: correction
-    attributes:
-      label: "Correction"
-      description: "Optional. What it should say, if you know."

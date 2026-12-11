@@ -8,6 +8,7 @@
  * | `block-feedback` | `contributor-feedback.bpmn`, `public-comment.bpmn` | a block's 📣 feedback link, or the form on GitHub |
  * | `block-question` | `contributor-feedback.bpmn` | a block's panel (❓ Ask a question), or the form on GitHub |
  * | `block-error` | `contributor-feedback.bpmn` | a block's panel (⚠ Report an error), or the form on GitHub |
+ * | `block-reproducer` | `contributor-feedback.bpmn` | a block's panel (🧪 Show it with code: any language, a tag), or the form on GitHub |
  * | `bib-review` | `reference-adjudication.bpmn` (a specialisation of the harness's `adjudication.bpmn`) | a block's 📚 References pane, the `structured-submission` Tool, or the form on GitHub |
  * | `translation-adjudication` | the harness's `translation-review-adjudication.bpmn` | a block's 🌐 pane and the translation review page (the harness writes the record; it is read here by the same parser) |
  *
@@ -238,7 +239,6 @@ export const BlockErrorSchema = z
     ...BLOCK_FACTS,
     category: z.enum(BLOCK_ERROR_CATEGORIES),
     what: z.string().min(1),
-    correction: z.string().min(1).optional(),
   })
   .strict();
 export type BlockError = z.infer<typeof BlockErrorSchema>;
@@ -246,24 +246,67 @@ export type BlockError = z.infer<typeof BlockErrorSchema>;
 export const blockErrorKind: SubmissionKind<BlockError> = {
   name: "block-error",
   title: "Error in the document",
-  description: "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. Opened from a block's panel on the site.",
+  description: "Report an error in one section: mathematics, data, a reference, wording, or a broken link or formula. A report, not a fix. Opened from a block's panel on the site.",
   label: "error-report",
   titlePrefix: "Error:",
   schema: BlockErrorSchema,
   recordTitle: (r) => `Error${where(r)}`,
-  summary: (r) => tidy([...factLines(r), "", `**Category:** ${r.category}`, "", r.what, r.correction ? `\n**Correction:** ${r.correction}` : ""]),
+  summary: (r) => tidy([...factLines(r), "", `**Category:** ${r.category}`, "", r.what]),
   form: [
     { id: "intro", label: "intro", type: "markdown", value: `Thank you for reporting it. ${PREFILLED} An editor checks the report; a confirmed error is fixed in a change and this issue is closed with it.` },
     ...BLOCK_FACT_FIELDS,
     { id: "category", label: "What kind of error?", type: "dropdown", path: "category", options: BLOCK_ERROR_CATEGORIES, required: true },
-    { id: "what", label: "What is wrong", type: "textarea", path: "what", required: true, description: "Quote the words, formula or step, and say why it is wrong." },
-    { id: "correction", label: "Correction", type: "textarea", path: "correction", description: "Optional. What it should say, if you know." },
+    { id: "what", label: "What is wrong", type: "textarea", path: "what", required: true, description: "Quote the words, formula or step, and say why it is wrong. A fix goes in a pull request, not here." },
   ],
   panel: {
     heading: "⚠ Report an error",
     explain: "A wrong step, value, reference or word, or a broken link or formula. Opens a short GitHub form that already names the section.",
     word: "Error",
     order: 20,
+  },
+};
+
+/**
+ * The languages a reproducer may be in. A tag, not a kind: the form is the
+ * same whatever the language (owner, 2026-12-11: "coding languages are just
+ * tags … why need separate form?").
+ */
+export const REPRODUCER_LANGUAGES = ["Lean", "Python", "Rust", "TypeScript", "Shell", "Other"] as const;
+
+/** A problem in one block, shown by code that reproduces it. A report, never a fix. */
+export const BlockReproducerSchema = z
+  .object({
+    ...BLOCK_FACTS,
+    language: z.enum(REPRODUCER_LANGUAGES),
+    problem: z.string().min(1),
+    code: z.string().min(1),
+    output: z.string().min(1),
+  })
+  .strict();
+export type BlockReproducer = z.infer<typeof BlockReproducerSchema>;
+
+export const blockReproducerKind: SubmissionKind<BlockReproducer> = {
+  name: "block-reproducer",
+  title: "Problem shown by code",
+  description: "Report a problem in one section with code that shows it: a Lean counterexample, a failing test, a wrong number. A report, not a fix: a fix goes in a pull request.",
+  label: "reproducer",
+  titlePrefix: "Reproducer:",
+  schema: BlockReproducerSchema,
+  recordTitle: (r) => `Reproducer${where(r)}`,
+  summary: (r) => tidy([...factLines(r), "", `**Language:** ${r.language}`, "", r.problem, "", "**Code:**", "", "```", r.code, "```", "", "**Command and output:**", "", "```", r.output, "```"]),
+  form: [
+    { id: "intro", label: "intro", type: "markdown", value: `Thank you. ${PREFILLED} This reports a problem; a fix goes in a pull request.` },
+    ...BLOCK_FACT_FIELDS,
+    { id: "language", label: "Language", type: "dropdown", path: "language", options: REPRODUCER_LANGUAGES, required: true },
+    { id: "problem", label: "What is wrong", type: "textarea", path: "problem", required: true, description: "The claim or value, and what the code shows instead." },
+    { id: "code", label: "Code that shows it", type: "textarea", path: "code", required: true, description: "Minimal and self-contained, runnable against this repository's main branch." },
+    { id: "output", label: "Command and output", type: "textarea", path: "output", required: true, description: "The exact command you ran and what it printed." },
+  ],
+  panel: {
+    heading: "🧪 Show it with code",
+    explain: "A problem shown by code: a Lean counterexample, a failing test, a wrong number. Any language. Opens a short GitHub form that already names the section.",
+    word: "Reproducer",
+    order: 25,
   },
 };
 
@@ -296,6 +339,7 @@ export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
   [blockFeedbackKind.name]: blockFeedbackKind,
   [blockQuestionKind.name]: blockQuestionKind,
   [blockErrorKind.name]: blockErrorKind,
+  [blockReproducerKind.name]: blockReproducerKind,
   [translationAdjudicationKind.name]: translationAdjudicationKind,
 };
 
