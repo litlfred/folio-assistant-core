@@ -1874,7 +1874,7 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
  * into {@link documentExportDir}; the page only links them. A folio turns the
  * line on (`--downloads`) when its site build runs that step.
  */
-export function downloadLinks(slug: string, from: string): string {
+export function downloadLinks(slug: string, from: string, source?: string): string {
   const dir = fromPageDir(from, documentExportDir(slug));
   const latest = latestNames(slug);
   const at = (f: string) => esc(`${dir}/${f}`);
@@ -1882,8 +1882,29 @@ export function downloadLinks(slug: string, from: string): string {
     `<p class="fa-downloads">Download the current version: ` +
     `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> · ` +
     `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
-    `<a href="${esc(dir)}/">all formats</a></p>\n`
+    `<a href="${esc(dir)}/">all formats</a>` +
+    (source ? ` · <a href="${esc(source)}">Source</a>` : "") +
+    `</p>\n`
   );
+}
+
+/**
+ * Where a document's source is kept on the forge: its own folder (the
+ * directory of its manifest) on the branch the [edit] links open, so the
+ * Download line's "Source" opens that document's folder rather than the
+ * repository root (owner, 2026-12-13: "deep link to paper in the folio",
+ * "make for all papers"). The repository is the [edit] links' own: the
+ * explicit option, else `GITHUB_REPOSITORY` in CI, else a github.com
+ * `origin`. Undefined when none is known.
+ */
+export function documentSourceUrl(repoRoot: string, docDir: string, over: Partial<Pick<BlockActionsConfig, "repo" | "branch">> = {}): string | undefined {
+  const origin = over.repo ? undefined : detectRepoUrl(repoRoot);
+  const repo = over.repo ?? process.env.GITHUB_REPOSITORY ?? (origin && GITHUB_ORIGIN.test(origin) ? ownerRepo(origin) : undefined);
+  if (!repo) return undefined;
+  const rel = relative(repoRoot, docDir).split(/[\\/]/).filter(Boolean);
+  if (rel[0] === "..") return undefined;
+  const path = rel.length ? `/${rel.map(encodeURIComponent).join("/")}` : "";
+  return `https://github.com/${repo}/tree/${encodeURI(over.branch ?? "main")}${path}`;
 }
 
 /**
@@ -2204,7 +2225,9 @@ export async function buildDocumentSite(
       return linkBlockTitles(assetKinds.size ? lightenDataElements(linkKindLabels(h, assetKinds), entryLinks) : h, titlePages);
     };
     const pageDirOf = documentPageDir(d.slug);
-    const downloads = opts.downloads ? downloadLinks(d.slug, pageDirOf) : "";
+    // The line's "Source" opens this document's own folder on the forge.
+    const sourceOf = opts.downloads ? documentSourceUrl(repoRoot, dirname(d.path), opts.actions || {}) : undefined;
+    const downloads = opts.downloads ? downloadLinks(d.slug, pageDirOf, sourceOf) : "";
     // Numbered citations and the reference list, linked both ways (citation-links.ts).
     library ??= opts.bibliographyUrl ? await libraryLinks(repoRoot, opts.bibliographyUrl) : [];
     const blocks = await documentBlocks(d.path, repoRoot, d.slug, opts.lean === false ? false : await leanLinks(repoRoot, outDir, d.slug, opts, dirname(d.path)));
@@ -2396,7 +2419,7 @@ export async function buildDocumentSite(
     if (assets.length) {
       const assetsDir = join(dir, ASSETS_DIR);
       mkdirSync(assetsDir, { recursive: true });
-      const body = afterTitle(structuredAssetsBody(title, assets), opts.downloads ? downloadLinks(d.slug, `${pageDirOf}/${ASSETS_DIR}`) : "");
+      const body = afterTitle(structuredAssetsBody(title, assets), opts.downloads ? downloadLinks(d.slug, `${pageDirOf}/${ASSETS_DIR}`, sourceOf) : "");
       const assetsTitle = `${title}: structured assets`;
       writeFileSync(join(assetsDir, "index.html"), themed ? themedDocumentPage(themed, assetsTitle, page(assetsTitle, body)) : page(assetsTitle, body));
     }
@@ -2453,7 +2476,7 @@ export async function buildDocumentSite(
       const vwhole = withParts(await render(v.markdown), vparts, undefined, (r) => partLabel(v.locale, r));
       // The same Download line as the source page, linking the source-language
       // Word and PDF: a reader of a translation can still reach every rendering.
-      const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`) : "");
+      const lead = languageSwitcher(v.locale, locales, d.slug, routeOf) + translationNote(source, v.translated, v.total) + (opts.downloads ? downloadLinks(d.slug, `${v.locale}/${d.slug}`, sourceOf) : "");
       const vdirSite = `${v.locale}/${d.slug}`;
       const vbody = rebaseHtmlUrls(linkCitations([{ html: vwhole }], { library })[0]!, pageDirOf, vdirSite);
       // The authors and abstract as on the source page, the abstract in the locale
