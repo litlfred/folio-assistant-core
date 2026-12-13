@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -98,6 +98,25 @@ describe("build-document-site", () => {
     expect(readFileSync(join(out, "en", "handbook", "index.html"), "utf-8")).not.toMatch(/class="fa-downloads"/);
     expect(readFileSync(join(out, "index.html"), "utf-8")).not.toContain("public-comment-latest");
     expect(r.documents[0]!.downloads).toBeUndefined();
+  });
+
+  // Owner, 2026-12-13: "add Source with link to GitHub repo", "deep link to
+  // paper in the folio", "make for all papers": each document's line ends
+  // with a Source link to its own folder, not the repository root.
+  test("downloadLinksSource", async () => {
+    expect(downloadLinks("handbook", "en/handbook")).not.toContain(">Source<");
+    expect(downloadLinks("handbook", "en/handbook", "https://github.com/o/r/tree/main/folio/handbook")).toContain(
+      'href="export/">all formats</a> · <a href="https://github.com/o/r/tree/main/folio/handbook">Source</a></p>',
+    );
+    expect(documentSourceUrl("/repo", "/repo/folio/my paper", { repo: "o/r" })).toBe("https://github.com/o/r/tree/main/folio/my%20paper");
+    expect(documentSourceUrl("/repo", "/repo", { repo: "o/r", branch: "dev" })).toBe("https://github.com/o/r/tree/dev");
+    expect(documentSourceUrl("/repo", "/elsewhere/x", { repo: "o/r" })).toBeUndefined();
+    const d = scaffold();
+    const out = join(d, "_site");
+    const r = await buildDocumentSite(d, out, { downloads: true, actions: { repo: "o/r" } });
+    expect(r.errors).toEqual([]);
+    const html = readFileSync(join(out, "en", "handbook", "index.html"), "utf-8");
+    expect(html).toMatch(/all formats<\/a> · <a href="https:\/\/github\.com\/o\/r\/tree\/main\/[^"]+">Source<\/a>/);
   });
 
   test("downloadLinksFromAnyPage", () => {
