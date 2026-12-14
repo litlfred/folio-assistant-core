@@ -130,6 +130,27 @@ describe("collect", () => {
     expect(bad.invalid.some((m) => m.includes("misnamed.json") && m.includes('"other2020"'))).toBe(true);
     expect(bad.invalid.some((m) => m.includes("broken.json"))).toBe(true);
   });
+
+  // A folio and a layer it mounts may each declare a sub-graph with the
+  // same id, `library`, and each hold a source under the same slug (codata-2022
+  // in qou and in folio-assistant-sci): two layers' entries, not a duplicate.
+  test("sameKeyInTwoLayersSameSubgraphIdIsNotADuplicate", () => {
+    const two = collect(
+      checkout((root) => {
+        for (const name of ["lib-a", "lib-b"]) {
+          const dir = join(root, name);
+          mkdirSync(dir, { recursive: true });
+          writeDeclaration(dir, { name, directories: [{ id: "library", path: "library/", graphTypologies: ["library"] }] });
+          put(dir, "library/codata-2022/manifest.jsonld", { docId: "codata-2022", title: "CODATA 2022", ingestedAt: "2026-12-01T00:00:00Z" });
+        }
+      }),
+    );
+    expect(two.invalid).toEqual([]);
+    expect(two.entries.filter((e) => e.ref.id === "codata-2022").map((e) => [e.instance, e.subgraph])).toEqual([
+      ["lib-a", "library"],
+      ["lib-b", "library"],
+    ]);
+  });
 });
 
 describe("pages and exports", () => {
