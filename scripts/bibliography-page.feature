@@ -20,6 +20,12 @@ Feature: the bibliography pages and their exports
     When the bibliography is collected
     Then both are reported invalid, the first naming its key
 
+  @test:scripts/bibliography-page.test.ts::collect::sameKeyInTwoLayersSameSubgraphIdIsNotADuplicate
+  Scenario: two layers' sub-graphs with the same id may hold the same key
+    Given two layers that each declare a library sub-graph with id "library" holding the same slug
+    When the bibliography is collected
+    Then nothing is reported invalid and each layer keeps its own entry
+
   @test:scripts/bibliography-page.test.ts::pages_and_exports::fiveExportsPerPage
   Scenario: one page with five exports for the whole KG, and for each sub-graph
     When the outputs are listed
