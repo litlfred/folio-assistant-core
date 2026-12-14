@@ -254,21 +254,35 @@ function directiveSlug(label: string, attrs: string | undefined): string {
   return (m ? m[1]! : label).trim();
 }
 
+/** A Markdown table: every non-blank line of the paragraph is a `|` row. */
+function isTable(para: string): boolean {
+  const lines = para.split("\n").filter((l) => l.trim() !== "");
+  return lines.length > 1 && lines.every((l) => l.trimStart().startsWith("|"));
+}
+
 /**
  * The defining occurrence of `slug` in a block's markdown: the paragraph
  * holding its `:defterm`, with every directive replaced by its visible label
  * and whitespace folded. Verbatim otherwise, as the KG extractor is: the
  * author's words, never a paraphrase.
+ *
+ * In a Markdown table the paragraph is the whole table, so a term defined in
+ * one row is given that ROW, not every row: qou's named-choices table defines
+ * 49 terms, and each carried the 25 KB table as its definition, which put
+ * qou's glossary page at 2.6 MB against its 1 MB budget (issue #978).
  */
 export function definingParagraph(md: string, slug: string): { label: string; text: string } | undefined {
-  for (const para of md.split(/\n\s*\n/)) {
-    for (const m of para.matchAll(DIRECTIVE)) {
-      if (m[1] !== "defterm" || directiveSlug(m[2]!, m[3]) !== slug) continue;
-      const text = para
-        .replace(DIRECTIVE, (_all, _k, label: string) => label)
-        .replace(/\s+/g, " ")
-        .trim();
-      return { label: m[2]!.trim() || slug, text };
+  for (const block of md.split(/\n\s*\n/)) {
+    const units = isTable(block) ? block.split("\n") : [block];
+    for (const para of units) {
+      for (const m of para.matchAll(DIRECTIVE)) {
+        if (m[1] !== "defterm" || directiveSlug(m[2]!, m[3]) !== slug) continue;
+        const text = para
+          .replace(DIRECTIVE, (_all, _k, label: string) => label)
+          .replace(/\s+/g, " ")
+          .trim();
+        return { label: m[2]!.trim() || slug, text };
+      }
     }
   }
   return undefined;
