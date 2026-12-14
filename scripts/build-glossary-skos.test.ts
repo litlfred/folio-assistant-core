@@ -183,6 +183,12 @@ describe("helpers", () => {
     expect(definingParagraph("A :defterm[thing] is.", "thing")?.label).toBe("thing");
     expect(definingParagraph("A :refterm[thing] is.", "thing")).toBeUndefined();
   });
+
+  it("definingParagraphInATableIsTheRow", () => {
+    const md = "Intro.\n\n| ID | Choice |\n|---|---|\n| :defterm[N1]{#n1} | The first. |\n| :defterm[N2]{#n2} | The second, after :refterm[N1]{#n1}. |";
+    expect(definingParagraph(md, "n2")?.text).toBe("| N2 | The second, after N1. |");
+    expect(definingParagraph(md, "n1")?.text).toBe("| N1 | The first. |");
+  });
 });
 
 describe("an instance with no glossary directory", () => {
