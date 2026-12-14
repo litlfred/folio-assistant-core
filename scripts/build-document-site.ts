@@ -187,7 +187,15 @@ export const CONTENTS_CARD_STYLE = `
   .fa-contents summary.fa-contents-title { margin: .25rem 0 .5rem; }
   .fa-contents details:not([open]) > summary.fa-contents-title { margin-bottom: .25rem; }
   .fa-contents details.fa-contents-sub > summary { list-style-position: outside; }
-  .fa-contents details.fa-contents-sub > ol { margin-top: .15rem; }`;
+  .fa-contents details.fa-contents-sub > ol { margin-top: .15rem; }
+  /* On a touch screen every row that opens or closes is a 44 px target
+     (owner, 2026-12-14: the triangles are "hard to click on touch schreen";
+     qou bean uimb). The rows were 19-24 px tall at 412 px; the padding makes
+     the whole summary row, triangle and title, the target. */
+  @media (pointer: coarse) {
+    .fa-contents summary { min-height: 44px; box-sizing: border-box; padding-block: .6rem; }
+    .fa-contents summary.fa-contents-title { margin-block: 0; }
+  }`;
 
 const PAGE_STYLE = `<style>
   :root { color-scheme: light dark; --fg: #1b1b1b; --bg: #fdfdfb; --muted: #5b5b5b; --link: #0b5cad; }
@@ -209,6 +217,7 @@ ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .fa-blk:empty { min-height: 3rem; }
   .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
   .fa-chap-open { font: inherit; font-size: .85rem; cursor: pointer; }
+  @media (pointer: coarse) { .fa-chap-open { min-height: 44px; padding-inline: .9rem; } }
   .fa-blk:not([data-filled]):empty::before { content: "Loading…"; display: block; padding: .75rem 0; color: var(--muted); font-size: .9rem; }
   .fa-blk-lost { padding: .75rem 0; color: var(--muted); font-size: .9rem; }
   .fa-one-page { font-size: .85rem; color: var(--muted); }
@@ -274,6 +283,7 @@ const THEMED_STYLE = `
 .${DOC_CLASS} .fa-blk:empty { min-height: 3rem; }
 .${DOC_CLASS} .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
 .${DOC_CLASS} .fa-chap-open { font: inherit; font-size: .85rem; cursor: pointer; }
+@media (pointer: coarse) { .${DOC_CLASS} .fa-chap-open { min-height: 44px; padding-inline: .9rem; } }
 .${DOC_CLASS} .fa-blk:not([data-filled]):empty::before { content: "Loading…"; display: block; padding: .75rem 0; opacity: .6; font-size: .9rem; }
 .${DOC_CLASS} .fa-blk-lost { padding: .75rem 0; opacity: .75; font-size: .9rem; }
 .${DOC_CLASS} .fa-one-page { font-size: .85rem; opacity: .72; }
