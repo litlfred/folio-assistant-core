@@ -640,6 +640,7 @@ export function collect(repo: string = REPO): {
   for (const [iri, files] of bySchemeIri) {
     if (files.length > 1) findings.invalid.push(`scheme IRI collision: ${files.join(", ")} all mint ${iri}`);
   }
+  planAuthoredSplits(glossaries);
   return { glossaries, ledgers, external, declaring: [...declaring].sort(), findings };
 }
 
@@ -716,11 +717,59 @@ export function letterOf(label: string): string {
   return /[A-Z]/.test(L) ? L : "#";
 }
 
-/** The part of a split type a label belongs to. A label with no leading letter goes to the first part. */
-export function partOfLabel(type: AssetType, label: string): string {
-  const parts = LETTER_PARTS[type]!;
+/** The range of `parts` a label belongs to. A label with no leading letter goes to the first part. */
+export function rangeOf(parts: readonly string[], label: string): string {
   const L = letterOf(label).toLowerCase();
   return parts.find((r) => L >= r[0]! && L <= r[r.length - 1]!) ?? parts[0]!;
+}
+
+/** The part of a split type a label belongs to. A label with no leading letter goes to the first part. */
+export function partOfLabel(type: AssetType, label: string): string {
+  return rangeOf(LETTER_PARTS[type]!, label);
+}
+
+/**
+ * A layer's authored page split by the first letter of each label (owner,
+ * 2026-12-14, card "Split by first letter", issue folio-assistant-core#978):
+ * qou's page was 2.6 MB against its 1 MiB budget. The ranges are the FIXED
+ * ones `kg-schema-fields` was measured into, so a term's address does not
+ * move as terms are added, and the layer's URL stays as a landing page
+ * linking its parts. An ordered scheme keeps its own order on the landing
+ * page; only the A–Z terms are split.
+ */
+export const AUTHORED_LETTER_PARTS: readonly string[] = ["a-c", "d-e", "f-l", "m-o", "p-r", "s", "t-z"];
+
+/**
+ * How many A–Z authored terms a layer may hold before its page is split.
+ * A COUNT, not a measured size, because every reader of a term's address
+ * (the term pages, the namespace documents, a document's glossary-table
+ * links, which another process writes) must agree on it from the collected
+ * schemes alone, without rendering the page. 400 terms is about 0.7 MB at
+ * qou's measured 1.8 KB a term, so a layer splits before it is refused.
+ */
+export const AUTHORED_SPLIT_AT = 400;
+
+/** Which authored schemes are on a split layer page, set by {@link planAuthoredSplits} when the schemes are collected. */
+const SPLIT = new WeakMap<GlossarySource, boolean>();
+
+/** Mark every A–Z authored scheme of a layer holding more than {@link AUTHORED_SPLIT_AT} such terms. */
+export function planAuthoredSplits(glossaries: readonly GlossarySource[]): void {
+  const az = (s: GlossarySource) => !s.extracted && !s.glossary.ordered;
+  const n = new Map<string, number>();
+  for (const s of glossaries) if (az(s)) n.set(s.instance, (n.get(s.instance) ?? 0) + s.glossary.terms.length);
+  for (const s of glossaries) SPLIT.set(s, az(s) && (n.get(s.instance) ?? 0) > AUTHORED_SPLIT_AT);
+}
+
+/** Whether a layer's authored page is split into {@link AUTHORED_LETTER_PARTS}. */
+export function isSplitLayer(c: Pick<ReturnType<typeof collect>, "glossaries">, instance: string): boolean {
+  return c.glossaries.some((s) => s.instance === instance && SPLIT.get(s) === true);
+}
+
+/** The page a term's row (its `#anchor`) is on: a part of its split layer or type, else its scheme's page. */
+export function entryPageOf(s: GlossarySource, label: string): PageKey {
+  if (SPLIT.get(s)) return `@${s.instance}/${rangeOf(AUTHORED_LETTER_PARTS, label)}`;
+  if (s.extracted && LETTER_PARTS[s.extracted]) return `${s.extracted}/${partOfLabel(s.extracted, label)}`;
+  return pageOf(s);
 }
 
 /** One part of a split asset type's page: `<type>/<range>`. */
@@ -746,6 +795,14 @@ export function isAuthored(k: PageKey): k is AuthoredKey {
 export function isPart(k: PageKey): k is PartKey {
   return !isAuthored(k) && k.includes("/");
 }
+/** One part of a split layer page: `@<instance>/<range>`. */
+export function isAuthoredPart(k: PageKey): boolean {
+  return isAuthored(k) && k.includes("/");
+}
+/** A layer page key's instance, for its own page or one of its parts. */
+function instanceOfKey(k: AuthoredKey): string {
+  return k.slice(1).split("/", 1)[0]!;
+}
 function splitPart(k: PartKey): [AssetType, string] {
   const i = k.indexOf("/");
   return [k.slice(0, i) as AssetType, k.slice(i + 1)];
@@ -769,9 +826,14 @@ export function authoredKeys(c: Pick<ReturnType<typeof collect>, "glossaries"> &
     .map((i) => `@${i}` as const);
 }
 
-/** Every page: the index, each layer's authored terms, then {@link PAGE_KEYS}' asset types. */
+/** A split layer's parts, in range order; none for a layer that is not split. */
+export function authoredPartsOf(c: Pick<ReturnType<typeof collect>, "glossaries">, k: AuthoredKey): AuthoredKey[] {
+  return isSplitLayer(c, instanceOfKey(k)) ? AUTHORED_LETTER_PARTS.map((r) => `${k}/${r}` as AuthoredKey) : [];
+}
+
+/** Every page: the index, each layer's authored terms and its parts, then {@link PAGE_KEYS}' asset types. */
 export function pageKeysOf(c: ReturnType<typeof collect>): PageKey[] {
-  return ["index", ...authoredKeys(c), ...PAGE_KEYS.slice(1)];
+  return ["index", ...authoredKeys(c).flatMap((k) => [k, ...authoredPartsOf(c, k)]), ...PAGE_KEYS.slice(1)];
 }
 
 /**
@@ -802,7 +864,7 @@ export function pageOf(s: GlossarySource): PageKey {
 export const AUTHORED_DIR = "instance";
 export function pagePath(k: PageKey): string {
   if (k === "index") return PAGE;
-  if (isAuthored(k)) return join(dirname(PAGE), AUTHORED_DIR, k.slice(1), "index.md");
+  if (isAuthored(k)) return join(dirname(PAGE), AUTHORED_DIR, ...k.slice(1).split("/"), "index.md");
   if (isPart(k)) {
     const [t, r] = splitPart(k);
     return join(dirname(PAGE), typeSlug(t), r, "index.md");
@@ -820,6 +882,10 @@ export function permalinkOf(k: PageKey): string {
 }
 export function pageTitle(k: PageKey): string {
   if (k === "index") return "Glossary";
+  if (isAuthoredPart(k)) {
+    const [i, r] = k.slice(1).split("/") as [string, string];
+    return `Glossary: ${i}, ${r.toUpperCase().replace("-", "–")}`;
+  }
   if (isAuthored(k)) return `Glossary: ${k.slice(1)}`;
   if (isPart(k)) {
     const [t, r] = splitPart(k);
@@ -859,6 +925,10 @@ function relatedRows(glossaries: readonly GlossarySource[], s: GlossarySource, t
 
 /** The terms on one page, sorted by label. */
 export function rowsOn(c: ReturnType<typeof collect>, k: PageKey): Row[] {
+  if (isAuthoredPart(k)) {
+    const r = k.slice(k.indexOf("/") + 1);
+    return rowsOn(c, `@${instanceOfKey(k as AuthoredKey)}`).filter((row) => SPLIT.get(row.s) === true && rangeOf(AUTHORED_LETTER_PARTS, row.label) === r);
+  }
   if (isPart(k)) {
     const [t, r] = splitPart(k);
     return rowsOn(c, t).filter((row) => partOfLabel(t, row.label) === r);
@@ -882,7 +952,7 @@ const sourceLink = (src: string) => {
   return u === undefined ? `<code>${esc(src)}</code>` : `<a href="${esc(u)}"><code>${esc(src)}</code></a>`;
 };
 const pageLink = (k: PageKey, text: string) =>
-  ONLY !== undefined && k !== `@${ONLY}` ? esc(text) : `<a href="{{ '${permalinkOf(k)}' | relative_url }}">${esc(text)}</a>`;
+  ONLY !== undefined && !(isAuthored(k) && instanceOfKey(k) === ONLY) ? esc(text) : `<a href="{{ '${permalinkOf(k)}' | relative_url }}">${esc(text)}</a>`;
 const skosLink = (s: GlossarySource) => `<a href="{{ '/${skosAsset(s)}' | relative_url }}">SKOS</a>`;
 
 /** A term's anchor on its page, which is also its key for a per-term mapping mark. */
@@ -1057,13 +1127,22 @@ function noteHtml(note: string): string {
  * between, so those are listed with their sources, open until the term is
  * authored (cat-harness-tools#1038; it was dth-hrh's own page until then).
  */
+/**
+ * The link to a term's row from another row: a same-page anchor, unless the
+ * term is on a split layer page, where it may be on another part.
+ */
+function rowHref(s: GlossarySource, id: string, label: string): string {
+  const anchor = esc(anchorOf(s, id));
+  return SPLIT.get(s) ? `{{ '${permalinkOf(entryPageOf(s, label))}' | relative_url }}#${anchor}` : `#${anchor}`;
+}
+
 function relatedBlock({ t, related }: Row): string {
   if (!related?.length) return "";
   const candidates = related.every((r) => r.t.status === "candidate");
   const items = related
     .map(
       (r) =>
-        `<li><a href="#${esc(anchorOf(r.s, r.t.id))}">${withInlineCode(r.label, esc)}</a>${r.s.glossary.title ? ` <span class="fa-gloss-meta">(${esc(r.s.glossary.title)})</span>` : ""}` +
+        `<li><a href="${rowHref(r.s, r.t.id, r.label)}">${withInlineCode(r.label, esc)}</a>${r.s.glossary.title ? ` <span class="fa-gloss-meta">(${esc(r.s.glossary.title)})</span>` : ""}` +
         `${r.t.definition ? `<p>${withInlineCode(first(r.t.definition), esc)}</p>` : ""}` +
         `${r.t.scopeNote ? `<p class="fa-gloss-meta">${noteHtml(r.t.scopeNote)}</p>` : ""}</li>`,
     )
@@ -1121,7 +1200,7 @@ function termEntry(row: Row, marks?: ReadonlyMap<string, string>): string {
     ...(t.requires?.length
       ? [
           `<p class="fa-gloss-uses">Uses: ${t.requires
-            .map((r) => `<a href="#${esc(`${s.instance}--${s.glossary.id}--${r}`)}">${esc(labelOf(s, r))}</a>`)
+            .map((r) => `<a href="${rowHref(s, r, labelOf(s, r))}">${esc(labelOf(s, r))}</a>`)
             .join(", ")}</p>`,
         ]
       : []),
@@ -1461,8 +1540,8 @@ export function linkTermCodes(s: GlossarySource, self: string, html: string): st
     const anchor = esc(`${s.instance}--${s.glossary.id}--${id}`);
     // On a split type the target may be on another part, so the link names
     // its page; on any other page it stays a same-page anchor.
-    if (s.extracted && LETTER_PARTS[s.extracted]) {
-      const page = permalinkOf(`${s.extracted}/${partOfLabel(s.extracted, labelOf(s, id))}`);
+    if ((s.extracted && LETTER_PARTS[s.extracted]) || SPLIT.get(s)) {
+      const page = permalinkOf(entryPageOf(s, labelOf(s, id)));
       return `<a href="{{ '${page}' | relative_url }}#${anchor}">${whole}</a>`;
     }
     return `<a href="#${anchor}">${whole}</a>`;
@@ -1668,14 +1747,64 @@ ${FILTER_SCRIPT}
   );
 }
 
+/** One part of a split layer page: its A–Z terms in one letter range, with their JSON-LD. */
+export function renderAuthoredPart(c: ReturnType<typeof collect>, key: AuthoredKey): string {
+  const instance = instanceOfKey(key);
+  const base = `@${instance}` as AuthoredKey;
+  const r = key.slice(key.indexOf("/") + 1);
+  const rows = rowsOn(c, key);
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "DefinedTermSet",
+    name: pageTitle(key),
+    hasDefinedTerm: rows
+      .filter(({ t }) => t.status === "authored")
+      .map(({ s, t, label }) => ({
+        "@type": "DefinedTerm",
+        "@id": t.iri ?? termIri(s.ns, s.glossary, t.id),
+        name: label,
+        ...(t.definition ? { description: first(t.definition) } : {}),
+        ...(t.notation ? { termCode: t.notation } : {}),
+      })),
+  };
+  return sized(
+    (size) => `---
+layout: default
+${GENERATED_FM}
+title: "${pageTitle(key)}"
+parent: "${pageTitle(base)}"
+${ONLY === undefined ? "grand_parent: Glossary\n" : ""}nav_order: ${AUTHORED_LETTER_PARTS.indexOf(r) + 1}
+permalink: ${permalinkOf(key)}
+---
+${GENERATED}
+
+# ${pageTitle(key)}
+
+One of ${AUTHORED_LETTER_PARTS.length} pages of **${esc(instance)}**'s authored terms, split by the first letter of the label: ${pageLink(base, "all parts")}.
+
+**Size:** this page holds ${rows.length} terms and is ${size} before compression, within its budget of ${sizeLabel(budgetOf(key))}. There is no search index: the filter below runs over this page, and the A–Z bar jumps within it.
+
+${termsBlock(rows)}
+
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 1)}
+</script>
+${FILTER_SCRIPT}
+`,
+  );
+}
+
 /**
  * One layer's authored terms: its ordered schemes in their own order, then
  * every other term A–Z. The terms the index held until 2026-10-15
  * ({@link AuthoredKey}), with the schema.org `DefinedTermSet` that went with them.
  */
 export function renderAuthoredPage(c: ReturnType<typeof collect>, key: AuthoredKey): string {
+  if (isAuthoredPart(key)) return renderAuthoredPart(c, key);
   const instance = key.slice(1);
-  const rows = rowsOn(c, key);
+  const split = isSplitLayer(c, instance);
+  // On a split layer the A–Z terms, and their JSON-LD, are on the parts.
+  const rows = rowsOn(c, key).filter((r) => !split || SPLIT.get(r.s) !== true);
   // Ordered schemes are shown in their own order, ahead of the A–Z list.
   const ordered = c.glossaries.filter((s) => pageOf(s) === key && s.glossary.ordered);
   const schemes = c.glossaries.filter((s) => pageOf(s) === key);
@@ -1702,7 +1831,7 @@ export function renderAuthoredPage(c: ReturnType<typeof collect>, key: AuthoredK
 layout: default
 ${GENERATED_FM}
 title: "${pageTitle(key)}"
-${ONLY === undefined ? "parent: Glossary\n" : ""}nav_order: 0
+${ONLY === undefined ? "parent: Glossary\n" : ""}${split ? "has_children: true\n" : ""}nav_order: 0
 permalink: ${permalinkOf(key)}
 ---
 ${GENERATED}
@@ -1723,13 +1852,24 @@ ${
     : "";
 })()} Every other instance's terms, the counts and the sources are on the ${pageLink("index", "glossary index")}.
 
-**Size:** this page holds ${rows.length} terms and is ${size} before compression, within its budget of ${sizeLabel(budgetOf(key))}. There is no search index: the filter below runs over this page${rows.some((r) => !r.s.glossary.ordered) ? ", and the A–Z bar jumps within it" : ""}.
+${
+  split
+    ? `**Split by first letter.** ${rowsOn(c, key).length - rows.length} terms are too many for one page within its budget of ${sizeLabel(PAGE_BUDGET.type)}, so they are on ${AUTHORED_LETTER_PARTS.length} pages by the first letter of the label. The ranges are fixed, so a term's address does not move as terms are added. A label that does not start with a letter is on the first page.
+
+<ul>
+${authoredPartsOf(c, key)
+  .map((k) => `<li>${pageLink(k, k.slice(k.indexOf("/") + 1).toUpperCase().replace("-", "–"))}: ${rowsOn(c, k).length} terms</li>`)
+  .join("\n")}
+</ul>${rows.length ? `\n\n**Size:** this page holds the ${rows.length} terms of its ordered glossaries and is ${size} before compression, within its budget of ${sizeLabel(budgetOf(key))}.` : ""}`
+    : `**Size:** this page holds ${rows.length} terms and is ${size} before compression, within its budget of ${sizeLabel(budgetOf(key))}. There is no search index: the filter below runs over this page${rows.some((r) => !r.s.glossary.ordered) ? ", and the A–Z bar jumps within it" : ""}.`
+}
 
 ${(() => {
   // A layer whose every scheme is ordered (bootstrap's) has no A–Z list;
   // its page still gets the filter, over the ordered lists.
   const az = rows.filter((r) => !r.s.glossary.ordered);
   const lists = ordered.map(orderedBlock).join("\n\n");
+  if (split) return ordered.length ? `${filterBox(rows.length)}\n\n${lists}` : "";
   if (!ordered.length) return termsBlock(az);
   return az.length ? `${lists}\n\n### Every other term, A–Z\n\n${termsBlock(az)}` : `${filterBox(rows.length)}\n\n${lists}`;
 })()}
@@ -1785,7 +1925,7 @@ export function renderTermPage(c: ReturnType<typeof collect>, s: GlossarySource,
   const explains = passages.filter((p) => p.kind === "explains");
   const mentions = passages.filter((p) => p.kind === "mentions");
   const rowHref = t.source ? BLOCK_HREF.get(t.source.split("#", 1)[0]!.replace(/\.(md|ts)$/, "")) : undefined;
-  const entry = `${permalinkOf(`@${s.instance}`)}#${anchorOf(s, t.id)}`;
+  const entry = `${permalinkOf(entryPageOf(s, label))}#${anchorOf(s, t.id)}`;
   // Absolute, so the JSON-LD's IRIs do not resolve against the term page itself.
   const abs = (href: string) => `{{ '/${href.replace(/'/g, "%27")}' | absolute_url }}`;
   // The defining site is the glossary row (Q-GLO-3 C); the passages are
@@ -1925,15 +2065,19 @@ export function renderIndex(
   const authoredSchemes = c.glossaries.filter((s) => !s.extracted);
   const extractedSchemes = c.glossaries.filter((s) => s.extracted);
   const typeTotal = (type: AssetType) => extractedSchemes.filter((s) => s.extracted === type).reduce((k, s) => k + s.glossary.terms.length, 0);
+  // A split layer is one row: its landing page and its parts together.
+  const layerKeys = [...authoredPages.keys()].filter((k) => !isAuthoredPart(k));
+  const layerBytes = (k: AuthoredKey) =>
+    [k, ...authoredPartsOf(c, k)].reduce((n, p) => n + Buffer.byteLength(authoredPages.get(p) ?? "", "utf-8"), 0);
   const pagesTable = (indexSize: string) =>
     [
       `<div style="overflow-x:auto"><table>`,
       `<thead><tr><th>page</th><th>holds</th><th>terms</th><th>size</th></tr></thead>`,
       `<tbody>`,
       `<tr><td>this page</td><td>counts and sources</td><td>—</td><td>${indexSize}</td></tr>`,
-      ...[...authoredPages].map(
-        ([k, page]) =>
-          `<tr><td>${pageLink(k, k.slice(1))}</td><td>authored terms of ${esc(k.slice(1))}</td><td>${rowsOn(c, k).length}</td><td>${sizeLabel(Buffer.byteLength(page, "utf-8"))}</td></tr>`,
+      ...layerKeys.map(
+        (k) =>
+          `<tr><td>${pageLink(k, k.slice(1))}</td><td>authored terms of ${esc(k.slice(1))}</td><td>${rowsOn(c, k).length}</td><td>${sizeLabel(layerBytes(k))}</td></tr>`,
       ),
       ...ASSET_TYPES.map(
         (t) =>
@@ -2014,7 +2158,7 @@ ${pagesTable(size)}
 
 ## Authored terms
 
-${authoredList(c, [...authoredPages.keys()], ordered)}
+${authoredList(c, layerKeys, ordered)}
 
 ## Sources
 
@@ -2248,7 +2392,7 @@ export function typePagesOf(c: ReturnType<typeof collect>): Map<AssetType | Part
 
 /** Every layer's authored page, rendered. */
 export function authoredPagesOf(c: ReturnType<typeof collect>): Map<AuthoredKey, string> {
-  return new Map(authoredKeys(c).map((k) => [k, renderAuthoredPage(c, k)] as const));
+  return new Map(authoredKeys(c).flatMap((k) => [k, ...authoredPartsOf(c, k)]).map((k) => [k, renderAuthoredPage(c, k)] as const));
 }
 
 /** Every glossary page, keyed by page, in {@link pageKeysOf}'s order. */
@@ -2417,7 +2561,7 @@ export function namespaceFiles(
         if (t.iri) continue;
         back.set(termIri(ns, s.glossary, t.id), [
           ...(pages.has(termPagePath(s, t.id)) ? [{ label: "Term page", href: termPermalink(s, t.id).replace(/^\//, "") }] : []),
-          { label: "Glossary entry", href: `${row}#${anchorOf(s, t.id)}` },
+          { label: "Glossary entry", href: `${permalinkOf(entryPageOf(s, first(t.prefLabel))).replace(/^\//, "")}#${anchorOf(s, t.id)}` },
           { label: "SKOS", href: skosAsset(s) },
         ]);
       }
