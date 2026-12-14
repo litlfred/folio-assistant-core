@@ -203,15 +203,16 @@ export interface GlossaryEntry {
  * Empty when the layer has none, and then its tables are left alone.
  */
 export async function glossaryEntries(repoRoot: string, pageDir: string): Promise<GlossaryEntry[]> {
-  const { anchorOf, collect, pageOf, permalinkOf } = await import("./glossary-page.ts");
+  const { anchorOf, collect, entryPageOf, permalinkOf } = await import("./glossary-page.ts");
   // The layer's own name: the first of neededInstances, as for the prose links.
   const self = [...neededInstances(repoRoot)][0];
   if (!self) return [];
   const out: GlossaryEntry[] = [];
   for (const s of collect(repoRoot).glossaries) {
     if (s.extracted || (s.declaredBy ?? s.instance) !== self) continue;
-    const page = `${posix.relative(pageDir, permalinkOf(pageOf(s)).replace(/^\/|\/$/g, ""))}/`;
     for (const t of s.glossary.terms) {
+      // A split layer page holds a term on the part its label's first letter names.
+      const page = `${posix.relative(pageDir, permalinkOf(entryPageOf(s, labelOf(t.prefLabel as LangText))).replace(/^\/|\/$/g, ""))}/`;
       out.push({
         id: t.id,
         prefLabel: labelOf(t.prefLabel as LangText),
