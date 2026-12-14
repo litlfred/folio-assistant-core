@@ -84,3 +84,17 @@ describe("contentsList figures and tables", () => {
     expect(out).toContain('<a href="#fig:1">Figure 1. Fibre at <code class="math-inline">q \\to 0</code></a>');
   });
 });
+
+describe("contents card on a touch screen", () => {
+  // owner, 2026-12-14: the triangles are "hard to click on touch schreen" (qou bean uimb).
+  // At 412 px the card's rows were 19-24 px tall; every row that folds is a 44 px target.
+  test("everyFoldingRowIs44px", async () => {
+    const { CONTENTS_CARD_STYLE, DOC_CLASS } = await import("./build-document-site.ts");
+    const { scopeCss } = await import("./scope-css.ts");
+    const coarse = (css: string) => css.slice(css.indexOf("@media (pointer: coarse)"));
+    expect(coarse(CONTENTS_CARD_STYLE)).toMatch(/\.fa-contents summary \{[^}]*min-height: 44px/);
+    // The themed page's scoped copy keeps the rule inside its media query.
+    const scoped = scopeCss(CONTENTS_CARD_STYLE, `.${DOC_CLASS}`);
+    expect(coarse(scoped)).toMatch(new RegExp(`\\.${DOC_CLASS} \\.fa-contents summary \\{[^}]*min-height: 44px`));
+  });
+});
