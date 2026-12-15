@@ -126,7 +126,7 @@ _70 skills in 11 directories, generated from each skill's front matter. `bun run
 
 | Skill | What it is for |
 |---|---|
-| [`misstatement-audit`](skills/review/misstatement-audit.md) | Ask of one KG node "are there misstatements in this node?" and answer it: list every assertion of fact the node makes about something outside itself, check each against an authority for its kind,… |
+| [`misstatement-audit`](skills/review/misstatement-audit.md) | Ask of one KG node "are there misstatements in this node?" and answer it thoroughly: list every assertion the node makes (identities, values, attributions, scope words, status words, comparisons,… |
 | [`review`](skills/review/review.md) | Where to start when a person or an agent reviews a document folio larger than one chapter, such as a DAK or an L1 digital transformation handbook. |
 
 **`dsa/skills/dsa/`** (3) (opt-in `folio-assistant-core.dsa`)
