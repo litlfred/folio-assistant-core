@@ -1409,12 +1409,14 @@ const PAPER_STYLE = `<style>
   ${PAPER_KINDS.map((k) => `.fa-block-${k}`).join(", ")} { background: none; border: 0; border-radius: 0; padding: 0; margin: 1em 0; min-width: 0; overflow-wrap: anywhere; }
   ${THEOREMS.map((k) => `.fa-block-${k} p, .fa-block-${k} li`).join(", ")} { font-style: italic; }
   ${THEOREMS.map((k) => `.fa-block-${k} :is(strong, .fa-block-kind, a, code, .katex)`).join(", ")} { font-style: normal; }
-  ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1.06em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
   .fa-block-proof .fa-block-kind { font-weight: 400; font-style: italic; }
   /* The title after "Remark" / "Theorem" is the block's note, set at the text's
      weight as amsthm sets it; only the kind label is bold (owner, 2026-11-29:
-     "titles of remarks don't need to be bold"). */
-  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 400; }
+     "titles of remarks don't need to be bold"). The kind label and the title
+     are set a little larger than the block's text, below the section headings
+     (owner, 2026-12-15: "titles should be a bit bigger than their content"). */
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 400; font-size: 1.06em; }
   /* A heading inside a block is a run-in subheading of that block, not a section:
      it must not inherit h2's centred small caps, which made a remark's subheading
      read as a new chapter (owner, 2026-11-29: "random centering of text"). */
