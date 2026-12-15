@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, pdfViewLink, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -117,6 +117,27 @@ describe("build-document-site", () => {
     expect(r.errors).toEqual([]);
     const html = readFileSync(join(out, "en", "handbook", "index.html"), "utf-8");
     expect(html).toMatch(/all formats<\/a> · <a href="https:\/\/github\.com\/o\/r\/tree\/main\/[^"]+">Source<\/a>/);
+  });
+
+  // Owner, 2026-12-15: "[eye] next to PDF links ... on landing page that
+  // opens the PDF to view not download". The eye is the same PDF without
+  // `download`, in a new tab, named for a screen reader, on both lines.
+  test("pdfViewEye", async () => {
+    const eye = pdfViewLink("export/a b.pdf");
+    expect(eye).toContain('href="export/a b.pdf"');
+    expect(eye).not.toContain(" download");
+    expect(eye).toContain('target="_blank" rel="noopener"');
+    expect(eye).toMatch(/aria-label="View the PDF in your browser[^"]*"/);
+    expect(eye).toContain('stroke="currentColor"');
+    expect(downloadLinks("handbook", "en/handbook")).toContain(
+      `download type="application/pdf">PDF</a> ${pdfViewLink("export/handbook-public-comment-latest.pdf")} · `,
+    );
+    const d = scaffold();
+    const out = join(d, "_site");
+    const r = await buildDocumentSite(d, out, { downloads: true });
+    expect(r.errors).toEqual([]);
+    const landing = readFileSync(join(out, "index.html"), "utf-8");
+    expect(landing).toContain(`download>PDF</a> ${pdfViewLink("en/handbook/export/handbook-public-comment-latest.pdf")}`);
   });
 
   test("downloadLinksFromAnyPage", () => {

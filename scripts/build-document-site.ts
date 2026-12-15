@@ -1916,13 +1916,29 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
  * into {@link documentExportDir}; the page only links them. A folio turns the
  * line on (`--downloads`) when its site build runs that step.
  */
+/**
+ * An eye beside a PDF's download link that opens the same PDF to READ in the
+ * browser's own viewer, in a new tab, rather than saving it (owner,
+ * 2026-12-15: "[eye] next to PDF links ... that opens the PDF to view not
+ * download"). The same file without `download`: the browser shows a PDF it is
+ * served as `application/pdf`. The eye is an SVG in `currentColor`, so it
+ * takes the line's colour in light and dark mode; its accessible name says
+ * what it does, since the glyph alone does not.
+ */
+export function pdfViewLink(href: string): string {
+  return (
+    `<a class="fa-pdf-view" href="${esc(href)}" target="_blank" rel="noopener" type="application/pdf" title="View the PDF in your browser" aria-label="View the PDF in your browser (opens in a new tab)">` +
+    `<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" focusable="false" style="vertical-align:-.2em"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.25" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>`
+  );
+}
+
 export function downloadLinks(slug: string, from: string, source?: string): string {
   const dir = fromPageDir(from, documentExportDir(slug));
   const latest = latestNames(slug);
   const at = (f: string) => esc(`${dir}/${f}`);
   return (
     `<p class="fa-downloads">Download the current version: ` +
-    `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> · ` +
+    `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> ${pdfViewLink(`${dir}/${latest.pdf}`)} · ` +
     `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
     `<a href="${esc(dir)}/">all formats</a>` +
     (source ? ` · <a href="${esc(source)}">Source</a>` : "") +
@@ -2558,7 +2574,7 @@ export async function buildDocumentSite(
   const row = (d: SiteBuildResult["documents"][number]): string =>
     `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${docFormats([
       ...(d.assets ? [`<a href="${esc(d.assets)}">structured assets</a>`] : []),
-      ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a>`] : []),
+      ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a> ${pdfViewLink(d.downloads.pdf)}`] : []),
       // Each translation, named in its own language (document-locales.ts).
       ...(d.translations ?? []).map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`),
     ])}${partsHtml(d, nesting.parts.get(d.slug) ?? [], row)}</li>`;
