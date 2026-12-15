@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { contentsList, texToText } from "./build-document-site.ts";
+import { CONTENTS_INDICES_CLASS, contentsList, parseDocumentIndex, texToText } from "./build-document-site.ts";
 
 const ch = (id: string, title: string) => `<p><a id="${id}"></a></p>\n<h2>${title}</h2>\n<p>Text.</p>\n`;
 const sec = (id: string, title: string) => `<p><a id="${id}"></a></p>\n<h3>${title}</h3>\n<p>Text.</p>\n`;
@@ -82,5 +82,30 @@ describe("contentsList figures and tables", () => {
     const fig = `<p><a id="fig:1"></a>\n<strong>Figure 1.</strong> <em>Fibre at <code class="math-inline">q \\to 0</code></em> <a href="#fig:1" class="block-anchor" aria-label="Link to Figure 1"></a></p>`;
     const out = contentsList(`${ch("chap:one", "One")}${fig}${ch("chap:two", "Two")}`);
     expect(out).toContain('<a href="#fig:1">Figure 1. Fibre at <code class="math-inline">q \\to 0</code></a>');
+  });
+
+  test("indicesListedAfterTablesOpen", () => {
+    // Owner, 2026-12-15: "need indices like bibliography, glossary in the TOC and LHS navbar".
+    const out = contentsList(`${ch("chap:one", "One")}${ch("chap:two", "Two")}${sec("sec:glossary", "Glossary")}`, [
+      { label: "Bibliography", href: "../folio-assistant-core/bibliography/references/" },
+      { label: "Glossary", href: "#sec:glossary" },
+      { label: "Index of definitions", href: "#sec:not-in-this-document" },
+    ]);
+    expect(out).toContain(`<details class="fa-contents-more" open><summary class="fa-contents-title"><strong>Indices</strong></summary>\n<ol class="${CONTENTS_INDICES_CLASS}"><li><a href="../folio-assistant-core/bibliography/references/">Bibliography</a></li><li><a href="#sec:glossary">Glossary</a></li></ol>`);
+    // After the chapters' list, inside the card.
+    expect(out.indexOf("Indices")).toBeGreaterThan(out.indexOf('href="#chap:two"'));
+    expect(out.indexOf("Indices")).toBeLessThan(out.indexOf("</nav>"));
+    // An anchor the document does not hold is left off.
+    expect(out).not.toContain("Index of definitions");
+    // None named, no group.
+    expect(contentsList(`${ch("chap:one", "One")}${ch("chap:two", "Two")}`)).not.toContain("Indices");
+  });
+
+  test("indexArgument", () => {
+    expect(parseDocumentIndex("Index of definitions=#sec:definition-index")).toEqual({ label: "Index of definitions", href: "#sec:definition-index" });
+    expect(parseDocumentIndex("Bibliography=https://example.org/a=b")).toEqual({ label: "Bibliography", href: "https://example.org/a=b" });
+    expect(parseDocumentIndex("Glossary")).toBeUndefined();
+    expect(parseDocumentIndex("=#x")).toBeUndefined();
+    expect(parseDocumentIndex("X=javascript:alert(1)")).toBeUndefined();
   });
 });
