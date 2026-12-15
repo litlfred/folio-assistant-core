@@ -634,7 +634,42 @@ const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
  * as a chapter. Absent when the document already has a "Contents" heading of
  * its own, or fewer than two chapters.
  */
-export function contentsList(html: string): string {
+/**
+ * A back-matter index the Contents card and the rail list after the figures
+ * and tables (owner, 2026-12-15: "need indices like bibliography, glossary in
+ * the TOC and LHS navbar"): a bibliography, a glossary, a notation register,
+ * an index of definitions. `href` is an anchor on the page (`#sec:...`) or a
+ * page of the site, relative to the document's page, as the build command
+ * gives it (`--index "Glossary=#sec:glossary"`). The folio names its indices;
+ * the builder guesses none, since a section titled "Glossary" in one folio is
+ * a chapter's local list in another. An anchor a document does not hold is
+ * left off that document's card, so one list serves every document of a folio
+ * whose back matter only some of them carry.
+ */
+export interface DocumentIndexLink {
+  label: string;
+  href: string;
+}
+
+/** The class that marks the indices' list in the card, which the rail reads (cat-harness-tools `contentsTreeOf`). */
+export const CONTENTS_INDICES_CLASS = "fa-contents-indices";
+
+/**
+ * One `--index` value, `<label>=<href>`, split at its first `=`. Undefined
+ * when either side is empty, or when the href is not an anchor or a relative
+ * or http(s) address: a `javascript:` or `data:` link is never written.
+ */
+export function parseDocumentIndex(arg: string): DocumentIndexLink | undefined {
+  const i = arg.indexOf("=");
+  if (i <= 0) return undefined;
+  const label = arg.slice(0, i).trim();
+  const href = arg.slice(i + 1).trim();
+  if (!label || !href) return undefined;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:/i.test(href)) return undefined;
+  return { label, href };
+}
+
+export function contentsList(html: string, indices: readonly DocumentIndexLink[] = []): string {
   // A document's OWN contents comes before its first chapter. A "Contents"
   // heading further down is a section inside some block (qou's
   // multi-link-jones-q1-extension block has a "## Contents" section), and it
@@ -684,7 +719,12 @@ export function contentsList(html: string): string {
   // The card folds (owner, 2026-11-29: "make content panelcard collapsbel"):
   // open when the page loads, closed by its title. A summary is not a
   // heading, so the side panel and a lazy page's folding still do not count it.
-  return `<nav class="fa-contents" aria-label="Contents">\n<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}</details>\n</nav>\n`;
+  // The indices, open: a handful of rows, read for themselves, unlike the
+  // hundreds of figures and tables above them.
+  const here = indices.filter((x) => !x.href.startsWith("#") || html.includes(`id="${x.href.slice(1)}"`));
+  const indexRows = here.map((x) => `<li><a href="${esc(x.href)}">${esc(x.label)}</a></li>`).join("");
+  const indexList = here.length ? `<details class="fa-contents-more" open><summary class="fa-contents-title"><strong>Indices</strong></summary>\n<ol class="${CONTENTS_INDICES_CLASS}">${indexRows}</ol>\n</details>\n` : "";
+  return `<nav class="fa-contents" aria-label="Contents">\n<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}${indexList}</details>\n</nav>\n`;
 }
 
 // ── Lazy pages: the block text as data (bean v433, owner 2026-10-06) ────────
@@ -2123,6 +2163,8 @@ export async function buildDocumentSite(
     documentLayout?: string;
     /** The published bibliography sub-graph page whose entries each `\cite` key links (`<url>/<key>/`). Absent: citations are not links. */
     bibliographyUrl?: string;
+    /** The back-matter indices every document's Contents card and rail list after its figures and tables ({@link DocumentIndexLink}). */
+    indices?: readonly DocumentIndexLink[];
     /** Link each Capitalized glossary term in prose to its glossary entry (`glossary-term-links.ts`). */
     linkTerms?: boolean;
     /** Put the Word and PDF download links ({@link downloadLinks}) under each document's title, on its structured-assets page and on the landing. */
@@ -2261,7 +2303,7 @@ export async function buildDocumentSite(
     const partStarts = await documentParts(d.path);
     const whole = withParts(await render(built.markdown), partStarts);
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
-    const contents = contentsList(whole);
+    const contents = contentsList(whole, opts.indices);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
     const version = documentVersion(repoRoot);
     const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), { version }) : "";
@@ -2483,7 +2525,8 @@ export async function buildDocumentSite(
       // when its catalogue translates it and the source, marked, when it does not.
       const vabs = math ? translatedAbstract(d.path, manifest.abstract, v.locale) : undefined;
       const vfront = math ? await frontMatter({ ...manifest, abstract: vabs ?? manifest.abstract }, render, chapterAnchors(vwhole), { heading: abstractLabel(v.locale), version, ...(vabs ? {} : { untranslatedFrom: source }) }) : "";
-      const vhead = (h: string) => titleWithContents(h, vfront, contentsList(vwhole), lead);
+      // The indices' page links rebased like the body's: they resolve from the source page's directory.
+      const vhead = (h: string) => titleWithContents(h, vfront, rebaseHtmlUrls(contentsList(vwhole, opts.indices), pageDirOf, vdirSite), lead);
       const vlocales: PageLocales = { available: locales, status: "unverified", source: title };
       const vhtml = vhead(vbody);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
@@ -2645,6 +2688,7 @@ if (import.meta.main) {
         "         [--landing-layout <name>]   (write the landing as a Jekyll page in that layout, e.g. default)\n" +
         "         [--document-layout <name>]  (write each document's page as a Jekyll page in that layout, e.g. default)\n" +
         "         [--bibliography-url <url>]  (link each \\cite key to its entry on this published bibliography page)\n" +
+        "         [--index <label>=<href>]    (repeatable: a back-matter index, e.g. Glossary=#sec:glossary or Bibliography=../bib/, listed after the figures and tables in the Contents card and the rail)\n" +
         "         [--link-terms]              (link each Capitalized glossary term in prose to its glossary entry)\n" +
         "         [--downloads]               (link the current Word and PDF, written by document-export.ts release into <out>/en/<slug>/export, under each title)\n" +
         "         [--lean-docs-index <path|url> | --no-lean]  (the ∀ icon's rendered-docs links: doc-gen4's declaration-data.bmp, a KG directory, or a staged site tree holding <route>/data/index.json per declared lean route; default the built, else published, site's)",
@@ -2670,6 +2714,16 @@ if (import.meta.main) {
   const landingLayout = opt("landing-layout");
   const documentLayout = opt("document-layout");
   const bibliographyUrl = opt("bibliography-url");
+  const indices: DocumentIndexLink[] = [];
+  for (const [i, a] of args.entries()) {
+    if (a !== "--index") continue;
+    const x = parseDocumentIndex(args[i + 1] ?? "");
+    if (!x) {
+      console.error(`✗ --index takes <label>=<href>, an anchor or a relative or http(s) address, not ${JSON.stringify(args[i + 1] ?? "")}`);
+      process.exit(2);
+    }
+    indices.push(x);
+  }
   const r = await buildDocumentSite(repo, out, {
     math,
     actions,
@@ -2678,6 +2732,7 @@ if (import.meta.main) {
     ...(landingLayout ? { landingLayout } : {}),
     ...(documentLayout ? { documentLayout } : {}),
     ...(bibliographyUrl ? { bibliographyUrl } : {}),
+    ...(indices.length ? { indices } : {}),
     ...(args.includes("--link-terms") ? { linkTerms: true } : {}),
     ...(args.includes("--downloads") ? { downloads: true } : {}),
     ...(args.includes("--no-lean") ? { lean: false as const } : opt("lean-docs-index") ? { lean: { index: opt("lean-docs-index")! } } : {}),
