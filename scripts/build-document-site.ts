@@ -645,7 +645,7 @@ export function withParts(html: string, parts: readonly PartStart[], render: (t:
     const num = p.annex ? "" : `<span class="fa-part-num">${render(label(partNumber(p)))}</span> `;
     // Its scope and its own page, under the heading and outside it, so the
     // contents and the rail still read the heading alone.
-    const page = p.href ? `${p.summary ? " " : ""}<a class="fa-part-page" href="${escapeText(p.href)}">Overview and key results \u2192</a>` : "";
+    const page = p.href ? `${p.summary ? " " : ""}<a class="fa-part-page" href="${esc(p.href)}">Overview and key results \u2192</a>` : "";
     const lead = p.summary || page ? `<p class="fa-part-lead">${p.summary ? partSummaryHtml(p.summary) : ""}${page}</p>\n` : "";
     const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part">${num}<span class="fa-part-title">${render(p.title)}</span></h2>\n${lead}`;
     out = out.slice(0, at) + head + out.slice(at);
@@ -729,12 +729,12 @@ export function partPageBody(
     return `<ul class="fa-part-results">\n${rs.map((r) => {
       const href = blockHref(r.label);
       const chapter = contents.chapters.get(r.dir)?.title;
-      return `<li><a href="${escapeText(href ? up(href) : `../index.html#${r.label}`)}">${escapeText(r.title)}</a>${r.kind ? ` <span class="fa-part-kind">${escapeText(r.kind)}</span>` : ""}${chapter ? ` <span class="fa-part-in">in ${escapeText(chapter)}</span>` : ""}</li>`;
+      return `<li><a href="${esc(href ? up(href) : `../index.html#${r.label}`)}">${escapeText(r.title)}</a>${r.kind ? ` <span class="fa-part-kind">${escapeText(r.kind)}</span>` : ""}${chapter ? ` <span class="fa-part-in">in ${escapeText(chapter)}</span>` : ""}</li>`;
     }).join("\n")}\n</ul>`;
   };
   const chapterList = (p: PartStart) =>
     `<ol class="fa-part-chapters">\n${(p.dirs ?? []).map((d) => contents.chapters.get(d)).filter((c): c is PartChapter => !!c).map((c) =>
-      `<li>${c.label ? `<a href="../index.html#${escapeText(c.label)}">${escapeText(c.title)}</a>` : escapeText(c.title)}</li>`).join("\n")}\n</ol>`;
+      `<li>${c.label ? `<a href="../index.html#${esc(c.label)}">${escapeText(c.title)}</a>` : escapeText(c.title)}</li>`).join("\n")}\n</ol>`;
   const out = [
     `<p class="fa-part-up"><a href="../index.html">\u2190 ${escapeText(doc.title)}</a></p>`,
     `<h1 class="fa-part">${heading(part)}</h1>`,
@@ -748,7 +748,7 @@ export function partPageBody(
     out.push(`<h2>Where the results are</h2>`);
     for (const p of parts) {
       if (p === part) continue;
-      out.push(`<h3><a href="../${escapeText(partPageDir(p))}/index.html">${heading(p)}</a></h3>`);
+      out.push(`<h3><a href="../${esc(partPageDir(p))}/index.html">${heading(p)}</a></h3>`);
       if (p.summary) out.push(`<p>${partSummaryHtml(p.summary)}</p>`);
       out.push(resultList(p));
     }
