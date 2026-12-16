@@ -369,7 +369,7 @@ export const translationAdjudicationKind: SubmissionKind<z.infer<typeof Translat
 };
 
 /** Every kind, by name. */
-export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
+export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<unknown>>> = {
   [bibReviewKind.name]: bibReviewKind,
   [blockFeedbackKind.name]: blockFeedbackKind,
   [blockQuestionKind.name]: blockQuestionKind,
@@ -380,14 +380,14 @@ export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
 };
 
 /** The kind an issue is, from its labels or its title. */
-export function kindOfIssue(issue: { title?: string; labels?: readonly (string | { name?: string })[] }): SubmissionKind<any> | undefined {
+export function kindOfIssue(issue: { title?: string; labels?: readonly (string | { name?: string })[] }): SubmissionKind<unknown> | undefined {
   const labels = new Set((issue.labels ?? []).map((l) => (typeof l === "string" ? l : l.name ?? "")));
   for (const k of Object.values(SUBMISSION_KINDS)) if (labels.has(k.label) || (issue.title ?? "").startsWith(k.titlePrefix)) return k;
   return undefined;
 }
 
 /** The kinds a reader files about one block from the panel, in the panel's order. */
-export function panelKinds(): SubmissionKind<any>[] {
+export function panelKinds(): SubmissionKind<unknown>[] {
   return Object.values(SUBMISSION_KINDS)
     .filter((k) => k.panel && k.form)
     .sort((a, b) => a.panel!.order - b.panel!.order);
@@ -436,7 +436,7 @@ export interface PanelField {
 }
 
 /** The kind's form as the panel draws it: no record paths, checkboxes left to GitHub. */
-export function panelForm(kind: SubmissionKind<any>): PanelField[] {
+export function panelForm(kind: SubmissionKind<unknown>): PanelField[] {
   return (kind.form ?? []).flatMap((f): PanelField[] =>
     f.type === "checkboxes"
       ? []

@@ -39,7 +39,7 @@
     }
     return box.closest(".fa-block") || box.closest("[data-src]") || box.parentElement || null;
   }
-  function keyOfHref(h) { try { return decodeURIComponent(new URL(h, location.href).pathname.split("/").filter(Boolean).pop() || ""); } catch (e) { return ""; } }
+  function keyOfHref(h) { try { return decodeURIComponent(new URL(h, location.href).pathname.split("/").filter(Boolean).pop() || ""); } catch { return ""; } }
   // The references a block cites, in the order the 📚 pane lists them (the harness's refsOf).
   function refsOf(box) {
     var b = blkOf(box), out = [], seen = {};
@@ -131,7 +131,7 @@
     return page(href).then(function (html) {
       var i = html.indexOf("var route=");
       if (i < 0) return "";
-      try { var route = JSON.parse(html.slice(i + 10, html.indexOf(";", i))), u = new URL(href), at = u.pathname.indexOf(route); return at < 0 ? "" : u.origin + u.pathname.slice(0, at + 1); } catch (e) { return ""; }
+      try { var route = JSON.parse(html.slice(i + 10, html.indexOf(";", i))), u = new URL(href), at = u.pathname.indexOf(route); return at < 0 ? "" : u.origin + u.pathname.slice(0, at + 1); } catch { return ""; }
     }).catch(function () { return ""; });
   }
   function waitFor(node, sel, ms) {
@@ -168,7 +168,7 @@
         return null;
       }
       var f = fig.querySelector("iframe"), ms = [];
-      try { ms = f.dataset.mirrors ? JSON.parse(f.dataset.mirrors) : [{ src: f.dataset.src, label: "the recorded copy" }]; } catch (e) {}
+      try { ms = f.dataset.mirrors ? JSON.parse(f.dataset.mirrors) : [{ src: f.dataset.src, label: "the recorded copy" }]; } catch {}
       var pd = fig.closest("details");
       if (pd) pd.open = true;
       // The entry's own lazy loader did not come with it; this pane drives the frame.
@@ -205,7 +205,7 @@
     for (var i = 0; i < ws.length; i++) {
       var w = fromEnd ? ws[ws.length - 1 - i] : ws[i];
       if ((out.join(" ") + " " + w).trim().length > ANCHOR_MAX) break;
-      fromEnd ? out.unshift(w) : out.push(w);
+      if (fromEnd) out.unshift(w); else out.push(w);
     }
     return out.join(" ") || text.slice(fromEnd ? -ANCHOR_MAX : 0, fromEnd ? undefined : ANCHOR_MAX);
   }
@@ -372,7 +372,7 @@
         form.hidden = false;
         ui.say("Located on page " + c.page + (c.toPage ? "–" + c.toPage : "") + ": “" + anchor(c.text, false) + " … ”. Add a verdict or feedback if you have one, then open the issue.");
       };
-      try { captured(ui.frame).then(go, function () { go({ error: "The selection could not be read; type the page and first words in the review." }); }); } catch (e) { go({ error: "This page may not read the viewer's selection (it is on another site): type the page and first words in the review." }); }
+      try { captured(ui.frame).then(go, function () { go({ error: "The selection could not be read; type the page and first words in the review." }); }); } catch { go({ error: "This page may not read the viewer's selection (it is on another site): type the page and first words in the review." }); }
     };
     summary().then(function (s) {
       var st = stateOf(s, label, ref.key);
@@ -422,7 +422,8 @@
     return det;
   }
   function fillAdd(wrap, label, box) {
-    var chosen = null, ui = { label: label, id: ++uid };
+    var chosen = null;
+    ++uid;
     var q = el("input", { type: "search", placeholder: "Search this folio's bibliography and the layers it uses", maxLength: 200 });
     var hits = el("ul", { className: "fa-rv-hits" }), picked = el("p", { className: "bp-sub", role: "status" });
     // A new work: free text, structured Dublin Core, or both (owner, 2026-12-10).
