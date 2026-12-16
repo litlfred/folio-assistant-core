@@ -139,6 +139,11 @@ Feature: building a document folio's site
     When the KaTeX macro table is made
     Then the paper manifest's macro is included and the viewer's default \bigbowtie is \bowtie
 
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::contentBlockTitlesBolded
+  Scenario: content-block titles render bold alongside the kind label on standalone and themed paper pages (owner, 2026-12-16)
+    When the paper stylesheet is emitted for standalone and themed document pages
+    Then block titles after .fa-block-kind and linked .fa-block-title anchors carry font-weight 700 at 1.06em
+
   @test:scripts/build-document-site.test.ts::lazy_pages:_the_block_text_as_data_(bean_v433)::splitBlocksKeepsShell
   Scenario: splitBlocks keeps headings and anchors in the shell, never splits inside a fence
     When a page with headings, anchors and a fence is split into blocks
