@@ -609,7 +609,9 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
   if (first && !first.partTitle?.trim() && paper.chapters.some((c) => c.partTitle?.trim())) {
     const chPath = join(docDir, first.dir, `${first.dir}.ts`);
     const label = existsSync(chPath) ? ((await import(chPath)).default as Chapter).label : undefined;
-    if (label) parts.push({ chapter: label, n: 0, title: "Front matter", dir: first.dir, dirs });
+    // Its scope, if any, is on its first chapter's reference, which carries no partTitle.
+    const summary = (first as { partSummary?: string }).partSummary?.trim();
+    if (label) parts.push({ chapter: label, n: 0, title: "Front matter", dir: first.dir, dirs, ...(summary ? { summary } : {}) });
   }
   let annex = false;
   for (const chRef of paper.chapters) {
