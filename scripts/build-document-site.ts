@@ -645,7 +645,7 @@ export function withParts(html: string, parts: readonly PartStart[], render: (t:
     const num = p.annex ? "" : `<span class="fa-part-num">${render(label(partNumber(p)))}</span> `;
     // Its scope and its own page, under the heading and outside it, so the
     // contents and the rail still read the heading alone.
-    const page = p.href ? ` <a class="fa-part-page" href="${escapeText(p.href)}">Overview and key results \u2192</a>` : "";
+    const page = p.href ? `${p.summary ? " " : ""}<a class="fa-part-page" href="${escapeText(p.href)}">Overview and key results \u2192</a>` : "";
     const lead = p.summary || page ? `<p class="fa-part-lead">${p.summary ? partSummaryHtml(p.summary) : ""}${page}</p>\n` : "";
     const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part">${num}<span class="fa-part-title">${render(p.title)}</span></h2>\n${lead}`;
     out = out.slice(0, at) + head + out.slice(at);
