@@ -212,6 +212,13 @@ const PAGE_STYLE = `<style>
   h1, h2, h3 { line-height: 1.25; }
 ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
+  /* Nothing in the column may be wider than the screen. Display math is lazy:
+     until KaTeX reaches it, it is a raw TeX line in a pre, and a long Lean name
+     in code has no break point. Either one widened a phone's layout viewport
+     to ~1500px, so the page shrank to half the screen and the header and the
+     language menu were laid out for that width (mathlib4 preview, 2026-12-07). */
+  main pre { overflow-x: auto; max-width: 100%; }
+  main :is(p, li, td, dd) code { overflow-wrap: anywhere; }
   dfn.defterm { font-style: italic; font-weight: inherit; }
   .cite { color: var(--muted); }
   .fa-blk:empty { min-height: 3rem; }
@@ -1443,7 +1450,7 @@ const PAPER_STYLE = `<style>
   .fa-front-grid + .fa-abstract { margin-inline: 0; }
   @media (max-width: 52rem) { .fa-front-grid { grid-template-columns: minmax(0, 1fr); } .fa-front-grid .fa-contents { margin-top: 0; } }
   a.fa-block-kind, .fa-block-kind { color: inherit; text-decoration: none; font-family: inherit; }
-  a.fa-block-title { color: inherit; text-decoration: none; }
+  a.fa-block-title { color: inherit; font-weight: 700; text-decoration: none; }
   a.fa-block-title:hover, a.fa-block-title:focus-visible { text-decoration: underline; color: var(--link, #2c84fa); }
   .cite, .cite a { color: inherit; opacity: 1; }
   :is(p, li) a:not(.fa-block-kind, .fa-block-title, .ba-edit, .ba-suggest, .ba-feedback) { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .15em; }
@@ -1461,12 +1468,12 @@ const PAPER_STYLE = `<style>
   ${THEOREMS.map((k) => `.fa-block-${k} :is(strong, .fa-block-kind, a, code, .katex)`).join(", ")} { font-style: normal; }
   ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1.06em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
   .fa-block-proof .fa-block-kind { font-weight: 400; font-style: italic; }
-  /* The title after "Remark" / "Theorem" is the block's note, set at the text's
-     weight as amsthm sets it; only the kind label is bold (owner, 2026-11-29:
-     "titles of remarks don't need to be bold"). The kind label and the title
-     are set a little larger than the block's text, below the section headings
-     (owner, 2026-12-15: "titles should be a bit bigger than their content"). */
-  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 400; font-size: 1.06em; }
+  /* Content-block titles render bold alongside the kind label (owner, 2026-12-16:
+     "title of a content block should be bolded: 'Defintion I.1.4 Aether Parameter:'"),
+     and both the kind label and the title are set a little larger than the block's
+     text, below the section headings (owner, 2026-12-15: "titles should be a bit
+     bigger than their content"). */
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 700; font-size: 1.06em; }
   /* A heading inside a block is a run-in subheading of that block, not a section:
      it must not inherit h2's centred small caps, which made a remark's subheading
      read as a new chapter (owner, 2026-11-29: "random centering of text"). */
