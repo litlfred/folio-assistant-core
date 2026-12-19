@@ -8,6 +8,7 @@
  * `structured-submission` of kind `bib-review`, carried by GitHub issues.
  *
  *   bun run folio-assistant-core/scripts/bib-review.ts apply --root <folio> --event <event.json> [--summary <out.md>]
+ *   bun run folio-assistant-core/scripts/bib-review.ts apply --root <folio> --record <record.json> [--summary <out.md>]
  *   bun run folio-assistant-core/scripts/bib-review.ts summary --root <folio> --doc <slug>
  *   bun run folio-assistant-core/scripts/bib-review.ts check --root <folio>
  *
@@ -23,6 +24,7 @@ import { instanceDirectoryForGraph } from "@litlfred/cat-harness-tools/schemas/k
 import {
   BIB_REVIEW_FILE,
   BibReviewLogSchema,
+  BibReviewSchema,
   emptyLog,
   recordReview,
   summarizeLog,
@@ -76,6 +78,16 @@ export function newReferenceInput(r: NonNullable<BibReview["reference"]>): Stand
     ...(r.citation && !raw ? { note: `As cited by the reviewer: ${r.citation.replace(/\s+/g, " ").slice(0, 500)}` } : {}),
     provenance: "authored",
   };
+}
+
+/** `--record`: a `{ record, issue }` file, the shape structured-submission reads back off an issue. */
+export function fromRecordFile(path: string): { ok: true; record: BibReview; issue: IssueFacts } | { ok: false; error: string } {
+  const raw = JSON.parse(readFileSync(path, "utf8")) as { record?: unknown; issue?: Partial<IssueFacts> };
+  const parsed = BibReviewSchema.safeParse(raw?.record);
+  if (!parsed.success) return { ok: false, error: `the record does not meet the bib-review contract: ${parsed.error.issues[0]?.message ?? "invalid"}` };
+  const i = raw.issue ?? {};
+  if (typeof i.number !== "number" || !i.login || !i.association || !i.at) return { ok: false, error: "the file names no issue (number, login, association, at)" };
+  return { ok: true, record: parsed.data, issue: { number: i.number, login: i.login, association: i.association, at: i.at } };
 }
 
 export interface ApplyResult {
@@ -148,7 +160,7 @@ if (import.meta.main) {
       console.log(text);
       process.exit(code);
     };
-    const r = fromIssueEvent(JSON.parse(readFileSync(opt("event")!, "utf8")), "bib-review");
+    const r = opt("record") ? fromRecordFile(opt("record")!) : fromIssueEvent(JSON.parse(readFileSync(opt("event")!, "utf8")), "bib-review");
     if (!r.ok) say(3, `Nothing recorded from this issue: ${r.error}.`);
     else {
       try {
@@ -175,7 +187,7 @@ if (import.meta.main) {
     if (bad) process.exit(1);
     console.log("✓ every reference-review log is valid");
   } else {
-    console.log("usage: bib-review.ts apply --root <folio> --event <event.json> [--summary <out.md>] | summary --root <folio> --doc <slug> | check --root <folio>");
+    console.log("usage: bib-review.ts apply --root <folio> (--event <event.json> | --record <record.json>) [--summary <out.md>] | summary --root <folio> --doc <slug> | check --root <folio>");
     process.exit(cmd ? 2 : 0);
   }
 }
