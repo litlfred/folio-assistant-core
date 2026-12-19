@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { leanLinks } from "./build-document-site.ts";
-import { declOf, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
+import { declOf, mathlibDocsUrl, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
 
 describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
   test("a lean.ref names its declaration, package prefix or not", () => {
@@ -11,6 +11,11 @@ describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
     expect(declOf("QOU.A.b")).toBe("QOU.A.b");
     expect(declOf(undefined)).toBeUndefined();
     expect(declOf("qou:has space")).toBeUndefined();
+  });
+
+  test("an upstream Mathlib declaration links Mathlib's docs (owner, 2026-12-04)", () => {
+    expect(mathlibDocsUrl("ENNReal")).toBe("https://leanprover-community.github.io/mathlib4_docs/find/?pattern=ENNReal#doc");
+    expect(mathlibDocsUrl("Nat.Prime.two_le")).toBe("https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime.two_le#doc");
   });
 
   test("the KG viewer is opened at the declaration, in its module", () => {
