@@ -38,6 +38,22 @@ export function issueForms(): Map<string, string> {
 const json = (o: unknown) => `${JSON.stringify(o, null, 2)}\n`;
 const DRAFT = "http://json-schema.org/draft-07/schema#";
 
+/**
+ * An output contract with `stagingLinks` (owner, 2026-10-14: every request for
+ * feedback carries its staging links). The property and its inline copy of
+ * cat-harness `schemas/staging-comparison.schema.json` are taken from a
+ * hand-authored contract of this layer, which `staging-links.test.ts` holds to
+ * the canonical shape, so the generated copies cannot drift from it either.
+ */
+function withStagingLinks(o: Record<string, unknown>): Record<string, unknown> {
+  const from = JSON.parse(readFileSync(join(LAYER, "schemas", "skills", "content-author", "output.schema.json"), "utf8"));
+  return {
+    ...o,
+    properties: { ...(o.properties as Record<string, unknown> | undefined), stagingLinks: from.properties.stagingLinks },
+    definitions: { ...(o.definitions as Record<string, unknown> | undefined), stagingLinks: from.definitions.stagingLinks },
+  };
+}
+
 /** The skills' IO contracts: layer-relative path → JSON. */
 export function ioContracts(): Map<string, string> {
   const kinds = Object.values(SUBMISSION_KINDS);
@@ -56,7 +72,7 @@ export function ioContracts(): Map<string, string> {
     },
     definitions: Object.fromEntries(kinds.map((k) => [k.name, submissionJsonSchema(k)])),
   }));
-  out.set("schemas/skills/structured-submission/output.schema.json", json({
+  out.set("schemas/skills/structured-submission/output.schema.json", json(withStagingLinks({
     $schema: DRAFT,
     title: "Structured submission output",
     description: "What the transport gives back: the plan a page or an agent follows to file it, or the record read back off an issue with who filed it.",
@@ -64,14 +80,14 @@ export function ioContracts(): Map<string, string> {
       { type: "object", required: ["mode", "url", "title", "body"], properties: { mode: { enum: ["url", "paste"] }, url: { type: "string" }, title: { type: "string" }, body: { type: "string" } } },
       { type: "object", required: ["kind", "record", "issue"], properties: { kind: { type: "string" }, from: { enum: ["record", "form"] }, record: {}, issue: { type: "object", required: ["number", "login", "association", "at"], properties: { number: { type: "integer" }, login: { type: "string" }, association: { type: "string" }, at: { type: "string" } } } } },
     ],
-  }));
+  })));
   // Each panel kind is a skill of its own (owner, 2026-12-11: "each
   // feedback type skill w/ contract, tool github issue"): its record in, and
   // the transport's plan or read-back out, the same shape as the general one.
   // The ✍ editor's suggestion is one too, though it has no panel button.
   for (const k of [...panelKinds(), blockSuggestionKind]) {
     out.set(`schemas/skills/${k.name}/input.schema.json`, json({ $schema: DRAFT, ...submissionJsonSchema(k) }));
-    out.set(`schemas/skills/${k.name}/output.schema.json`, json({
+    out.set(`schemas/skills/${k.name}/output.schema.json`, json(withStagingLinks({
       $schema: DRAFT,
       title: `${k.title}, filed`,
       description: `What the GitHub issue transport gives back for a ${k.name} record: the plan a page or an agent follows to file it, or the record read back off its issue with who filed it.`,
@@ -79,15 +95,15 @@ export function ioContracts(): Map<string, string> {
         { type: "object", required: ["mode", "url", "title", "body"], properties: { mode: { enum: ["url", "paste"] }, url: { type: "string" }, title: { type: "string" }, body: { type: "string" } } },
         { type: "object", required: ["kind", "record", "issue"], properties: { kind: { const: k.name }, from: { enum: ["record", "form"] }, record: {}, issue: { type: "object", required: ["number", "login", "association", "at"], properties: { number: { type: "integer" }, login: { type: "string" }, association: { type: "string" }, at: { type: "string" } } } } },
       ],
-    }));
+    })));
   }
   out.set("schemas/skills/bib-review/input.schema.json", json({ $schema: DRAFT, ...submissionJsonSchema(bibReviewKind) }));
-  out.set("schemas/skills/bib-review/output.schema.json", json({
+  out.set("schemas/skills/bib-review/output.schema.json", json(withStagingLinks({
     $schema: DRAFT,
     title: "Reference review, recorded",
     description: "The entry a bib-review submission becomes in the document's bib-review.json (folio-bib-review-log/v1).",
     ...(z.toJSONSchema(BibReviewEntrySchema, { unrepresentable: "any" }) as Record<string, unknown>),
-  }));
+  })));
   return out;
 }
 
