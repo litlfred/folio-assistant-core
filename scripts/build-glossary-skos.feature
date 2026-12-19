@@ -58,6 +58,11 @@ Feature: a paper's glossary written as a SKOS scheme
     Then by id it gives the paragraph text, by label the label
     And a refterm is not a definition
 
+  @test:scripts/build-glossary-skos.test.ts::helpers::definingParagraphInATableIsTheRow
+  Scenario: a term defined in a table row is given that row, not the whole table
+    When the defining paragraph of a term defined in one row of a Markdown table is looked for
+    Then it is that row alone, with directives replaced by their labels
+
   @test:scripts/build-glossary-skos.test.ts::an_instance_with_no_glossary_directory::noGlossaryDirStillWrites
   Scenario: still writes glossary.json and passes --check, reporting the scheme as not written
     Given a layer that declares no glossary directory

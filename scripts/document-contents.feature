@@ -38,3 +38,14 @@ Feature: a Contents list in the document page
   Scenario: numbered figures and tables are listed by caption
     When a page has a numbered figure and a numbered table
     Then the Contents list has a Figures list and a Tables list, each folded under its title with its count, each item linking to its block
+
+  @test:scripts/document-contents.test.ts::contentsList::indicesListedAfterTablesOpen
+  Scenario: the folio's back-matter indices are listed after the figures and tables
+    When the build names indices, such as a bibliography page and a glossary section
+    Then the Contents card ends with an open "Indices" list linking each, marked for the rail to read
+    And an index anchored on a section the document does not hold is left off
+
+  @test:scripts/document-contents.test.ts::contentsList::indexArgument
+  Scenario: an index is given as label=href, and a script link is refused
+    When an index argument has no label, no href, or a scheme other than http(s)
+    Then it is refused rather than written into the page

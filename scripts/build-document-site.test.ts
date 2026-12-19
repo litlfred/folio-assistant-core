@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, mathHead, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, pdfViewLink, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -98,6 +98,46 @@ describe("build-document-site", () => {
     expect(readFileSync(join(out, "en", "handbook", "index.html"), "utf-8")).not.toMatch(/class="fa-downloads"/);
     expect(readFileSync(join(out, "index.html"), "utf-8")).not.toContain("public-comment-latest");
     expect(r.documents[0]!.downloads).toBeUndefined();
+  });
+
+  // Owner, 2026-12-13: "add Source with link to GitHub repo", "deep link to
+  // paper in the folio", "make for all papers": each document's line ends
+  // with a Source link to its own folder, not the repository root.
+  test("downloadLinksSource", async () => {
+    expect(downloadLinks("handbook", "en/handbook")).not.toContain(">Source<");
+    expect(downloadLinks("handbook", "en/handbook", "https://github.com/o/r/tree/main/folio/handbook")).toContain(
+      'href="export/">all formats</a> · <a href="https://github.com/o/r/tree/main/folio/handbook">Source</a></p>',
+    );
+    expect(documentSourceUrl("/repo", "/repo/folio/my paper", { repo: "o/r" })).toBe("https://github.com/o/r/tree/main/folio/my%20paper");
+    expect(documentSourceUrl("/repo", "/repo", { repo: "o/r", branch: "dev" })).toBe("https://github.com/o/r/tree/dev");
+    expect(documentSourceUrl("/repo", "/elsewhere/x", { repo: "o/r" })).toBeUndefined();
+    const d = scaffold();
+    const out = join(d, "_site");
+    const r = await buildDocumentSite(d, out, { downloads: true, actions: { repo: "o/r" } });
+    expect(r.errors).toEqual([]);
+    const html = readFileSync(join(out, "en", "handbook", "index.html"), "utf-8");
+    expect(html).toMatch(/all formats<\/a> · <a href="https:\/\/github\.com\/o\/r\/tree\/main\/[^"]+">Source<\/a>/);
+  });
+
+  // Owner, 2026-12-15: "[eye] next to PDF links ... on landing page that
+  // opens the PDF to view not download". The eye is the same PDF without
+  // `download`, in a new tab, named for a screen reader, on both lines.
+  test("pdfViewEye", async () => {
+    const eye = pdfViewLink("export/a b.pdf");
+    expect(eye).toContain('href="export/a b.pdf"');
+    expect(eye).not.toContain(" download");
+    expect(eye).toContain('target="_blank" rel="noopener"');
+    expect(eye).toMatch(/aria-label="View the PDF in your browser[^"]*"/);
+    expect(eye).toContain('stroke="currentColor"');
+    expect(downloadLinks("handbook", "en/handbook")).toContain(
+      `download type="application/pdf">PDF</a> ${pdfViewLink("export/handbook-public-comment-latest.pdf")} · `,
+    );
+    const d = scaffold();
+    const out = join(d, "_site");
+    const r = await buildDocumentSite(d, out, { downloads: true });
+    expect(r.errors).toEqual([]);
+    const landing = readFileSync(join(out, "index.html"), "utf-8");
+    expect(landing).toContain(`download>PDF</a> ${pdfViewLink("en/handbook/export/handbook-public-comment-latest.pdf")}`);
   });
 
   test("downloadLinksFromAnyPage", () => {
@@ -446,6 +486,24 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
   test("macroTableFromManifest", () => {
     expect(katexMacros({ qou: { tex: "\\mathbf{Q}" } })["\\qou"]).toBe("\\mathbf{Q}");
     expect(katexMacros(undefined)["\\bigbowtie"]).toBe("\\bowtie");
+  });
+
+  test("contentBlockTitlesBolded", () => {
+    // Owner, 2026-12-16: content-block titles ("Theorem I.2.85 The Markov trace...",
+    // "Definition I.1.4 Aether Parameter:") render bold (700) alongside the kind label.
+    const head = mathHead({ macros: {} });
+    expect(head).toMatch(
+      /\.fa-block-theorem p:has\(> \.fa-block-kind\) > \.fa-block-kind ~ strong:first-of-type[\s\S]*?\{ font-weight: 700; font-size: 1\.06em; \}/,
+    );
+    expect(head).toMatch(
+      /\.fa-block-definition p:has\(> \.fa-block-kind\) > \.fa-block-kind ~ strong:first-of-type[\s\S]*?\{ font-weight: 700; font-size: 1\.06em; \}/,
+    );
+    expect(head).toContain("a.fa-block-title { color: inherit; font-weight: 700; text-decoration: none; }");
+    expect(head).not.toMatch(/strong:first-of-type\s*\{\s*font-weight:\s*400\b/);
+    const themed = themedDocumentPage("default", "T", page("T", "<h1>T</h1>", { macros: {} }));
+    expect(themed).toMatch(
+      /\.fa-doc \.fa-block-definition p:has\(> \.fa-block-kind\) > \.fa-block-kind ~ strong:first-of-type[\s\S]*?\{ font-weight: 700; font-size: 1\.06em; \}/,
+    );
   });
 });
 

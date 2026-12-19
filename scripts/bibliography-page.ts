@@ -354,10 +354,14 @@ export function collect(repo: string = REPO): Collected {
       }
     }
   }
-  // A key is the citation's whole identity within its sub-graph.
+  // A key is the citation's whole identity within its sub-graph. A sub-graph
+  // is one layer's: two layers may each declare a sub-graph with the same id
+  // (`library` in a folio and in a layer it mounts) and hold the same key in
+  // it, and each gets its own page under {@link slugOf}'s instance-qualified
+  // slug. So the layer is part of the key's scope.
   const seen = new Map<string, string>();
   for (const e of out.entries) {
-    const k = `${e.subgraph}\0${e.ref.id}`;
+    const k = `${e.instance}\0${e.subgraph}\0${e.ref.id}`;
     const prior = seen.get(k);
     if (prior) out.invalid.push(`${e.file}: key "${e.ref.id}" is already ${prior}'s in sub-graph ${e.subgraph}`);
     else seen.set(k, e.file);
