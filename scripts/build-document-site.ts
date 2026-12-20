@@ -85,6 +85,7 @@ import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { atInstanceContext } from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { graphDocument, libraryNodes, nodeIri, nodeIriFiles, nodeSitePath, type PublishedNode } from "./lib/node-iri-files.ts";
+import { preambleMacros } from "./lib/preamble-macros.js";
 import { writeValuesJsonLd } from "@litlfred/cat-harness-tools/pipeline/gen-values-jsonld.js";
 import { bundleEditorProfiles } from "@litlfred/cat-harness-tools/pipeline/editor-profiles.js";
 import { ContributionRegistry, type FolioContribution } from "@litlfred/cat-harness-tools/schemas/content/contributions.js";
@@ -2349,7 +2350,11 @@ export async function buildDocumentSite(
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
     mkdirSync(dir, { recursive: true });
-    const mathOpts = math ? { macros: katexMacros(manifest.macros) } : undefined;
+    // The paper's own preamble macros too (latex/*.tex), as build-folio-site
+    // already reads them: qou defines `\pp` and `\yng` only there, so 43
+    // blocks showed a red "undefined control sequence" on the document site.
+    // The manifest wins on a name both define.
+    const mathOpts = math ? { macros: { ...preambleMacros(dirname(d.path)), ...katexMacros(manifest.macros) } } : undefined;
     // `values`: where the ✍ suggest editor reads each variable's current value,
     // `graph` the labels and keys its checks warn against, `suggest` its profiles;
     // all relative to this page.
