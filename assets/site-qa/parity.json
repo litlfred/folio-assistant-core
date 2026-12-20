@@ -1,7 +1,9 @@
 {
  "$schema": "site-parity-report/v1",
- "outcome": "carries-everything",
- "shortfall": [],
+ "outcome": "published-with-shortfall",
+ "shortfall": [
+  "directories the current root serves and the candidate does not: ar/, es/, folio-assistant-core/, fr/, ru/, zh/"
+ ],
  "droppedByRuling": [],
  "current": {
   "pages": 3103,
@@ -34,27 +36,21 @@
   ]
  },
  "candidate": {
-  "pages": 3103,
+  "pages": 3056,
   "counts": {
    "siteNav": 1,
-   "search": 1194,
-   "navbarRow": 1194,
-   "rail": 1922,
-   "translationMeta": 1186
+   "search": 1168,
+   "navbarRow": 1168,
+   "rail": 1896,
+   "translationMeta": 1160
   },
   "dirs": [
-   "ar",
    "assets",
    "cat-harness",
    "en",
-   "es",
-   "folio-assistant-core",
-   "fr",
    "id-lookup",
    "payload",
-   "ru",
-   "slices",
-   "zh"
+   "slices"
   ],
   "index": [
    "search",
