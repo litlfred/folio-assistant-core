@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, partNumber, partPageBody, partPageDir, type PartStart, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, pdfViewLink, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, partNumber, partPageBody, partPageDir, type PartStart, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, mathHead, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, pdfViewLink, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -529,6 +529,24 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
   test("macroTableFromManifest", () => {
     expect(katexMacros({ qou: { tex: "\\mathbf{Q}" } })["\\qou"]).toBe("\\mathbf{Q}");
     expect(katexMacros(undefined)["\\bigbowtie"]).toBe("\\bowtie");
+  });
+
+  test("contentBlockTitlesBolded", () => {
+    // Owner, 2026-12-16: content-block titles ("Theorem I.2.85 The Markov trace...",
+    // "Definition I.1.4 Aether Parameter:") render bold (700) alongside the kind label.
+    const head = mathHead({ macros: {} });
+    expect(head).toMatch(
+      /\.fa-block-theorem p:has\(> \.fa-block-kind\) > \.fa-block-kind ~ strong:first-of-type[\s\S]*?\{ font-weight: 700; font-size: 1\.06em; \}/,
+    );
+    expect(head).toMatch(
+      /\.fa-block-definition p:has\(> \.fa-block-kind\) > \.fa-block-kind ~ strong:first-of-type[\s\S]*?\{ font-weight: 700; font-size: 1\.06em; \}/,
+    );
+    expect(head).toContain("a.fa-block-title { color: inherit; font-weight: 700; text-decoration: none; }");
+    expect(head).not.toMatch(/strong:first-of-type\s*\{\s*font-weight:\s*400\b/);
+    const themed = themedDocumentPage("default", "T", page("T", "<h1>T</h1>", { macros: {} }));
+    expect(themed).toMatch(
+      /\.fa-doc \.fa-block-definition p:has\(> \.fa-block-kind\) > \.fa-block-kind ~ strong:first-of-type[\s\S]*?\{ font-weight: 700; font-size: 1\.06em; \}/,
+    );
   });
 });
 
