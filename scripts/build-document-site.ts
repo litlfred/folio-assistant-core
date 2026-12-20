@@ -82,6 +82,7 @@ import { parsePo, translateManifestText } from "@litlfred/cat-harness-tools/pipe
 import { SEARCH_POST_BUILD_META, searchDocumentMeta } from "@litlfred/cat-harness-tools/scripts/lib/search-markers.js";
 import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-module.js";
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
+import { leanIndex } from "@litlfred/cat-harness-tools/pipeline/proof-qualifier.js";
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { atInstanceContext } from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { graphDocument, libraryNodes, nodeIri, nodeIriFiles, nodeSitePath, type PublishedNode } from "./lib/node-iri-files.ts";
@@ -795,6 +796,11 @@ export async function documentGraph(
   const { blocks, failures } = await loadBlocksUnder(docDir, kinds);
   const errors = failures.map((f) => `${relative(docDir, f.file)} did not load: ${f.error}`);
   const nodes: Array<{ rel: string; text: string; label: string; source: string; current: string }> = [];
+  // The generator marks a proof `leanVerified` from its RESULT's Lean status,
+  // so it is handed every block's Lean reference; without the same index a
+  // proof node the generator wrote is always "stale" here (qou's site failed
+  // on every such proof from 2026-12-19).
+  const leanOf = leanIndex(new Map([...blocks].map(([k, v]) => [k, { block: v.block }])));
   for (const b of [...blocks.values()].sort((x, y) => x.file.localeCompare(y.file))) {
     const path = b.file.replace(/\.ts$/, ".jsonld");
     const rel = relative(docDir, path);
@@ -808,7 +814,7 @@ export async function documentGraph(
     // A node that differs ONLY by still carrying the old shared `@base` awaits
     // regeneration under its layer's release (IRI fix 1A, cat-harness-tools#2454)
     // and is not stale: the content layers regenerate when they re-pin.
-    const current = serialiseNode(atInstanceContext(blockToJsonLd(b, slug, [], [], contributions), path));
+    const current = serialiseNode(atInstanceContext(blockToJsonLd(b, slug, [], [], contributions, leanOf), path));
     if (text !== current && !awaitingRebase(text, current)) errors.push(`${rel}: KG node is stale (run gen-block-jsonld.ts)`);
     nodes.push({ rel, text, label: b.label, source: path, current });
   }
