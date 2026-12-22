@@ -82,6 +82,7 @@ import { parsePo, translateManifestText } from "@litlfred/cat-harness-tools/pipe
 import { SEARCH_POST_BUILD_META, searchDocumentMeta } from "@litlfred/cat-harness-tools/scripts/lib/search-markers.js";
 import { loadBlocksUnder } from "@litlfred/cat-harness-tools/pipeline/block-module.js";
 import { blockToJsonLd, serialise as serialiseNode } from "@litlfred/cat-harness-tools/pipeline/gen-block-jsonld.js";
+import { leanIndex } from "@litlfred/cat-harness-tools/pipeline/proof-qualifier.js";
 import * as instanceDocumentContext from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { atInstanceContext } from "@litlfred/cat-harness-tools/pipeline/instance-document-context.js";
 import { graphDocument, libraryNodes, nodeIri, nodeIriFiles, nodeSitePath, type PublishedNode } from "./lib/node-iri-files.ts";
@@ -187,7 +188,15 @@ export const CONTENTS_CARD_STYLE = `
   .fa-contents summary.fa-contents-title { margin: .25rem 0 .5rem; }
   .fa-contents details:not([open]) > summary.fa-contents-title { margin-bottom: .25rem; }
   .fa-contents details.fa-contents-sub > summary { list-style-position: outside; }
-  .fa-contents details.fa-contents-sub > ol { margin-top: .15rem; }`;
+  .fa-contents details.fa-contents-sub > ol { margin-top: .15rem; }
+  /* On a touch screen every row that opens or closes is a 44 px target
+     (owner, 2026-12-14: the triangles are "hard to click on touch schreen";
+     qou bean uimb). The rows were 19-24 px tall at 412 px; the padding makes
+     the whole summary row, triangle and title, the target. */
+  @media (pointer: coarse) {
+    .fa-contents summary { min-height: 44px; box-sizing: border-box; padding-block: .6rem; }
+    .fa-contents summary.fa-contents-title { margin-block: 0; }
+  }`;
 
 const PAGE_STYLE = `<style>
   :root { color-scheme: light dark; --fg: #1b1b1b; --bg: #fdfdfb; --muted: #5b5b5b; --link: #0b5cad; }
@@ -204,11 +213,19 @@ const PAGE_STYLE = `<style>
   h1, h2, h3 { line-height: 1.25; }
 ${tableStyle()}  :target, main [id] { scroll-margin-top: 1rem; }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
+  /* Nothing in the column may be wider than the screen. Display math is lazy:
+     until KaTeX reaches it, it is a raw TeX line in a pre, and a long Lean name
+     in code has no break point. Either one widened a phone's layout viewport
+     to ~1500px, so the page shrank to half the screen and the header and the
+     language menu were laid out for that width (mathlib4 preview, 2026-12-07). */
+  main pre { overflow-x: auto; max-width: 100%; }
+  main :is(p, li, td, dd) code { overflow-wrap: anywhere; }
   dfn.defterm { font-style: italic; font-weight: inherit; }
   .cite { color: var(--muted); }
   .fa-blk:empty { min-height: 3rem; }
   .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
   .fa-chap-open { font: inherit; font-size: .85rem; cursor: pointer; }
+  @media (pointer: coarse) { .fa-chap-open { min-height: 44px; padding-inline: .9rem; } }
   .fa-blk:not([data-filled]):empty::before { content: "Loading…"; display: block; padding: .75rem 0; color: var(--muted); font-size: .9rem; }
   .fa-blk-lost { padding: .75rem 0; color: var(--muted); font-size: .9rem; }
   .fa-one-page { font-size: .85rem; color: var(--muted); }
@@ -274,6 +291,7 @@ const THEMED_STYLE = `
 .${DOC_CLASS} .fa-blk:empty { min-height: 3rem; }
 .${DOC_CLASS} .fa-chap:not([data-filled]) { padding: .25rem 0 1rem; }
 .${DOC_CLASS} .fa-chap-open { font: inherit; font-size: .85rem; cursor: pointer; }
+@media (pointer: coarse) { .${DOC_CLASS} .fa-chap-open { min-height: 44px; padding-inline: .9rem; } }
 .${DOC_CLASS} .fa-blk:not([data-filled]):empty::before { content: "Loading…"; display: block; padding: .75rem 0; opacity: .6; font-size: .9rem; }
 .${DOC_CLASS} .fa-blk-lost { padding: .75rem 0; opacity: .75; font-size: .9rem; }
 .${DOC_CLASS} .fa-one-page { font-size: .85rem; opacity: .72; }
@@ -634,7 +652,42 @@ const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
  * as a chapter. Absent when the document already has a "Contents" heading of
  * its own, or fewer than two chapters.
  */
-export function contentsList(html: string): string {
+/**
+ * A back-matter index the Contents card and the rail list after the figures
+ * and tables (owner, 2026-12-15: "need indices like bibliography, glossary in
+ * the TOC and LHS navbar"): a bibliography, a glossary, a notation register,
+ * an index of definitions. `href` is an anchor on the page (`#sec:...`) or a
+ * page of the site, relative to the document's page, as the build command
+ * gives it (`--index "Glossary=#sec:glossary"`). The folio names its indices;
+ * the builder guesses none, since a section titled "Glossary" in one folio is
+ * a chapter's local list in another. An anchor a document does not hold is
+ * left off that document's card, so one list serves every document of a folio
+ * whose back matter only some of them carry.
+ */
+export interface DocumentIndexLink {
+  label: string;
+  href: string;
+}
+
+/** The class that marks the indices' list in the card, which the rail reads (cat-harness-tools `contentsTreeOf`). */
+export const CONTENTS_INDICES_CLASS = "fa-contents-indices";
+
+/**
+ * One `--index` value, `<label>=<href>`, split at its first `=`. Undefined
+ * when either side is empty, or when the href is not an anchor or a relative
+ * or http(s) address: a `javascript:` or `data:` link is never written.
+ */
+export function parseDocumentIndex(arg: string): DocumentIndexLink | undefined {
+  const i = arg.indexOf("=");
+  if (i <= 0) return undefined;
+  const label = arg.slice(0, i).trim();
+  const href = arg.slice(i + 1).trim();
+  if (!label || !href) return undefined;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:/i.test(href)) return undefined;
+  return { label, href };
+}
+
+export function contentsList(html: string, indices: readonly DocumentIndexLink[] = []): string {
   // A document's OWN contents comes before its first chapter. A "Contents"
   // heading further down is a section inside some block (qou's
   // multi-link-jones-q1-extension block has a "## Contents" section), and it
@@ -684,7 +737,12 @@ export function contentsList(html: string): string {
   // The card folds (owner, 2026-11-29: "make content panelcard collapsbel"):
   // open when the page loads, closed by its title. A summary is not a
   // heading, so the side panel and a lazy page's folding still do not count it.
-  return `<nav class="fa-contents" aria-label="Contents">\n<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}</details>\n</nav>\n`;
+  // The indices, open: a handful of rows, read for themselves, unlike the
+  // hundreds of figures and tables above them.
+  const here = indices.filter((x) => !x.href.startsWith("#") || html.includes(`id="${x.href.slice(1)}"`));
+  const indexRows = here.map((x) => `<li><a href="${esc(x.href)}">${esc(x.label)}</a></li>`).join("");
+  const indexList = here.length ? `<details class="fa-contents-more" open><summary class="fa-contents-title"><strong>Indices</strong></summary>\n<ol class="${CONTENTS_INDICES_CLASS}">${indexRows}</ol>\n</details>\n` : "";
+  return `<nav class="fa-contents" aria-label="Contents">\n<details class="fa-contents-card" open>\n<summary class="fa-contents-title"><strong>Contents</strong></summary>\n${list(entries)}\n${numbered("Figure")}${numbered("Table")}${indexList}</details>\n</nav>\n`;
 }
 
 // ── Lazy pages: the block text as data (bean v433, owner 2026-10-06) ────────
@@ -738,6 +796,11 @@ export async function documentGraph(
   const { blocks, failures } = await loadBlocksUnder(docDir, kinds);
   const errors = failures.map((f) => `${relative(docDir, f.file)} did not load: ${f.error}`);
   const nodes: Array<{ rel: string; text: string; label: string; source: string; current: string }> = [];
+  // The generator marks a proof `leanVerified` from its RESULT's Lean status,
+  // so it is handed every block's Lean reference; without the same index a
+  // proof node the generator wrote is always "stale" here (qou's site failed
+  // on every such proof from 2026-12-19).
+  const leanOf = leanIndex(new Map([...blocks].map(([k, v]) => [k, { block: v.block }])));
   for (const b of [...blocks.values()].sort((x, y) => x.file.localeCompare(y.file))) {
     const path = b.file.replace(/\.ts$/, ".jsonld");
     const rel = relative(docDir, path);
@@ -751,7 +814,7 @@ export async function documentGraph(
     // A node that differs ONLY by still carrying the old shared `@base` awaits
     // regeneration under its layer's release (IRI fix 1A, cat-harness-tools#2454)
     // and is not stale: the content layers regenerate when they re-pin.
-    const current = serialiseNode(atInstanceContext(blockToJsonLd(b, slug, [], [], contributions), path));
+    const current = serialiseNode(atInstanceContext(blockToJsonLd(b, slug, [], [], contributions, leanOf), path));
     if (text !== current && !awaitingRebase(text, current)) errors.push(`${rel}: KG node is stale (run gen-block-jsonld.ts)`);
     nodes.push({ rel, text, label: b.label, source: path, current });
   }
@@ -1393,7 +1456,7 @@ const PAPER_STYLE = `<style>
   .fa-front-grid + .fa-abstract { margin-inline: 0; }
   @media (max-width: 52rem) { .fa-front-grid { grid-template-columns: minmax(0, 1fr); } .fa-front-grid .fa-contents { margin-top: 0; } }
   a.fa-block-kind, .fa-block-kind { color: inherit; text-decoration: none; font-family: inherit; }
-  a.fa-block-title { color: inherit; text-decoration: none; }
+  a.fa-block-title { color: inherit; font-weight: 700; text-decoration: none; }
   a.fa-block-title:hover, a.fa-block-title:focus-visible { text-decoration: underline; color: var(--link, #2c84fa); }
   .cite, .cite a { color: inherit; opacity: 1; }
   :is(p, li) a:not(.fa-block-kind, .fa-block-title, .ba-edit, .ba-suggest, .ba-feedback) { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .15em; }
@@ -1409,12 +1472,14 @@ const PAPER_STYLE = `<style>
   ${PAPER_KINDS.map((k) => `.fa-block-${k}`).join(", ")} { background: none; border: 0; border-radius: 0; padding: 0; margin: 1em 0; min-width: 0; overflow-wrap: anywhere; }
   ${THEOREMS.map((k) => `.fa-block-${k} p, .fa-block-${k} li`).join(", ")} { font-style: italic; }
   ${THEOREMS.map((k) => `.fa-block-${k} :is(strong, .fa-block-kind, a, code, .katex)`).join(", ")} { font-style: normal; }
-  ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} .fa-block-kind`).join(", ")} { font-size: 1.06em; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 1; }
   .fa-block-proof .fa-block-kind { font-weight: 400; font-style: italic; }
-  /* The title after "Remark" / "Theorem" is the block's note, set at the text's
-     weight as amsthm sets it; only the kind label is bold (owner, 2026-11-29:
-     "titles of remarks don't need to be bold"). */
-  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 400; }
+  /* Content-block titles render bold alongside the kind label (owner, 2026-12-16:
+     "title of a content block should be bolded: 'Defintion I.1.4 Aether Parameter:'"),
+     and both the kind label and the title are set a little larger than the block's
+     text, below the section headings (owner, 2026-12-15: "titles should be a bit
+     bigger than their content"). */
+  ${PAPER_KINDS.map((k) => `.fa-block-${k} p:has(> .fa-block-kind) > .fa-block-kind ~ strong:first-of-type`).join(", ")} { font-weight: 700; font-size: 1.06em; }
   /* A heading inside a block is a run-in subheading of that block, not a section:
      it must not inherit h2's centred small caps, which made a remark's subheading
      read as a new chapter (owner, 2026-11-29: "random centering of text"). */
@@ -1874,13 +1939,29 @@ export function defaultBlockActions(repoRoot: string, over: Partial<BlockActions
  * into {@link documentExportDir}; the page only links them. A folio turns the
  * line on (`--downloads`) when its site build runs that step.
  */
+/**
+ * An eye beside a PDF's download link that opens the same PDF to READ in the
+ * browser's own viewer, in a new tab, rather than saving it (owner,
+ * 2026-12-15: "[eye] next to PDF links ... that opens the PDF to view not
+ * download"). The same file without `download`: the browser shows a PDF it is
+ * served as `application/pdf`. The eye is an SVG in `currentColor`, so it
+ * takes the line's colour in light and dark mode; its accessible name says
+ * what it does, since the glyph alone does not.
+ */
+export function pdfViewLink(href: string): string {
+  return (
+    `<a class="fa-pdf-view" href="${esc(href)}" target="_blank" rel="noopener" type="application/pdf" title="View the PDF in your browser" aria-label="View the PDF in your browser (opens in a new tab)">` +
+    `<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" focusable="false" style="vertical-align:-.2em"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.25" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>`
+  );
+}
+
 export function downloadLinks(slug: string, from: string, source?: string): string {
   const dir = fromPageDir(from, documentExportDir(slug));
   const latest = latestNames(slug);
   const at = (f: string) => esc(`${dir}/${f}`);
   return (
     `<p class="fa-downloads">Download the current version: ` +
-    `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> · ` +
+    `<a href="${at(latest.pdf)}" download type="application/pdf">PDF</a> ${pdfViewLink(`${dir}/${latest.pdf}`)} · ` +
     `<a href="${at(latest.reviewDocx)}" download type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Word (.docx)</a> · ` +
     `<a href="${esc(dir)}/">all formats</a>` +
     (source ? ` · <a href="${esc(source)}">Source</a>` : "") +
@@ -2123,6 +2204,8 @@ export async function buildDocumentSite(
     documentLayout?: string;
     /** The published bibliography sub-graph page whose entries each `\cite` key links (`<url>/<key>/`). Absent: citations are not links. */
     bibliographyUrl?: string;
+    /** The back-matter indices every document's Contents card and rail list after its figures and tables ({@link DocumentIndexLink}). */
+    indices?: readonly DocumentIndexLink[];
     /** Link each Capitalized glossary term in prose to its glossary entry (`glossary-term-links.ts`). */
     linkTerms?: boolean;
     /** Put the Word and PDF download links ({@link downloadLinks}) under each document's title, on its structured-assets page and on the landing. */
@@ -2261,7 +2344,7 @@ export async function buildDocumentSite(
     const partStarts = await documentParts(d.path);
     const whole = withParts(await render(built.markdown), partStarts);
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
-    const contents = contentsList(whole);
+    const contents = contentsList(whole, opts.indices);
     // A paper's authors and abstract under its title (frontMatter); a document folio's page is unchanged.
     const version = documentVersion(repoRoot);
     const front = math ? await frontMatter(manifest, render, chapterAnchors(whole), { version }) : "";
@@ -2483,7 +2566,8 @@ export async function buildDocumentSite(
       // when its catalogue translates it and the source, marked, when it does not.
       const vabs = math ? translatedAbstract(d.path, manifest.abstract, v.locale) : undefined;
       const vfront = math ? await frontMatter({ ...manifest, abstract: vabs ?? manifest.abstract }, render, chapterAnchors(vwhole), { heading: abstractLabel(v.locale), version, ...(vabs ? {} : { untranslatedFrom: source }) }) : "";
-      const vhead = (h: string) => titleWithContents(h, vfront, contentsList(vwhole), lead);
+      // The indices' page links rebased like the body's: they resolve from the source page's directory.
+      const vhead = (h: string) => titleWithContents(h, vfront, rebaseHtmlUrls(contentsList(vwhole, opts.indices), pageDirOf, vdirSite), lead);
       const vlocales: PageLocales = { available: locales, status: "unverified", source: title };
       const vhtml = vhead(vbody);
       const meta: PageMeta = { lang: v.locale, dir: directionOf(v.locale), head: localeHead };
@@ -2513,7 +2597,7 @@ export async function buildDocumentSite(
   const row = (d: SiteBuildResult["documents"][number]): string =>
     `<li><a href="${esc(d.page)}">${esc(d.title)}</a>${docFormats([
       ...(d.assets ? [`<a href="${esc(d.assets)}">structured assets</a>`] : []),
-      ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a>`] : []),
+      ...(d.downloads ? [`<a href="${esc(d.downloads.docx)}" download>Word</a>`, `<a href="${esc(d.downloads.pdf)}" download>PDF</a> ${pdfViewLink(d.downloads.pdf)}`] : []),
       // Each translation, named in its own language (document-locales.ts).
       ...(d.translations ?? []).map((t) => `<a href="${esc(t.page)}" hreflang="${esc(t.locale)}" lang="${esc(t.locale)}">${esc(nativeName(t.locale))}</a>`),
     ])}${partsHtml(d, nesting.parts.get(d.slug) ?? [], row)}</li>`;
@@ -2645,6 +2729,7 @@ if (import.meta.main) {
         "         [--landing-layout <name>]   (write the landing as a Jekyll page in that layout, e.g. default)\n" +
         "         [--document-layout <name>]  (write each document's page as a Jekyll page in that layout, e.g. default)\n" +
         "         [--bibliography-url <url>]  (link each \\cite key to its entry on this published bibliography page)\n" +
+        "         [--index <label>=<href>]    (repeatable: a back-matter index, e.g. Glossary=#sec:glossary or Bibliography=../bib/, listed after the figures and tables in the Contents card and the rail)\n" +
         "         [--link-terms]              (link each Capitalized glossary term in prose to its glossary entry)\n" +
         "         [--downloads]               (link the current Word and PDF, written by document-export.ts release into <out>/en/<slug>/export, under each title)\n" +
         "         [--lean-docs-index <path|url> | --no-lean]  (the ∀ icon's rendered-docs links: doc-gen4's declaration-data.bmp, a KG directory, or a staged site tree holding <route>/data/index.json per declared lean route; default the built, else published, site's)",
@@ -2670,6 +2755,16 @@ if (import.meta.main) {
   const landingLayout = opt("landing-layout");
   const documentLayout = opt("document-layout");
   const bibliographyUrl = opt("bibliography-url");
+  const indices: DocumentIndexLink[] = [];
+  for (const [i, a] of args.entries()) {
+    if (a !== "--index") continue;
+    const x = parseDocumentIndex(args[i + 1] ?? "");
+    if (!x) {
+      console.error(`✗ --index takes <label>=<href>, an anchor or a relative or http(s) address, not ${JSON.stringify(args[i + 1] ?? "")}`);
+      process.exit(2);
+    }
+    indices.push(x);
+  }
   const r = await buildDocumentSite(repo, out, {
     math,
     actions,
@@ -2678,6 +2773,7 @@ if (import.meta.main) {
     ...(landingLayout ? { landingLayout } : {}),
     ...(documentLayout ? { documentLayout } : {}),
     ...(bibliographyUrl ? { bibliographyUrl } : {}),
+    ...(indices.length ? { indices } : {}),
     ...(args.includes("--link-terms") ? { linkTerms: true } : {}),
     ...(args.includes("--downloads") ? { downloads: true } : {}),
     ...(args.includes("--no-lean") ? { lean: false as const } : opt("lean-docs-index") ? { lean: { index: opt("lean-docs-index")! } } : {}),
