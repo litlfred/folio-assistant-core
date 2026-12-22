@@ -25,7 +25,7 @@ and the gates that judge content stay here.
 
 <!-- skills:index:begin -->
 
-_63 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
+_70 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
 
 **`skills/`** (1)
 
@@ -50,11 +50,17 @@ _63 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`review-comments`](skills/content/content-lifecycle-ext/review-comments.md) | Reviewer comments on a folio's edit-set, from a tagged pull-request comment to a structured todo on the review page. |
 | [`visual-development`](skills/content/content-lifecycle-ext/visual-development.md) | Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run… |
 
-**`skills/content/folio-document-adapter/`** (18)
+**`skills/content/folio-document-adapter/`** (24)
 
 | Skill | What it is for |
 |---|---|
 | [`block-actions`](skills/content/folio-document-adapter/block-actions.md) | Every block of a rendered document links back to where it can be changed: [edit] opens the block's Markdown source in GitHub's editor, and [feedback] opens a GitHub issue about that block, from the… |
+| [`block-error`](skills/content/folio-document-adapter/block-error.md) | File, or read back, an error report on one block of a document as a structured `block-error` record: the block's facts, the kind of error, and what is wrong, through the GitHub issue transport. |
+| [`block-feedback`](skills/content/folio-document-adapter/block-feedback.md) | File, or read back, a general comment on one block of a document as a structured `block-feedback` record (general, technical or editorial), through the GitHub issue transport. |
+| [`block-question`](skills/content/folio-document-adapter/block-question.md) | File, or read back, a reader's question about one block of a document as a structured `block-question` record: the block's facts and the question, through the GitHub issue transport. |
+| [`block-reproducer`](skills/content/folio-document-adapter/block-reproducer.md) | File, or read back, a problem in one block of a document shown by code, as a structured `block-reproducer` record: the block's facts, a language tag (Lean, Python, Rust, TypeScript, Shell, Other),… |
+| [`block-suggestion`](skills/content/folio-document-adapter/block-suggestion.md) | File, or read back, new wording for one block of a document as a structured `block-suggestion` record: the block's facts, the change as a diff, and why, through the GitHub issue transport. |
+| [`changeset-milestone`](skills/content/folio-document-adapter/changeset-milestone.md) | Find which milestone a change-set sits under, or file it under one: an existing milestone or a new one. |
 | [`document-authoring`](skills/content/folio-document-adapter/document-authoring.md) | Author a **document** folio: policy guidance, a standard, a report, a handbook — anything whose content is structured prose rather than machine- checked mathematics. |
 | [`document-publishing`](skills/content/folio-document-adapter/document-publishing.md) | Take a document folio from corpus to published artifact — without a TeX installation. |
 | [`document-structure`](skills/content/folio-document-adapter/document-structure.md) | Decide and maintain the chapter/section skeleton of a document folio. |
@@ -116,10 +122,11 @@ _63 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`tabular-metadata`](skills/library/ingestion/tabular-metadata.md) | Extract tabular metadata from a CSV or spreadsheet as CSVW — tables, rows, headers, columns, datatypes and location on sheet — recording every field as determined or explicitly undetermined. |
 | [`trusted-data-observatory`](skills/library/ingestion/trusted-data-observatory.md) | Ingest general datasets from trusted data observatories (WHO GHO, World Bank, Eurostat, UN Data, CDC/ECDC, NIST/CODATA, IAEA/AME, PDG, clinical registries) into `library/<slug>/` under… |
 
-**`skills/review/`** (1)
+**`skills/review/`** (2)
 
 | Skill | What it is for |
 |---|---|
+| [`misstatement-audit`](skills/review/misstatement-audit.md) | Ask of one KG node "are there misstatements in this node?" and answer it thoroughly: list every assertion the node makes (identities, values, attributions, scope words, status words, comparisons,… |
 | [`review`](skills/review/review.md) | Where to start when a person or an agent reviews a document folio larger than one chapter, such as a DAK or an L1 digital transformation handbook. |
 
 **`dsa/skills/dsa/`** (3) (opt-in `folio-assistant-core.dsa`)
