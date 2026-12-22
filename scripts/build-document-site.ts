@@ -570,7 +570,32 @@ export function romanNumeral(n: number): string {
 }
 
 /** Where each Part of a paper begins: the chapter that carries its `partTitle`. */
-export interface PartStart { chapter: string; n: number; title: string; dir?: string }
+export interface PartStart {
+  chapter: string;
+  n: number;
+  title: string;
+  dir?: string;
+  /** Every chapter directory of the Part, in manifest order. */
+  dirs?: string[];
+  /** A Part that opens at or after the first annex (`appendix-`/`annex-`): its chapters are lettered, and it is not a volume, so it has no number. */
+  annex?: boolean;
+  /** The Part's scope, one paragraph (`partSummary` on the chapter reference that opens it). */
+  summary?: string;
+  /** The Part's own page, relative to the document's page ({@link partPageDir}). */
+  href?: string;
+}
+
+const ANNEX_DIR = /^(appendix|annex)-/;
+
+/** A Part's number as the site prints it: `0` for the front matter, then I, II, … as the PDF numbers its Parts. */
+export function partNumber(p: Pick<PartStart, "n">): string {
+  return p.n === 0 ? "0" : romanNumeral(p.n);
+}
+
+/** A Part's own page, under the document's: `vol-0`, `vol-ii`, …, or `part-<n>` for a Part that is not a volume. */
+export function partPageDir(p: Pick<PartStart, "n" | "annex">): string {
+  return p.annex ? `part-${p.n}` : `vol-${partNumber(p).toLowerCase()}`;
+}
 
 /**
  * The Parts a paper declares (`partTitle` on a chapter reference: the PDF
@@ -587,19 +612,27 @@ export async function documentParts(manifestPath: string): Promise<PartStart[]> 
   // the other front matter) are a volume of their own (owner, 2026-11-29:
   // "Vol 0 = intro + authrontoes + etc."). Only when some Part is declared.
   const first = paper.chapters[0];
+  // The chapter directories of the Part being read, whether or not it is kept.
+  let dirs: string[] = [];
   if (first && !first.partTitle?.trim() && paper.chapters.some((c) => c.partTitle?.trim())) {
     const chPath = join(docDir, first.dir, `${first.dir}.ts`);
     const label = existsSync(chPath) ? ((await import(chPath)).default as Chapter).label : undefined;
-    if (label) parts.push({ chapter: label, n: 0, title: "Front matter", dir: first.dir });
+    // Its scope, if any, is on its first chapter's reference, which carries no partTitle.
+    const summary = (first as { partSummary?: string }).partSummary?.trim();
+    if (label) parts.push({ chapter: label, n: 0, title: "Front matter", dir: first.dir, dirs, ...(summary ? { summary } : {}) });
   }
+  let annex = false;
   for (const chRef of paper.chapters) {
+    if (ANNEX_DIR.test(chRef.dir)) annex = true;
     const title = chRef.partTitle?.trim();
-    if (!title) continue;
+    if (!title) { dirs.push(chRef.dir); continue; }
     n++;
+    dirs = [chRef.dir];
     const chPath = join(docDir, chRef.dir, `${chRef.dir}.ts`);
     if (!existsSync(chPath)) continue;
     const label = ((await import(chPath)).default as Chapter).label;
-    if (label) parts.push({ chapter: label, n, title, dir: chRef.dir });
+    const summary = (chRef as { partSummary?: string }).partSummary?.trim();
+    if (label) parts.push({ chapter: label, n, title, dir: chRef.dir, dirs, ...(annex ? { annex } : {}), ...(summary ? { summary } : {}) });
   }
   return parts;
 }
@@ -616,10 +649,119 @@ export function withParts(html: string, parts: readonly PartStart[], render: (t:
   for (const p of parts) {
     const at = out.indexOf(`<p><a id="${p.chapter}"></a></p>`);
     if (at < 0) continue;
-    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">${render(label(String(p.n)))}</span> <span class="fa-part-title">${render(p.title)}</span></h2>\n`;
+    // A Part that is not a volume (the appendices) is headed by its title alone.
+    const num = p.annex ? "" : `<span class="fa-part-num">${render(label(partNumber(p)))}</span> `;
+    // Its scope and its own page, under the heading and outside it, so the
+    // contents and the rail still read the heading alone.
+    const page = p.href ? `${p.summary ? " " : ""}<a class="fa-part-page" href="${esc(p.href)}">Overview and key results \u2192</a>` : "";
+    const lead = p.summary || page ? `<p class="fa-part-lead">${p.summary ? partSummaryHtml(p.summary) : ""}${page}</p>\n` : "";
+    const head = `<p><a id="part-${p.n}"></a></p>\n<h2 class="fa-part">${num}<span class="fa-part-title">${render(p.title)}</span></h2>\n${lead}`;
     out = out.slice(0, at) + head + out.slice(at);
   }
   return out;
+}
+
+/** A Part's scope as HTML: escaped prose, TeX ligatures read ({@link texProse}), `$…$` left for KaTeX as `code.math-inline`. */
+export function partSummaryHtml(text: string): string {
+  return texProse(text)
+    .split(/(\$[^$]+\$)/)
+    .map((part, i) => (i % 2 ? `<code class="math-inline">${escapeText(part.slice(1, -1))}</code>` : escapeText(part)))
+    .join("");
+}
+
+/** The tag a block carries to be listed among its Part's key results (owner, 2026-12-03: "key results are highlighted"). */
+export const KEY_RESULT_TAG = "key-result";
+
+/** A block a Part lists as a key result. */
+export interface PartKeyResult { label: string; title: string; kind?: string; dir: string }
+
+/** One chapter as a Part's page lists it. */
+export interface PartChapter { dir: string; label?: string; title: string }
+
+/**
+ * Each chapter's title and label, and every block tagged {@link KEY_RESULT_TAG},
+ * in manifest order, read from the chapter manifests and the blocks' own.
+ */
+export async function partContents(manifestPath: string, tag = KEY_RESULT_TAG): Promise<{ chapters: Map<string, PartChapter>; keyResults: PartKeyResult[] }> {
+  const docDir = dirname(manifestPath);
+  const paper = (await import(manifestPath)).default as Paper;
+  const chapters = new Map<string, PartChapter>();
+  const keyResults: PartKeyResult[] = [];
+  for (const chRef of paper.chapters) {
+    const chDir = join(docDir, chRef.dir);
+    const chPath = join(chDir, `${chRef.dir}.ts`);
+    if (!existsSync(chPath)) continue;
+    const chapter = (await import(chPath)).default as Chapter;
+    chapters.set(chRef.dir, { dir: chRef.dir, ...(chapter.label ? { label: chapter.label } : {}), title: chapter.title ?? chRef.dir });
+    const walk = async (secs: Array<Section | SectionRef>) => {
+      for (const sec of secs) {
+        if (isRef(sec)) continue;
+        for (const root of sec.blocks) {
+          const ts = join(chDir, `${root}.ts`);
+          if (!existsSync(ts)) continue;
+          const b = (await import(ts)).default as { label?: string; title?: string; kind?: string; tags?: string[] };
+          if (b.label && b.tags?.includes(tag)) keyResults.push({ label: b.label, title: b.title ?? b.label, ...(b.kind ? { kind: b.kind } : {}), dir: chRef.dir });
+        }
+        if (sec.subsections) await walk(sec.subsections);
+      }
+    };
+    await walk(chapter.sections);
+  }
+  return { chapters, keyResults };
+}
+
+/**
+ * A Part's own page (bean qou-uivm, owner 2026-12-11): its heading, its scope,
+ * its chapters and its key results, each linked into the document. The front
+ * matter's page (Vol 0) also lists every other Part with its scope and key
+ * results, so a reader who starts there sees where the results are (owner,
+ * 2026-11-28: "Volume 0 is the entry point that tells a physicist where the
+ * results and key formulas are"). Links are relative to the Part's page, one
+ * directory under the document's; `blockHref` gives a block's own page, from
+ * the document's page, when it has one.
+ */
+export function partPageBody(
+  doc: { title: string },
+  part: PartStart,
+  parts: readonly PartStart[],
+  contents: { chapters: ReadonlyMap<string, PartChapter>; keyResults: readonly PartKeyResult[] },
+  blockHref: (label: string) => string | undefined = () => undefined,
+  label: (n: string) => string = (n) => `Vol ${n}`,
+): string {
+  const up = (h: string) => (/^[a-z]+:|^\//i.test(h) ? h : `../${h}`);
+  const heading = (p: PartStart) => (p.annex ? escapeText(p.title) : `${escapeText(label(partNumber(p)))} \u00b7 ${escapeText(p.title)}`);
+  const resultsOf = (p: PartStart) => contents.keyResults.filter((r) => (p.dirs ?? []).includes(r.dir));
+  const resultList = (p: PartStart) => {
+    const rs = resultsOf(p);
+    if (!rs.length) return `<p class="fa-part-none">No key result of this part is marked yet.</p>`;
+    return `<ul class="fa-part-results">\n${rs.map((r) => {
+      const href = blockHref(r.label);
+      const chapter = contents.chapters.get(r.dir)?.title;
+      return `<li><a href="${esc(href ? up(href) : `../index.html#${r.label}`)}">${escapeText(r.title)}</a>${r.kind ? ` <span class="fa-part-kind">${escapeText(r.kind)}</span>` : ""}${chapter ? ` <span class="fa-part-in">in ${escapeText(chapter)}</span>` : ""}</li>`;
+    }).join("\n")}\n</ul>`;
+  };
+  const chapterList = (p: PartStart) =>
+    `<ol class="fa-part-chapters">\n${(p.dirs ?? []).map((d) => contents.chapters.get(d)).filter((c): c is PartChapter => !!c).map((c) =>
+      `<li>${c.label ? `<a href="../index.html#${esc(c.label)}">${escapeText(c.title)}</a>` : escapeText(c.title)}</li>`).join("\n")}\n</ol>`;
+  const out = [
+    `<p class="fa-part-up"><a href="../index.html">\u2190 ${escapeText(doc.title)}</a></p>`,
+    `<h1 class="fa-part">${heading(part)}</h1>`,
+    part.summary ? `<p class="fa-part-lead">${partSummaryHtml(part.summary)}</p>` : "",
+    `<h2>Chapters</h2>`,
+    chapterList(part),
+    `<h2>Key results</h2>`,
+    resultList(part),
+  ];
+  if (part.n === 0) {
+    out.push(`<h2>Where the results are</h2>`);
+    for (const p of parts) {
+      if (p === part) continue;
+      out.push(`<h3><a href="../${esc(partPageDir(p))}/index.html">${heading(p)}</a></h3>`);
+      if (p.summary) out.push(`<p>${partSummaryHtml(p.summary)}</p>`);
+      out.push(resultList(p));
+    }
+  }
+  return out.filter(Boolean).join("\n");
 }
 
 /**
@@ -631,12 +773,14 @@ export function withParts(html: string, parts: readonly PartStart[], render: (t:
 export function translatedParts(manifestPath: string, parts: readonly PartStart[], locale: string): PartStart[] {
   if (!parts.length) return [...parts];
   const docDir = dirname(manifestPath);
+  // A translation links no Part page: the Part pages are written in the source language only.
   const folioRoot = [resolve(docDir, "..", ".."), resolve(docDir, "..")].find((p) => existsSync(join(p, "translations"))) ?? docDir;
   const ctx = poResolveContext(folioRoot);
   return parts.map((p) => {
     if (!p.dir) return p;
     const map = mergePoSources(resolvePoSources({ folioRoot, locale, chapterSlug: p.dir, blockStem: p.dir }, ctx), parsePo);
-    return { ...p, title: translateManifestText(p.title, map, "title") };
+    const { href: _page, ...rest } = p;
+    return { ...rest, title: translateManifestText(p.title, map, "title") };
   });
 }
 
@@ -1438,6 +1582,11 @@ const PAPER_STYLE = `<style>
   /* A Part opens like a book's part page: a rule, the number spaced out above, the title larger than a chapter's. */
   h2.fa-part { font-size: 1.9em; font-variant: normal; margin: 4.5rem 0 2.5rem; padding-top: 2.5rem; border-top: 1px solid rgba(128, 128, 128, .45); }
   h2.fa-part .fa-part-num { display: block; font-size: .5em; letter-spacing: .25em; text-transform: uppercase; margin-bottom: .4em; opacity: .75; }
+  .fa-part-lead { margin: -1.5rem 0 2.5rem; font-size: 1.05em; }
+  .fa-part-page { white-space: nowrap; font-size: .9em; }
+  .fa-part-up { font-size: .9em; }
+  .fa-part-kind, .fa-part-in { font-size: .85em; opacity: .7; }
+  .fa-part-results > li, .fa-part-chapters > li { margin: .35em 0; }
   .fa-num { margin-inline-end: .4em; font-variant-numeric: lining-nums; }
   /* !important only to beat the theme's own (just-the-docs sets h4-h6 at 11-12px !important). */
   h4, h5, h6 { font-size: 1em !important; font-weight: 700; margin: 1.5em 0 .5em; }
@@ -2341,7 +2490,8 @@ export async function buildDocumentSite(
     const switcher = languageSwitcher(source, locales, d.slug, routeOf);
     // The Parts the PDF prints, as headings on the page (withParts).
     // Named apart from the lazy branch's own `parts` (its blocks), which shadowed it there.
-    const partStarts = await documentParts(d.path);
+    // Each Part links its own page, written below (partPageBody); a translation's Parts do not.
+    const partStarts = (await documentParts(d.path)).map((p) => ({ ...p, href: `${partPageDir(p)}/index.html` }));
     const whole = withParts(await render(built.markdown), partStarts);
     // From the whole document, so a lazy page's shell lists the figures its blocks hold.
     const contents = contentsList(whole, opts.indices);
@@ -2356,6 +2506,16 @@ export async function buildDocumentSite(
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
     mkdirSync(dir, { recursive: true });
     const mathOpts = math ? { macros: katexMacros(manifest.macros) } : undefined;
+    // Each Part's own page: its scope, its chapters and its key results (partPageBody).
+    if (partStarts.length) {
+      const partData = await partContents(d.path);
+      for (const p of partStarts) {
+        const pdir = join(dir, partPageDir(p));
+        mkdirSync(pdir, { recursive: true });
+        const ptitle = p.annex ? p.title : `Vol ${partNumber(p)} \u00b7 ${p.title}`;
+        writeFileSync(join(pdir, "index.html"), page(`${ptitle} \u2014 ${manifest.title ?? d.slug}`, partPageBody({ title }, p, partStarts, partData, (l) => titlePages.get(l)), mathOpts, "", sourceMeta));
+      }
+    }
     // `values`: where the ✍ suggest editor reads each variable's current value,
     // `graph` the labels and keys its checks warn against, `suggest` its profiles;
     // all relative to this page.
