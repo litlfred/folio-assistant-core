@@ -39,8 +39,7 @@ import { join, relative } from "node:path";
 import { readWitnessDoc, type QaWitness } from "@litlfred/cat-harness-tools/pipeline/qa-witness.js";
 import { entryDate } from "@litlfred/cat-harness-tools/pipeline/qa-utils.js";
 import { readTreeCommitIndex } from "@litlfred/cat-harness-tools/scripts/qa-site-assets.js";
-import { formalRefResolverConfigured, resolveCanonicalFormal, type FormalTreeCache } from "@litlfred/cat-harness-tools/schemas/formal-ref.js";
-import { configureLeanPackages, leanPackagesConfigured, type LeanPackage } from "@litlfred/cat-harness-tools/schemas/lean-packages.js";
+import { configureFormalPackages, formalPackagesConfigured, formalRefResolverConfigured, resolveCanonicalFormal, type FormalTreeCache } from "@litlfred/cat-harness-tools/schemas/formal-ref.js";
 import { optionalPipelinePlugin } from "@litlfred/cat-harness-tools/pipeline/pipeline-plugins.js";
 
 // ── QA ──────────────────────────────────────────────────────────
@@ -291,6 +290,16 @@ export function textHasSorry(src: string): boolean {
   return /\bsorry\b/.test(code);
 }
 
+/** Load the formalism layer a dependency contributes, when none is installed yet. */
+function installFormalLayer(): void {
+  if (formalRefResolverConfigured()) return;
+  try {
+    optionalPipelinePlugin("lean-lexer");
+  } catch {
+    /* no contribution root available */
+  }
+}
+
 export function blockLean(
   opts: { kind: string; ref?: string; sibling?: string; repoRoot: string; status: LeanStatusIndex; cache?: FormalTreeCache },
 ): SiteLean {
@@ -301,15 +310,9 @@ export function blockLean(
     abs = opts.sibling;
     out.via = "sibling";
   } else if (opts.ref) {
-    if (!leanPackagesConfigured()) out.refState = "no-resolver";
+    installFormalLayer();
+    if (!formalPackagesConfigured()) out.refState = "no-resolver";
     else {
-      if (!formalRefResolverConfigured()) {
-        try {
-          optionalPipelinePlugin("lean-lexer");
-        } catch {
-          /* no contribution root available */
-        }
-      }
       abs = resolveCanonicalFormal(opts.ref, opts.repoRoot, opts.cache);
       if (abs && existsSync(abs)) out.via = "ref";
       else {
@@ -335,12 +338,13 @@ export function blockLean(
 }
 
 /**
- * Declare the folio's Lake packages to the Lean resolver. Importing
- * `lean-formal-ref` installs the resolver into core's injection point; this
- * gives it the packages, without which every `lean.ref` would read as
- * unresolved rather than as unchecked. The list is the FOLIO's: from
- * `--lean-packages <module>` or, by default, `<repo>/schemas/lean-packages.ts`
- * when the folio declares one there (its exported `LEAN_PACKAGES`).
+ * Declare the folio's Lake packages to the installed formalism layer, through
+ * the injection point (`formal-ref`), so this layer names no Lean schema.
+ * Without a layer to take them, the count is 0 and every `lean.ref` reads as
+ * "no-resolver", unchecked rather than unresolved. The list is the FOLIO's:
+ * from `--lean-packages <module>` or, by default,
+ * `<repo>/schemas/lean-packages.ts` when the folio declares one there (its
+ * exported `LEAN_PACKAGES`).
  */
 export async function configureFolioLeanPackages(repoRoot: string, module?: string): Promise<{ from?: string; count: number }> {
   // declared-path-literal: the FOLIO's own registry module, where qou's AGENTS.md
@@ -348,11 +352,11 @@ export async function configureFolioLeanPackages(repoRoot: string, module?: stri
   // `--lean-packages` overrides it.
   const path = module ? resolveFrom(repoRoot, module) : join(repoRoot, "schemas", "lean-packages.ts");
   if (!existsSync(path)) return { count: 0 };
-  const m = (await import(path)) as { LEAN_PACKAGES?: readonly LeanPackage[]; default?: readonly LeanPackage[] };
+  const m = (await import(path)) as { LEAN_PACKAGES?: readonly unknown[]; default?: readonly unknown[] };
   const pkgs = m.LEAN_PACKAGES ?? m.default;
   if (!Array.isArray(pkgs)) return { from: relative(repoRoot, path), count: 0 };
-  configureLeanPackages(pkgs);
-  return { from: relative(repoRoot, path), count: pkgs.length };
+  installFormalLayer();
+  return { from: relative(repoRoot, path), count: configureFormalPackages(pkgs) ? pkgs.length : 0 };
 }
 
 const resolveFrom = (root: string, p: string) => (p.startsWith("/") ? p : join(root, p));
