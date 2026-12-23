@@ -7,7 +7,11 @@
  * pipeline (which needs a folio/<paper> fixture).
  */
 import { test, expect, describe } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  addPipelineDir,
   pipelineScriptPath,
   resolvePipelineScript,
   tryParseJson,
@@ -76,6 +80,21 @@ describe("_pipeline helper", () => {
     const res = runPipeline(nowhere);
     expect(res.ok).toBe(false);
     expect(res.error).toContain("pipeline script not found");
+  });
+
+  test("contributedPipelineDir", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pipeline-dir-"));
+    const script = "only-in-a-contributed-dir";
+    writeFileSync(join(dir, `${script}.ts`), 'console.log(JSON.stringify({ found: true }));');
+    writeFileSync(join(dir, "qa-sweep.ts"), "");
+
+    expect(resolvePipelineScript(script)).toBeUndefined();
+    addPipelineDir(dir);
+    expect(resolvePipelineScript(script)).toBe(join(dir, `${script}.ts`));
+    expect(runPipeline(script, ["--json"]).json).toEqual({ found: true });
+
+    // The platform's copy still wins over a contributed one.
+    expect(resolvePipelineScript("qa-sweep")?.startsWith(dir)).toBe(false);
   });
 
   test("tryParseJsonAfterBanner", () => {

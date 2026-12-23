@@ -79,6 +79,18 @@ function corePipelineDir(): string {
   return resolve(import.meta.dir, "..", "..", "..", "scripts");
 }
 
+/** Pipeline directories that adapters above this layer contributed, in order. */
+const contributedPipelineDirs: string[] = [];
+
+/**
+ * Contribute the directory where a layer above this one keeps its own pipeline
+ * scripts. This layer cannot name that layer, so the adapter that lives there
+ * calls this when it registers its tools. Adding a directory twice does nothing.
+ */
+export function addPipelineDir(dir: string): void {
+  if (!contributedPipelineDirs.includes(dir)) contributedPipelineDirs.push(dir);
+}
+
 /**
  * Absolute path to a `content/pipeline/<script>.ts` file, or `undefined` when
  * neither the folio nor the platform has one.
@@ -97,6 +109,10 @@ function corePipelineDir(): string {
  * script that exists in two places was already a decided question and this does
  * not re-open it.
  *
+ * After those come the directories an adapter contributed with
+ * {@link addPipelineDir}: a paper's Lean and TeX scripts live in the paper
+ * adapter's own layer.
+ *
  * Resolving ONLY against the folio meant every pipeline-backed tool — around
  * twenty-five of them, the whole QA, audit, bibliography and transform surface
  * — returned `pipeline script not found` on every scaffolded folio. That was
@@ -114,7 +130,8 @@ export function resolvePipelineScript(script: string): string | undefined {
   const inPlatform = join(platformPipelineDir(), name);
   if (existsSync(inPlatform)) return inPlatform;
   const inCore = join(corePipelineDir(), name);
-  return existsSync(inCore) ? inCore : undefined;
+  if (existsSync(inCore)) return inCore;
+  return contributedPipelineDirs.map((dir) => join(dir, name)).find((path) => existsSync(path));
 }
 
 /**
@@ -165,7 +182,8 @@ export function runPipeline(
       stderr: "",
       error:
         `pipeline script not found: content/pipeline/${script}.ts — ` +
-        `looked in this folio, in the platform checkout and in the content layer's folio-assistant-core/scripts/`,
+        `looked in this folio, in the platform checkout, in the content layer's folio-assistant-core/scripts/ ` +
+        `and in the directories the adapters contributed`,
     };
   }
   const res = spawnSync("bun", ["run", path, ...args], {
