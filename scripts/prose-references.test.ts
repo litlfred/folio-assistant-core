@@ -8,13 +8,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import { forwardIn, type ProseBlock, termOf, unlinkedIn } from "./prose-references";
+import { forwardIn, type ProseBlock, termOf, undeclaredIn, unlinkedIn } from "./prose-references";
 
 const SCRIPT = resolve(import.meta.dir, "prose-references.ts");
 
 const unlinked = (text: string) => unlinkedIn({ md: "a.md", text }).map((f) => `${f.line} ${f.text}`);
 const block = (label: string, over: Partial<ProseBlock> = {}): ProseBlock => ({
-  name: label, chapter: "one", label, kind: "remark", title: "", defines: [], declared: [], md: `${label}.md`, text: "", ...over,
+  name: label, chapter: "one", label, kind: "remark", title: "", defines: [], uses: [], points: [], md: `${label}.md`, text: "", ...over,
 });
 const field = block("def:field", { kind: "definition", title: "The contact field: a definition", defines: ["contact-field"] });
 const forward = (user: Partial<ProseBlock>, target = field, opts = {}) => forwardIn([block("rem:user", user), target], opts);
@@ -42,7 +42,8 @@ describe("terms used before they are introduced", () => {
   it("linkedOrDeclared", () => {
     const text = "The contact field acts.";
     expect(forward({ text: `${text} See [it](#def:field).` }).findings).toEqual([]);
-    expect(forward({ text, declared: ["def:field"] }).findings).toEqual([]);
+    expect(forward({ text, uses: ["def:field"] }).findings).toEqual([]);
+    expect(forward({ text, points: ["def:field"] }).findings).toEqual([]);
     expect(forward({ text: `:refterm[the field]{#contact-field}. ${text}` }).findings).toEqual([]);
   });
   it("partOfALongerWord", () => {
@@ -71,6 +72,21 @@ describe("terms used before they are introduced", () => {
   });
 });
 
+describe("blocks named and not declared", () => {
+  const named = (user: Partial<ProseBlock>, rejected?: Set<string>) =>
+    undeclaredIn([block("def:a"), block("def:b", { uses: ["def:a"] }), block("rem:user", user), block("def:later")], rejected).map((f) => `${f.line} ${f.target}`);
+
+  it("namedByLabelOrLink", () => {
+    expect(named({ text: "By def:a and\n[b](#def:b), and def:a again; note: def:none, def:later, other-paper:def:a." })).toEqual(["1 def:a", "2 def:b"]);
+  });
+  it("declaredOrDecided", () => {
+    const text = "By def:a.";
+    expect(named({ text, uses: ["def:b"] })).toEqual([]);
+    expect(named({ text, points: ["def:a"] })).toEqual([]);
+    expect(named({ text }, new Set(["rem:user def:a"]))).toEqual([]);
+  });
+});
+
 describe("the command", () => {
   const dir = mkdtempSync(join(tmpdir(), "prose-references-"));
   const write = (path: string, text: string) => {
@@ -93,6 +109,17 @@ describe("the command", () => {
     const { status, out } = run("--paper", "p", "--json");
     expect(status).toBe(0);
     expect(JSON.parse(out).map((f: { text: string; target?: string }) => [f.text, f.target])).toEqual([["Chapter 2", undefined], ["contact field", "def:b"]]);
+  });
+  it("undeclaredOnRequest", () => {
+    write("q/q.ts", manifest({ chapters: [{ dir: "one" }] }));
+    write("q/one/one.ts", manifest({ sections: [{ blocks: ["b", "a"] }] }));
+    write("q/one/b.ts", manifest({ kind: "definition", label: "def:b" }));
+    write("q/one/a.ts", manifest({ kind: "remark", label: "rem:a" }));
+    write("q/one/a.md", "See def:b.\n");
+    write("no.json", JSON.stringify({ rejections: [{ source: "rem:a", target: "def:b" }] }));
+    expect(run("--paper", "q", "--json").out.trim()).toBe("[]");
+    expect(JSON.parse(run("--paper", "q", "--json", "--audit", "undeclared").out)).toMatchObject([{ target: "def:b" }]);
+    expect(run("--paper", "q", "--check", "--audit", "undeclared", "--rejected", "no.json").status).toBe(0);
   });
   it("checkSkipAndErrors", () => {
     expect(run("--paper", "p", "--check").status).toBe(1);
