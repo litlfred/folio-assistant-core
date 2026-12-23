@@ -287,9 +287,9 @@ is <code class="language-plaintext highlighter-rouge">satisfies</code>, and it r
 to do that</em>, never <em>this skill is a tool</em>.</p>
 
 <div class="tg-grid">
-<a class="tg-stat" href="#every-tool"><b>35</b><span>Tool nodes</span></a>
-<a class="tg-stat" href="#does-every-satisfies-name-a-skill-that-exists"><b>25</b><span>skills satisfied</span></a>
-<a class="tg-stat" href="#how-they-are-invoked-and-installed"><b>35</b><span>invoked as a shell command</span></a>
+<a class="tg-stat" href="#every-tool"><b>36</b><span>Tool nodes</span></a>
+<a class="tg-stat" href="#does-every-satisfies-name-a-skill-that-exists"><b>26</b><span>skills satisfied</span></a>
+<a class="tg-stat" href="#how-they-are-invoked-and-installed"><b>36</b><span>invoked as a shell command</span></a>
 <a class="tg-stat" href="#how-they-are-invoked-and-installed"><b>0</b><span>reachable over MCP</span></a>
 </div>
 
@@ -314,7 +314,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
   <tbody>
     <tr>
       <td><span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
-      <td>35</td>
+      <td>36</td>
     </tr>
   </tbody>
 </table></div>
@@ -329,7 +329,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">none</code></td>
-      <td>34</td>
+      <td>35</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">service</code></td>
@@ -346,7 +346,7 @@ to do that</em>, never <em>this skill is a tool</em>.</p>
 </h2>
     
 
-<p>Yes — all <strong>25</strong> skills named across <strong>35</strong> tools resolve to a
+<p>Yes — all <strong>26</strong> skills named across <strong>36</strong> tools resolve to a
 skill document in this checkout. A <code class="language-plaintext highlighter-rouge">satisfies</code> pointing at nothing would be a
 tool advertising a capability the graph cannot locate.</p>
 <h2 id="every-tool">
@@ -358,7 +358,7 @@ tool advertising a capability the graph cannot locate.</p>
 </h2>
     
 
-<div class="tg-filter" id="tg-filter" role="group" aria-label="Filter by how a tool is reached"><span>Reached as:</span><button type="button" aria-pressed="true" data-surface="">all</button><button type="button" aria-pressed="false" data-surface="action">github action (2)</button><button type="button" aria-pressed="false" data-surface="shell">cli (35)</button><span><span id="tg-shown">35</span> of 35 shown</span></div>
+<div class="tg-filter" id="tg-filter" role="group" aria-label="Filter by how a tool is reached"><span>Reached as:</span><button type="button" aria-pressed="true" data-surface="">all</button><button type="button" aria-pressed="false" data-surface="action">github action (2)</button><button type="button" aria-pressed="false" data-surface="shell">cli (36)</button><span><span id="tg-shown">36</span> of 36 shown</span></div>
 
 <div class="table-wrapper"><table>
   <thead>
@@ -569,6 +569,14 @@ tool advertising a capability the graph cannot locate.</p>
       <td>Stage three of <code class="language-plaintext highlighter-rouge">skill-pipeline-subject-indexing</code> for MeSH: look up every candidate heading of a draft (a preferred heading, an entry term, or a descriptor id, with an optional qualifier) in NLM’s MeSH authority at id.nlm.nih.gov, current year. Each candidate comes back <code class="language-plaintext highlighter-rouge">resolved</code> (in the preferred form), <code class="language-plaintext highlighter-rouge">qualifier-not-allowed</code> (descriptor kept, qualifier dropped), <code class="language-plaintext highlighter-rouge">ambiguous</code> (options listed for a person) or <code class="language-plaintext highlighter-rouge">not-found</code> (dropped). It never adds a heading the draft did not propose and never emits one the authority lacks.</td>
       <td><span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
       <td><code class="language-plaintext highlighter-rouge">mesh-subject-indexing</code></td>
+      <td>2 in / 1 out</td>
+      <td><a href="https://github.com/litlfred/folio-assistant-core/blob/cat/cat-harness/qa-reports/index.json"><code class="language-plaintext highlighter-rouge">qa-reports</code></a></td>
+    </tr>
+    <tr>
+      <td><a id="prose-references"></a><a href="prose-references/"><code class="language-plaintext highlighter-rouge">prose-references</code></a> · <a href="https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/prose-references.jsonld">JSON-LD</a><br />Prose references</td>
+      <td>List where a paper’s prose names another chapter, section or annex without a link, and where a block uses a term before the block that introduces it. It edits nothing and never proposes a uses[] edge.</td>
+      <td><span class="tg-tag tg-shell" data-surface="shell">cli</span></td>
+      <td><code class="language-plaintext highlighter-rouge">content-block-conventions</code></td>
       <td>2 in / 1 out</td>
       <td><a href="https://github.com/litlfred/folio-assistant-core/blob/cat/cat-harness/qa-reports/index.json"><code class="language-plaintext highlighter-rouge">qa-reports</code></a></td>
     </tr>
