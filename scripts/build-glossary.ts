@@ -105,7 +105,7 @@ function locateBlock(
  * silently left every block in a subsection out of the glossary (measured on
  * qou 2026-11-28: 20 of 275 definition blocks sit in subsections).
  */
-function sectionsInOrder(sections: Chapter["sections"]): Section[] {
+export function sectionsInOrder(sections: Chapter["sections"]): Section[] {
   const out: Section[] = [];
   const visit = (sec: unknown) => {
     if (!sec || typeof sec !== "object" || !("blocks" in sec)) return;
