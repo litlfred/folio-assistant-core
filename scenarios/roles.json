@@ -63,6 +63,63 @@
         "review-sheet-script"
       ],
       "persona": "Knows the subject better than the document does yet. Writes feedback for the row they are on, not for the whole document, and answers the preview rather than the proposal."
+    },
+    {
+      "id": "submission-transport",
+      "title": "Submission transport",
+      "description": "Carries a structured record from whoever filed it to the workflow that records it, and reports who filed it and when (author_association, never the body). It decides nothing. The lane it binds is `Transport (Tool)` in processes/content/structured-submission.bpmn; GitHub issues carry it today.",
+      "actorKinds": [
+        "system"
+      ],
+      "skills": [
+        "structured-submission"
+      ]
+    },
+    {
+      "id": "submission-recorder",
+      "title": "Submission recorder",
+      "description": "The workflow listening for a submission kind's label: reads the record back, refuses what does not validate with the reason on the issue, and hands what does to the kind's process. It records and never judges. Binds the `Recording workflow` lanes of processes/content/structured-submission.bpmn and processes/library/reference-adjudication.bpmn.",
+      "actorKinds": [
+        "system"
+      ],
+      "skills": [
+        "structured-submission",
+        "bib-review"
+      ]
+    },
+    {
+      "id": "library-curator",
+      "title": "Library curator",
+      "description": "Brings a work into a folio's library and catalogues it: the owner, a reviewer or an ingesting agent. For a work the public folio may not redistribute, records it by reference and asks the store owner for the copy. Binds the `Curator (person or agent)` lane of processes/library/private-document-store.bpmn.",
+      "actorKinds": [
+        "person",
+        "agent"
+      ],
+      "skills": [
+        "private-document-store"
+      ]
+    },
+    {
+      "id": "private-store-owner",
+      "title": "Private store owner",
+      "description": "Owns a folio's private document store: the only one who puts copies in it and grants who may read it. Binds the `Store owner` lane of processes/library/private-document-store.bpmn.",
+      "actorKinds": [
+        "person"
+      ],
+      "skills": [
+        "private-document-store"
+      ]
+    },
+    {
+      "id": "private-store-check",
+      "title": "Private store check",
+      "description": "`check:private-store`, in CI and on demand: reads the library records and, when given, a checkout of the store, and reports where they disagree. It judges nothing about the work itself. Binds the `check:private-store` lane of processes/library/private-document-store.bpmn.",
+      "actorKinds": [
+        "system"
+      ],
+      "skills": [
+        "private-document-store"
+      ]
     }
   ],
   "extensions": [

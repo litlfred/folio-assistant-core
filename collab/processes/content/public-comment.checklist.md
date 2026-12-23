@@ -121,6 +121,10 @@ A frozen, line-numbered draft went out for public review.
 - Record it: `workflow_complete` with `node: "Task_FileUnderMilestone"`.
 - next: → `Task_Assign` (Assign to committee members)
 
+## Done — Incorporated in the document (`EndEvent_Incorporated`)
+
+- The instance completes here. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+
 ### 10. Assign to committee members (`Task_Assign`)
 
 - Who: the `Review coordinator` lane (role `review-coordinator`).
@@ -128,10 +132,6 @@ A frozen, line-numbered draft went out for public review.
 - What: public-comment assign: by GitHub login.
 - Record it: `workflow_complete` with `node: "Task_Assign"`.
 - next: → `Task_CommitteeRecommends` (Recommend a decision, with a rationale)
-
-## Done — Incorporated in the document (`EndEvent_Incorporated`)
-
-- The instance completes here. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 11. Recommend a decision, with a rationale (`Task_CommitteeRecommends`)
 
