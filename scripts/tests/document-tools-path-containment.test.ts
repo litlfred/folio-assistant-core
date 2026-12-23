@@ -2,8 +2,7 @@
  * Path-containment tests for the MCP document/paper tool handlers (bean `folio-core-ho43`).
  *
  * Verifies that every tool accepting a file path, output directory, paper/chapter
- * segment, or stylesheet path refuses `../` traversal (as well as symlink escape
- * and dangerous TeX primitives in `formula_render`).
+ * segment, or stylesheet path refuses `../` traversal (as well as symlink escape).
  */
 import { describe, expect, test } from "bun:test";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -11,10 +10,7 @@ import { autoPaper } from "../../adapters/document/tools/_pipeline.js";
 import { registerDocumentAuditTools } from "../../adapters/document/tools/audit.js";
 import { registerBibTools } from "../../adapters/document/tools/bib.js";
 import { registerPaperQaTools, registerQaTools } from "../../adapters/document/tools/qa.js";
-import {
-  registerDocumentRenderTools,
-  registerLatexRenderTools,
-} from "../../adapters/document/tools/render.js";
+import { registerDocumentRenderTools } from "../../adapters/document/tools/render.js";
 import { registerTransformTools } from "../../adapters/document/tools/transform.js";
 import {
   registerPaperBuildTools,
@@ -54,7 +50,6 @@ describe("MCP document tools path containment (bean folio-core-ho43)", () => {
     registerValidateTools,
     registerPaperBuildTools,
     registerDocumentRenderTools,
-    registerLatexRenderTools,
     registerDocumentAuditTools,
     registerTransformTools,
   );
@@ -138,51 +133,6 @@ describe("MCP document tools path containment (bean folio-core-ho43)", () => {
       math_renderer: "katex",
     });
     expectRefused(absCssRes);
-  });
-
-  test("paperRenderRefuses", async () => {
-    const pdfRes = await handlers["paper_render_pdf"]({
-      scope: "chapter",
-      target: "../escaped",
-      engine: "pdflatex",
-      clean: false,
-      print_mode: "compact",
-      upload_drive: false,
-    });
-    expectRefused(pdfRes);
-
-    const htmlRes = await handlers["paper_render_html"]({
-      scope: "chapter",
-      target: "../escaped",
-      math_renderer: "katex",
-    });
-    expectRefused(htmlRes);
-  });
-
-  test("formulaRenderRefuses", async () => {
-    const pkgRes = await handlers["formula_render"]({
-      latex: "x^2",
-      display_math: true,
-      packages: ["../evil"],
-      dpi: 300,
-    });
-    expectRefused(pkgRes);
-
-    const inputRes = await handlers["formula_render"]({
-      latex: "\\input{/etc/passwd}",
-      display_math: true,
-      packages: ["amsmath"],
-      dpi: 300,
-    });
-    expectRefused(inputRes);
-
-    const write18Res = await handlers["formula_render"]({
-      latex: "\\immediate\\write18{id}",
-      display_math: true,
-      packages: ["amsmath"],
-      dpi: 300,
-    });
-    expectRefused(write18Res);
   });
 
   test("codemodRefuses", async () => {

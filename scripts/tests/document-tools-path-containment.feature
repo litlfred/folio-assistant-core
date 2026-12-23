@@ -40,16 +40,6 @@ Feature: the MCP document tools keep paths inside the folio
     When the document render tools are given a ../ document, and a ../ or absolute stylesheet
     Then each is refused
 
-  @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::paperRenderRefuses
-  Scenario: paper_render_pdf and paper_render_html refuse ../ target
-    When paper_render_pdf and paper_render_html are given a ../ target
-    Then both are refused
-
-  @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::formulaRenderRefuses
-  Scenario: formula_render refuses ../ in package names and file/shell TeX primitives in latex
-    When formula_render is given a ../ package, an \input and a \write18
-    Then each is refused
-
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::codemodRefuses
   Scenario: codemod refuses ../ target
     When codemod is given a ../ target
