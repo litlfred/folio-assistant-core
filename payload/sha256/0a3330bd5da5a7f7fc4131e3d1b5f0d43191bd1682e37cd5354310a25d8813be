@@ -71,6 +71,10 @@ orphans in the folio's own subject areas, then orphans generally, then
 already-cited documents (where the question is whether the citation is
 load-bearing).
 
+Tool `library-uncited` gives that order for the documents nothing cites: those
+that share the most of the folio's vocabulary come first. Its score says where
+to start, and is never a reason for a verdict.
+
 ## The per-document pass
 
 ### 1. Identify

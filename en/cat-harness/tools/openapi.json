@@ -197,6 +197,9 @@
       "name": "package-release"
     },
     {
+      "name": "paper-relevance-triage"
+    },
+    {
       "name": "pdf-inline-viewer"
     },
     {
@@ -8772,6 +8775,88 @@
           "when": "A new question comes up and the folio already holds a library: before a search outside it, and for the plan and search steps of deep document research.",
           "limits": "The score is closeness of topic by shared words, not relevance: open the top hits. It does not read the body of a document, so a point made only there is not found.",
           "cost": "About a second for a thousand documents; no network and no model."
+        }
+      }
+    },
+    "/tools/library-uncited": {
+      "post": {
+        "operationId": "library-uncited",
+        "summary": "Uncited library documents",
+        "description": "List the held documents that no block cites, in prose, in a manifest or in a Lean file, with those that share the most of the folio's own vocabulary first.",
+        "tags": [
+          "paper-relevance-triage"
+        ],
+        "externalDocs": {
+          "description": "The Tool's page",
+          "url": "folio-assistant-core/library-uncited/"
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "library": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The library directory (default: library)."
+                  },
+                  "content": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The directory of the folio's blocks (default: folio)."
+                  },
+                  "references": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The folio's reference files (default: folio/references)."
+                  },
+                  "json": {
+                    "$ref": "#/components/schemas/Flag",
+                    "description": "Print every uncited document as JSON."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Tool's declared outputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "queue": {
+                      "$ref": "#/components/schemas/Text",
+                      "description": "The best 40 (`--top` changes that): score, id, title, number of extracted statements and the shared words that weigh the most."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-tool-iri": "https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/library-uncited.jsonld",
+        "x-invoke": {
+          "shell": "bun run folio-assistant-core/scripts/library-uncited.ts"
+        },
+        "x-install": {
+          "none": true
+        },
+        "x-requires": {
+          "runtime": [
+            "bun"
+          ],
+          "network": false
+        },
+        "x-satisfies": [
+          "paper-relevance-triage"
+        ],
+        "x-selection": {
+          "when": "Choosing which held paper to read next, or counting the works a library holds and nothing uses.",
+          "limits": "The score is shared vocabulary, a place to start reading and not a judgement. An entry held only by its result index is not ranked.",
+          "cost": "A second for a thousand documents; no network and no model."
         }
       }
     },
