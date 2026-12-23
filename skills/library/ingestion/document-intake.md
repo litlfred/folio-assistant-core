@@ -557,6 +557,8 @@ Before marking intake complete:
 - [ ] Raw files committed to `uploads/<document-id>/`
 - [ ] `intake.json` and `<document-id>.dc.json` validate (`check:kind-validators`)
 - [ ] `extracted-text.md` reviewed for OCR errors
+- [ ] The work is not already held under another name: Tool `library-duplicates`
+      proposes the pairs, a reader decides
 - [ ] `extracted-blocks.json` reviewed and confirmed by user
 - [ ] `tables.json` written, `status` checked (not silently `n/a`), and any
       `stitched_from` table spot-checked against the PDF
