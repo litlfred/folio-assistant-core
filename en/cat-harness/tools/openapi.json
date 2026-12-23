@@ -71,6 +71,9 @@
       "name": "decision-audit"
     },
     {
+      "name": "deep-document-research"
+    },
+    {
       "name": "deployment-auth"
     },
     {
@@ -8607,6 +8610,165 @@
           "when": "An L1 extraction of a publication (recommendations, remarks, schedule entries) is about to be reviewed or promoted, and somebody needs to know — rather than assume — that no normative sentence was silently missed.",
           "limits": "Matching is normalised substring, so a paraphrased capture reads as unaccounted. Body-text filtering is the caller's. The marker list is English.",
           "cost": "Reads three files; no network."
+        }
+      }
+    },
+    "/tools/library-duplicates": {
+      "post": {
+        "operationId": "library-duplicates",
+        "summary": "Library duplicates",
+        "description": "Propose pairs of library documents that hold the same work, such as a preprint and its published version, by comparing their extracted text. It decides, marks and deletes nothing.",
+        "tags": [
+          "document-intake"
+        ],
+        "externalDocs": {
+          "description": "The Tool's page",
+          "url": "folio-assistant-core/library-duplicates/"
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "library": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The library directory (default: library)."
+                  },
+                  "json": {
+                    "$ref": "#/components/schemas/Flag",
+                    "description": "Print the pairs as JSON."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Tool's declared outputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pairs": {
+                      "$ref": "#/components/schemas/Text",
+                      "description": "Each pair with its share of common text, or the length of its common opening. The least share is 0.15 (`--threshold` changes that)."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-tool-iri": "https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/library-duplicates.jsonld",
+        "x-invoke": {
+          "shell": "bun run folio-assistant-core/scripts/library-duplicates.ts"
+        },
+        "x-install": {
+          "none": true
+        },
+        "x-requires": {
+          "runtime": [
+            "bun"
+          ],
+          "network": false
+        },
+        "x-satisfies": [
+          "document-intake"
+        ],
+        "x-selection": {
+          "when": "Documents were added to a library, or a work seems to be held twice.",
+          "limits": "Papers by one author that repeat a setup can share as much text as two copies of one work, so every pair needs a reader. A scan with no section text is not compared.",
+          "cost": "A few seconds for a thousand documents; no network and no model."
+        }
+      }
+    },
+    "/tools/library-question-scan": {
+      "post": {
+        "operationId": "library-question-scan",
+        "summary": "Library question scan",
+        "description": "Rank every document the library holds, and every reference with no held copy, against a new question, by the words of their titles, briefs, narratives, candidate statements and notes. Each hit says whether the work is held in full, held by its result index only, or only cited.",
+        "tags": [
+          "deep-document-research"
+        ],
+        "externalDocs": {
+          "description": "The Tool's page",
+          "url": "folio-assistant-core/library-question-scan/"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "questions": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "A file with one question a line, `label: words` allowed. In a shell, one question can be given in words instead."
+                  },
+                  "library": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The library directory (default: library)."
+                  },
+                  "references": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The folio's reference files (default: folio/references)."
+                  },
+                  "json": {
+                    "$ref": "#/components/schemas/Flag",
+                    "description": "Print the hits as JSON."
+                  }
+                },
+                "required": [
+                  "questions"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Tool's declared outputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hits": {
+                      "$ref": "#/components/schemas/Text",
+                      "description": "For each question, the best 12 documents (`--top` changes that): score, id, kind, title and the question's words found."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-tool-iri": "https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/library-question-scan.jsonld",
+        "x-invoke": {
+          "shell": "bun run folio-assistant-core/scripts/library-question-scan.ts"
+        },
+        "x-install": {
+          "none": true
+        },
+        "x-requires": {
+          "runtime": [
+            "bun"
+          ],
+          "network": false
+        },
+        "x-satisfies": [
+          "deep-document-research"
+        ],
+        "x-selection": {
+          "when": "A new question comes up and the folio already holds a library: before a search outside it, and for the plan and search steps of deep document research.",
+          "limits": "The score is closeness of topic by shared words, not relevance: open the top hits. It does not read the body of a document, so a point made only there is not found.",
+          "cost": "About a second for a thousand documents; no network and no model."
         }
       }
     },

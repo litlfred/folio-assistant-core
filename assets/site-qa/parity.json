@@ -30,13 +30,13 @@
   ]
  },
  "candidate": {
-  "pages": 3056,
+  "pages": 3060,
   "counts": {
    "siteNav": 1,
-   "search": 1168,
-   "navbarRow": 1168,
-   "rail": 1896,
-   "translationMeta": 1160
+   "search": 1170,
+   "navbarRow": 1170,
+   "rail": 1898,
+   "translationMeta": 1162
   },
   "dirs": [
    "assets",
