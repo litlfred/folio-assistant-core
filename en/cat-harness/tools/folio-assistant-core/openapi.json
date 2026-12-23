@@ -2370,7 +2370,7 @@
       "post": {
         "operationId": "prose-references",
         "summary": "Prose references",
-        "description": "List where a paper's prose names another chapter, section or annex without a link, and where a block uses a term before the block that introduces it. It edits nothing and never proposes a uses[] edge.",
+        "description": "List where a paper's prose names another chapter, section or annex without a link, where a block uses a term before the block that introduces it, and, on request, which earlier blocks its prose names and its uses[] does not reach. It edits nothing and never proposes a uses[] edge.",
         "tags": [
           "content-block-conventions"
         ],
@@ -2412,7 +2412,7 @@
                   "properties": {
                     "findings": {
                       "$ref": "#/components/schemas/Text",
-                      "description": "Each finding with its file and line; for a term, also the block that introduces it. `--audit unlinked` or `--audit forward` runs one check alone; `--lookup` and `--preview` name the chapters that introduce nothing or may look ahead."
+                      "description": "Each finding with its file and line; for a term, also the block that introduces it. `--audit unlinked`, `forward` or `undeclared` runs one check alone, and the last runs only so; `--lookup` and `--preview` name the chapters that introduce nothing or may look ahead."
                     }
                   }
                 }
@@ -2437,7 +2437,7 @@
           "content-block-conventions"
         ],
         "x-selection": {
-          "when": "Chapters were moved or renumbered, or a paper is read for whether each idea is introduced before it is used.",
+          "when": "Chapters were moved or renumbered, a paper is read for whether each idea is introduced before it is used, or uses[] entries were pruned and one may be missed.",
           "limits": "Only definition titles and defines[] slugs of two to five words are looked for, in those words, so a paraphrase or a one-word term is not seen.",
           "cost": "A few seconds for a paper of six thousand blocks; no network and no model."
         }
