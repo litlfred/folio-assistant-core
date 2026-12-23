@@ -6,7 +6,6 @@
  * Tools:
  *   codemod            — run a content codemod (refterm / val / leanval) over a dir
  *   prune_deps         — prune transitive `uses:` edges that are implied
- *   migrate_lean_refs  — migrate legacy lean-ref syntax to the current form
  *
  * @module folio-assistant/adapters/document/tools/transform
  */
@@ -79,26 +78,4 @@ export function registerTransformTools(server: McpServer): void {
     },
   );
 
-  // ── migrate_lean_refs ────────────────────────────────────────
-}
-
-/**
- * The transforms that only a paper has anything to transform.
- *
- * `migrate_lean_refs` rewrites `lean.ref` syntax; a document folio has no
- * `lean` field on any block, so on one it is a no-op that reports success.
- */
-export function registerPaperTransformTools(server: McpServer): void {
-  server.tool(
-    "migrate_lean_refs",
-    "Migrate legacy lean-ref syntax to the current `<pkg>:<Decl>` form. DRY-RUN " +
-      "by default; set apply=true to write (--write).",
-    {
-      apply: z.boolean().default(false).describe("Write changes (default: dry-run)"),
-    },
-    async ({ apply }) => {
-      const args = apply ? ["--write"] : [];
-      return asToolText(`migrate_lean_refs${apply ? " (apply)" : " (dry-run)"}`, runPipeline("migrate-lean-refs", args));
-    },
-  );
 }
