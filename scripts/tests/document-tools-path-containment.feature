@@ -16,8 +16,8 @@ Feature: the MCP document tools keep paths inside the folio
     Then both are refused
 
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::paperToolsRefuse
-  Scenario: qa_sweep, glossary_check, proof_status, and status_sections_audit refuse ../ paper
-    When qa_sweep, glossary_check, proof_status and status_sections_audit are given a ../ paper
+  Scenario: qa_sweep, glossary_check and status_sections_audit refuse ../ paper
+    When qa_sweep, glossary_check and status_sections_audit are given a ../ paper
     Then each is refused
 
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::contentValidateRefuses

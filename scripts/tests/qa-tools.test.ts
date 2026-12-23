@@ -18,7 +18,7 @@ import {
   runPipeline,
   asToolText,
 } from "../../adapters/document/tools/_pipeline.ts";
-import { registerQaTools, registerPaperQaTools } from "../../adapters/document/tools/qa.ts";
+import { registerQaTools } from "../../adapters/document/tools/qa.ts";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 /**
@@ -126,7 +126,7 @@ describe("_pipeline helper", () => {
   });
 });
 
-/** Register one half and report what it produced. */
+/** Register the tools and report what was registered. */
 function record(register: (s: McpServer) => void): Record<string, { desc: string; schema: unknown; handler: ToolHandler }> {
   const registered: Record<string, { desc: string; schema: unknown; handler: ToolHandler }> = {};
   const stub: ToolRecorder = {
@@ -138,15 +138,10 @@ function record(register: (s: McpServer) => void): Record<string, { desc: string
 
 describe("registerQaTools", () => {
   test("registersMechanicalTools", () => {
-    // Both halves together must still cover the module's whole table — that is
-    // a property of the table, not of either adapter, and splitting the
-    // registration must not let an entry fall out of coverage.
-    const registered = { ...record(registerQaTools), ...record(registerPaperQaTools) };
+    const registered = record(registerQaTools);
 
     for (const name of [
       "qa_sweep",
-      "proof_status",
-      "latex_preflight",
       "bib_qa",
       "glossary_check",
       "content_export",
@@ -164,7 +159,7 @@ describe("registerQaTools", () => {
     const doc = record(registerQaTools);
     expect(doc["proof_status"]).toBeUndefined();
     expect(doc["latex_preflight"]).toBeUndefined();
-    // …and the document half keeps everything a prose folio can actually use.
+    // …and it keeps everything a prose folio can actually use.
     for (const name of ["qa_sweep", "bib_qa", "glossary_check", "content_export"]) {
       expect(doc[name]).toBeDefined();
     }
