@@ -11,6 +11,12 @@ Feature: the QA tools and their pipeline helper
     Then the named path is still given
     And resolving gives undefined and running fails saying it was not found
 
+  @test:scripts/tests/qa-tools.test.ts::_pipeline_helper::contributedPipelineDir
+  Scenario: a script in a directory an adapter contributed is found and run
+    Given a script that only a contributed directory holds
+    When it is looked up before and after the directory is contributed
+    Then it is found and runs only after, and the platform's own scripts still win
+
   @test:scripts/tests/qa-tools.test.ts::_pipeline_helper::tryParseJsonAfterBanner
   Scenario: tryParseJson extracts JSON after a banner, else undefined
     When output is parsed as JSON
