@@ -78,6 +78,15 @@ field.
 The author checks completion, even after a commit has landed, and closes the
 item themselves.
 
+## 5. Prose links what it names
+
+A reference to another part of the paper is a link whose text says what is
+there, never a bare "Chapter 3": the numbers move when the chapters do. A term
+is introduced before it is used; where a block must look ahead, it links the
+block that introduces the term. Tool `prose-references` lists the places that
+break either rule. It is a reading list, not a source of `uses[]` entries: a
+block can name a thing without needing it (section 2).
+
 ## Related
 
 - [`content-author`](content-author.md): writing a block.
