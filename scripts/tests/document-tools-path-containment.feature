@@ -30,11 +30,6 @@ Feature: the MCP document tools keep paths inside the folio
     When content_profile_check and content_list are given ../ segments
     Then both are refused
 
-  @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::contentBuildRefuses
-  Scenario: content_build refuses ../ output_dir and ../ paper
-    When content_build is given a ../ output directory and a ../ paper
-    Then both are refused
-
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::renderToolsRefuse
   Scenario: document_render_md, document_render_html, and document_render_pdf refuse ../ document and ../ css
     When the document render tools are given a ../ document, and a ../ or absolute stylesheet

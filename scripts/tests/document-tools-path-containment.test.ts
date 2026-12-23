@@ -12,10 +12,7 @@ import { registerBibTools } from "../../adapters/document/tools/bib.js";
 import { registerQaTools } from "../../adapters/document/tools/qa.js";
 import { registerDocumentRenderTools } from "../../adapters/document/tools/render.js";
 import { registerTransformTools } from "../../adapters/document/tools/transform.js";
-import {
-  registerPaperBuildTools,
-  registerValidateTools,
-} from "../../adapters/document/tools/validate.js";
+import { registerValidateTools } from "../../adapters/document/tools/validate.js";
 
 type ToolResult = {
   content: Array<{ type: string; text: string }>;
@@ -47,7 +44,6 @@ describe("MCP document tools path containment (bean folio-core-ho43)", () => {
     registerBibTools,
     registerQaTools,
     registerValidateTools,
-    registerPaperBuildTools,
     registerDocumentRenderTools,
     registerDocumentAuditTools,
     registerTransformTools,
@@ -97,14 +93,6 @@ describe("MCP document tools path containment (bean folio-core-ho43)", () => {
 
     const listRes = await handlers["content_list"]({ paper: "../escaped" });
     expectRefused(listRes);
-  });
-
-  test("contentBuildRefuses", async () => {
-    const outRes = await handlers["content_build"]({ output_dir: "../../escaped-chapters" });
-    expectRefused(outRes);
-
-    const paperRes = await handlers["content_build"]({ paper: "../escaped" });
-    expectRefused(paperRes);
   });
 
   test("renderToolsRefuse", async () => {
