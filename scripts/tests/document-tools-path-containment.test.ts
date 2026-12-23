@@ -9,7 +9,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { autoPaper } from "../../adapters/document/tools/_pipeline.js";
 import { registerDocumentAuditTools } from "../../adapters/document/tools/audit.js";
 import { registerBibTools } from "../../adapters/document/tools/bib.js";
-import { registerPaperQaTools, registerQaTools } from "../../adapters/document/tools/qa.js";
+import { registerQaTools } from "../../adapters/document/tools/qa.js";
 import { registerDocumentRenderTools } from "../../adapters/document/tools/render.js";
 import { registerTransformTools } from "../../adapters/document/tools/transform.js";
 import {
@@ -46,7 +46,6 @@ describe("MCP document tools path containment (bean folio-core-ho43)", () => {
   const handlers = collectHandlers(
     registerBibTools,
     registerQaTools,
-    registerPaperQaTools,
     registerValidateTools,
     registerPaperBuildTools,
     registerDocumentRenderTools,
@@ -75,7 +74,7 @@ describe("MCP document tools path containment (bean folio-core-ho43)", () => {
   });
 
   test("paperToolsRefuse", async () => {
-    for (const toolName of ["qa_sweep", "glossary_check", "proof_status", "status_sections_audit"]) {
+    for (const toolName of ["qa_sweep", "glossary_check", "status_sections_audit"]) {
       const res = await handlers[toolName]({ paper: "../escaped" });
       expectRefused(res);
     }

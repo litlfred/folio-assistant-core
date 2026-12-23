@@ -34,11 +34,11 @@ Feature: the QA tools and their pipeline helper
 
   @test:scripts/tests/qa-tools.test.ts::registerQaTools::registersMechanicalTools
   Scenario: registers the expected mechanical tools with handlers
-    When the document and paper QA tools are registered
+    When the document QA tools are registered
     Then each expected tool has a handler and a description longer than 10 characters
 
   @test:scripts/tests/qa-tools.test.ts::registerQaTools::paperOnlyNotInDocument
-  Scenario: the paper-only QA tools are NOT in the document half
+  Scenario: the paper-only QA tools are NOT among the document tools
     When the document QA tools are registered
     Then proof_status and latex_preflight are not among them, and the shared tools are
 
