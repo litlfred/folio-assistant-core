@@ -67,6 +67,21 @@ Feature: find where a paper's prose names another part of the paper without a li
     When the command runs
     Then it lists the unlinked chapter and the early term, and nothing from the unnamed file
 
+  @test:scripts/prose-references.test.ts::blocks_named_and_not_declared::namedByLabelOrLink
+  Scenario: an earlier block named by its label is listed once
+    Given prose that names two earlier blocks, one of them twice, a later one and one of another paper
+    Then the two earlier blocks are listed
+
+  @test:scripts/prose-references.test.ts::blocks_named_and_not_declared::declaredOrDecided
+  Scenario: a block that is reached, pointed to or decided against is not listed
+    Given a named block that the uses entries reach, one named in interprets or foreshadows, and one a reader rejected
+    Then nothing is listed
+
+  @test:scripts/prose-references.test.ts::the_command::undeclaredOnRequest
+  Scenario: named blocks are listed only when they are asked for
+    Given a paper with a block that names an earlier one
+    Then the command lists it with --audit undeclared, not without, and not when it is in the --rejected file
+
   @test:scripts/prose-references.test.ts::the_command::checkSkipAndErrors
   Scenario: the check fails when something is listed
     When the command runs with --check

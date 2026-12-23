@@ -14,16 +14,22 @@
  *   introduce is left out. The same mention AFTER the introducing block is
  *   counted, not listed, because the reader has met the term.
  *
- * `forward` never proposes a `uses[]` edge: to name a thing is less than to
- * need it, and only a reader can tell. A paraphrase or a one-word term is not
- * seen, so no finding is not a proof that there is none.
+ * - `undeclared`: a block's prose names an earlier block by its label, which the
+ *   block does not reach through `uses`, and does not name in `interprets` or
+ *   `foreshadows`. An edge that a clean-up removed by mistake shows up here,
+ *   because the prose still names the block.
+ *
+ * None of them proposes a `uses[]` edge: to name a thing is less than to need
+ * it, and only a reader can tell. A paraphrase or a one-word term is not seen,
+ * so no finding is not a proof that there is none.
  *
  *   bun run folio-assistant-core/scripts/prose-references.ts
  *     --paper <dir>        the paper's directory, holding <dir>/<dir name>.ts (repeatable)
- *     --audit <name>       unlinked or forward (default: both)
+ *     --audit <name>       unlinked, forward or undeclared (repeatable; default: the first two)
  *     --lookup <chapter>   a chapter that only lists terms, such as a glossary: it introduces none (repeatable)
  *     --preview <chapter>  a chapter that may look ahead, such as an introduction (repeatable)
  *     --skip <block>       a generated block that is not read (repeatable)
+ *     --rejected <file>    for undeclared, pairs a reader decided against: { "rejections": [{ "source", "target" }] }
  *     --check              exit 1 when anything is listed
  *     --json
  */
@@ -42,20 +48,24 @@ export interface ProseBlock {
   kind: string;
   title: string;
   defines: readonly string[];
-  /** Labels the block declares: `uses` and `interprets`. */
-  declared: readonly string[];
+  uses: readonly string[];
+  /** Labels the block names without needing them: `interprets` and `foreshadows`. */
+  points: readonly string[];
   md: string;
   text: string;
 }
 
+const AUDITS = ["unlinked", "forward", "undeclared"] as const;
+
 export interface Finding {
-  audit: "unlinked" | "forward";
+  audit: (typeof AUDITS)[number];
   md: string;
   line: number;
   /** The words found. */
   text: string;
-  /** For `forward`: the block that introduces the term, and how many blocks later it comes. */
+  /** The block that introduces the term, or that is named. */
   target?: string;
+  /** For `forward`: how many blocks later the target comes. */
   gap?: number;
 }
 
@@ -130,7 +140,7 @@ export function forwardIn(blocks: readonly ProseBlock[], opts: ForwardOptions = 
   let earlier = 0;
   let preview = 0;
   blocks.forEach((b, here) => {
-    const known = new Set([b.label, ...b.declared]);
+    const known = new Set([b.label, ...b.uses, ...b.points]);
     const marked = new Set<string>();
     const text = b.text
       .replace(NOT_PROSE, blank)
@@ -158,6 +168,31 @@ export function forwardIn(blocks: readonly ProseBlock[], opts: ForwardOptions = 
   return { findings, earlier, preview, terms: [...introducedBy.values()].filter((l) => l.size === 1).length };
 }
 
+/** Earlier blocks that a block's prose names by label and its manifest does not declare. */
+export function undeclaredIn(blocks: readonly ProseBlock[], rejected: ReadonlySet<string> = new Set()): Finding[] {
+  const place = new Map(blocks.map((b, i) => [b.label, i]));
+  return blocks.flatMap((b, here) => {
+    // Everything reached through uses: the manifest lists direct needs only.
+    const settled = new Set([b.label]);
+    const next = [...b.uses];
+    for (let label = next.pop(); label !== undefined; label = next.pop()) {
+      if (settled.has(label)) continue;
+      settled.add(label);
+      next.push(...(blocks[place.get(label) ?? -1]?.uses ?? []));
+    }
+    for (const label of b.points) settled.add(label);
+    const found: Finding[] = [];
+    for (const m of b.text.matchAll(/(?<![\w:-])[a-z]+:[a-z0-9][a-z0-9-]*/gi)) {
+      const target = m[0];
+      const there = place.get(target);
+      if (there === undefined || there > here || settled.has(target)) continue;
+      settled.add(target);
+      if (!rejected.has(`${b.label} ${target}`)) found.push({ audit: "undeclared", md: b.md, line: lineAt(b.text, m.index), text: target, target });
+    }
+    return found;
+  });
+}
+
 /** Every block that a paper's manifests name, in reading order. */
 export async function proseBlocks(paperDir: string): Promise<ProseBlock[]> {
   const dir = resolve(paperDir);
@@ -183,7 +218,8 @@ export async function proseBlocks(paperDir: string): Promise<ProseBlock[]> {
         kind: String(block.kind),
         title: typeof block.title === "string" ? block.title : "",
         defines: list("defines"),
-        declared: [...list("uses"), ...(typeof block.interprets === "string" ? [block.interprets] : list("interprets"))],
+        uses: list("uses"),
+        points: [...(typeof block.interprets === "string" ? [block.interprets] : list("interprets")), ...list("foreshadows")],
         md: join(paperDir, chapter, `${name}.md`),
         text: existsSync(`${at}.md`) ? readFileSync(`${at}.md`, "utf-8") : "",
       });
@@ -200,15 +236,18 @@ if (import.meta.main) {
       lookup: { type: "string", multiple: true },
       preview: { type: "string", multiple: true },
       skip: { type: "string", multiple: true, default: [] },
+      rejected: { type: "string" },
       check: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
     },
   });
-  const wrong = values.audit.find((a) => a !== "unlinked" && a !== "forward");
+  const wrong = values.audit.find((a) => !(AUDITS as readonly string[]).includes(a));
   if (!values.paper?.length || wrong) {
-    console.error(wrong ? `no audit "${wrong}": unlinked or forward` : "--paper <dir> is needed");
+    console.error(wrong ? `no audit "${wrong}": ${AUDITS.join(", ")}` : "--paper <dir> is needed");
     process.exit(2);
   }
+  const { rejections = [] } = values.rejected ? (JSON.parse(readFileSync(values.rejected, "utf-8")) as { rejections?: { source: string; target: string }[] }) : {};
+  const rejected = new Set(rejections.map((r) => `${r.source} ${r.target}`));
   const found: Finding[] = [];
   const notes: string[] = [];
   for (const paper of values.paper) {
@@ -219,6 +258,7 @@ if (import.meta.main) {
     const blocks = (await proseBlocks(paper)).map((b) => (values.skip.includes(b.name) ? { ...b, text: "" } : b));
     notes.push(`${paper}: ${blocks.length} blocks`);
     if (values.audit.includes("unlinked")) found.push(...blocks.flatMap(unlinkedIn));
+    if (values.audit.includes("undeclared")) found.push(...undeclaredIn(blocks, rejected));
     if (values.audit.includes("forward")) {
       const f = forwardIn(blocks, values);
       found.push(...f.findings.sort((a, b) => b.gap! - a.gap!));
@@ -227,7 +267,7 @@ if (import.meta.main) {
   }
   if (values.json) console.log(JSON.stringify(found, null, 2));
   else {
-    for (const f of found) console.log(`${f.md}:${f.line}: ${f.audit}: "${f.text}"${f.target ? ` -> ${f.target}, ${f.gap} blocks later` : ""}`);
+    for (const f of found) console.log(`${f.md}:${f.line}: ${f.audit}: "${f.text}"${f.gap ? ` -> ${f.target}, ${f.gap} blocks later` : ""}`);
     for (const n of notes) console.log(n);
     for (const a of values.audit) console.log(`${a}: ${found.filter((f) => f.audit === a).length}`);
   }

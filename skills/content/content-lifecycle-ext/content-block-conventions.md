@@ -85,7 +85,10 @@ there, never a bare "Chapter 3": the numbers move when the chapters do. A term
 is introduced before it is used; where a block must look ahead, it links the
 block that introduces the term. Tool `prose-references` lists the places that
 break either rule. It is a reading list, not a source of `uses[]` entries: a
-block can name a thing without needing it (section 2).
+block can name a thing without needing it (section 2). With `--audit
+undeclared` it lists the earlier blocks that the prose names and `uses[]` does
+not reach. Read each one, and record a "no" in the file given to `--rejected`,
+so that nobody reads it again.
 
 ## Related
 
