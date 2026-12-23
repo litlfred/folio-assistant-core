@@ -31,7 +31,7 @@ describe("registerDocumentAuditTools", () => {
 
   const expected = [
     "qa_staleness", "section_title_audit", "defterm_validate", "value_validate",
-    "glossary_candidates", "wiring_audit", "status_sections_audit",
+    "glossary_candidates", "status_sections_audit",
   ];
 
   test("registersAllAuditTools", () => {

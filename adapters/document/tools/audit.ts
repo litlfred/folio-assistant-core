@@ -13,7 +13,6 @@
  *   defterm_validate      — defined-term consistency
  *   value_validate        — computed-value consistency
  *   glossary_candidates   — propose glossary candidates
- *   wiring_audit          — script and hook wiring
  *   status_sections_audit — per-block status sections
  *
  * @module folio-assistant/adapters/document/tools/audit
@@ -38,8 +37,6 @@ const AUDITS: { tool: string; script: string; json?: boolean; args?: readonly st
     desc: "Validate computed/derived-value consistency across the corpus. Read-only." },
   { tool: "glossary_candidates", script: "glossary-candidates",
     desc: "Propose glossary candidate terms from the corpus. Read-only." },
-  { tool: "wiring_audit", script: "audit-wiring",
-    desc: "Audit script/hook wiring (no dangling references). Read-only." },
 ];
 
 function registerUniform(server: McpServer): void {
