@@ -65,6 +65,11 @@ same way** — which is the condition this method exists to escape.
 exist; there is no `summary` level and no per-query choice. Until there is, say
 which granularity you searched rather than implying the corpus offered one.
 
+**To plan which documents could bear on it**, run Tool `library-question-scan`
+with the question. A work is ingested for one question, and this ranks everything
+held against another. Its score is closeness of topic by shared words: open the
+top hits and decide.
+
 ## Three things NOT to adopt with it
 
 1. **Machine descriptions as fact.** The paper converts figures to text with a

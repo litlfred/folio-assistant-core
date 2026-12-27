@@ -1,10 +1,9 @@
 /**
- * Content validation and build tools.
+ * Content validation tools.
  *
  * Tools:
  *   content_validate      — Validate content objects (schema + constraints + AST)
  *   content_profile_check — Check every block against the folio's declared profile
- *   content_build         — Build content objects → LaTeX chapters
  *   content_list          — List all content objects with status
  *
  * @module folio-assistant/adapters/document/tools/validate
@@ -13,10 +12,10 @@
 import { z } from "zod";
 import { spawnSync, type SpawnSyncReturns } from "child_process";
 import { existsSync, readdirSync } from "fs";
-import { join, basename, resolve } from "path";
+import { join, basename } from "path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { safeSegment, writableWithin } from "@litlfred/cat-harness-tools/src/core/safe-path.js";
-import { REPO_ROOT, folioDirOf, get } from "../paths.js";
+import { safeSegment } from "@litlfred/cat-harness-tools/src/core/safe-path.js";
+import { REPO_ROOT, folioDirOf } from "../paths.js";
 import { checkFolioProfile, formatProfileCheck } from "@litlfred/cat-harness-tools/pipeline/profile-check.js";
 import {
   readBlockManifest,
@@ -315,89 +314,6 @@ export function registerValidateTools(server: McpServer): void {
       } catch (e) {
         return {
           content: [{ type: "text" as const, text: `List error: ${e instanceof Error ? e.message : String(e)}` }],
-        };
-      }
-    },
-  );
-}
-
-/**
- * The build step that emits LaTeX. Paper adapter only.
- *
- * A document folio's build is `document_render_md` — Markdown assembly, no
- * `.tex` anywhere. Registering `content_build` on one would offer a build that
- * produces chapter files nothing in that folio can compile.
- */
-export function registerPaperBuildTools(server: McpServer): void {
-  // ── content_build ────────────────────────────────────────────
-
-  server.tool(
-    "content_build",
-    "Build content objects into LaTeX chapter files. Runs validation " +
-    "first, then renders .ts + .md → .tex output.",
-    {
-      paper: z.string().optional()
-        .describe("Paper name (auto-detected if only one)"),
-      output_dir: z.string().optional()
-        .describe("Output directory for .tex files (default: chapters/)"),
-    },
-    async ({ paper, output_dir }) => {
-      try {
-        if (paper !== undefined && safeSegment(paper) === undefined) {
-          return refuseTool("content_build", `invalid paper segment '${paper}'`);
-        }
-        const root = get.REPO_ROOT();
-        let resolvedOutDir = join(root, "chapters");
-        if (output_dir !== undefined) {
-          if (output_dir.includes("\0")) {
-            return refuseTool("content_build", "output_dir contains NUL byte");
-          }
-          resolvedOutDir = resolve(root, output_dir);
-          if (!writableWithin(root, resolvedOutDir)) {
-            return refuseTool("content_build", `output_dir '${output_dir}' escapes repository root`);
-          }
-        }
-        const papers = discoverPapers();
-        const paperName = paper || papers[0];
-        if (!paperName) {
-          return {
-            content: [{ type: "text" as const, text: "No papers found in folio/" }],
-          };
-        }
-
-        const paperDir = join(folioDirOf(), paperName);
-        const docTs = join(paperDir, `${paperName}.ts`);
-        const outDir = resolvedOutDir;
-
-        if (!existsSync(docTs)) {
-          return {
-            content: [{ type: "text" as const, text: `Paper manifest not found: ${docTs}` }],
-          };
-        }
-
-        const result = spawnSync("bun", [
-          "run", join(folioDirOf(), "pipeline/build.ts"),
-          docTs,
-          "--out-dir", outDir,
-        ], {
-          cwd: folioDirOf(),
-          stdio: "pipe",
-          timeout: 120_000,
-        });
-
-        const output = result.stdout?.toString() || "";
-        const stderr = result.stderr?.toString() || "";
-
-        return {
-          content: [{
-            type: "text" as const,
-            text: `Build ${result.status === 0 ? "succeeded" : "failed"} (exit ${result.status})\n\n` +
-              output + (stderr ? `\nStderr: ${stderr}` : ""),
-          }],
-        };
-      } catch (e) {
-        return {
-          content: [{ type: "text" as const, text: `Build error: ${e instanceof Error ? e.message : String(e)}` }],
         };
       }
     },

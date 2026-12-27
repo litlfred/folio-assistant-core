@@ -16,8 +16,8 @@ Feature: the MCP document tools keep paths inside the folio
     Then both are refused
 
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::paperToolsRefuse
-  Scenario: qa_sweep, glossary_check, proof_status, and status_sections_audit refuse ../ paper
-    When qa_sweep, glossary_check, proof_status and status_sections_audit are given a ../ paper
+  Scenario: qa_sweep, glossary_check and status_sections_audit refuse ../ paper
+    When qa_sweep, glossary_check and status_sections_audit are given a ../ paper
     Then each is refused
 
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::contentValidateRefuses
@@ -30,24 +30,9 @@ Feature: the MCP document tools keep paths inside the folio
     When content_profile_check and content_list are given ../ segments
     Then both are refused
 
-  @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::contentBuildRefuses
-  Scenario: content_build refuses ../ output_dir and ../ paper
-    When content_build is given a ../ output directory and a ../ paper
-    Then both are refused
-
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::renderToolsRefuse
   Scenario: document_render_md, document_render_html, and document_render_pdf refuse ../ document and ../ css
     When the document render tools are given a ../ document, and a ../ or absolute stylesheet
-    Then each is refused
-
-  @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::paperRenderRefuses
-  Scenario: paper_render_pdf and paper_render_html refuse ../ target
-    When paper_render_pdf and paper_render_html are given a ../ target
-    Then both are refused
-
-  @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::formulaRenderRefuses
-  Scenario: formula_render refuses ../ in package names and file/shell TeX primitives in latex
-    When formula_render is given a ../ package, an \input and a \write18
     Then each is refused
 
   @test:scripts/tests/document-tools-path-containment.test.ts::MCP_document_tools_path_containment_(bean_folio-core-ho43)::codemodRefuses

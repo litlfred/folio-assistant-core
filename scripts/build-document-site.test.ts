@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { partLabel } from "./document-locales.ts";
-import { LAZY_OPEN, afterTitle, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, mathHead, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, pdfViewLink, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
+import { LAZY_OPEN, afterTitle, partNumber, partPageBody, partPageDir, type PartStart, chapterAnchors, headingIds, pageContents, romanNumeral, withParts, frontMatter, documentVersion, titleWithContents, themedDocumentPage, page, mathHead, linkChapterMentions, texProse, buildDocumentSite, contentsList, downloadLinks, pdfViewLink, documentSourceUrl, citationsToHtml, documentManifests, katexMacros, renderDocumentHtml, splitBlocks, splitChapters, blockIriIndex, lazyLoader, sourceUrlOf, outlineTitle, type Outline } from "./build-document-site.js";
 import { readPositions } from "../schemas/changeset.js";
 import { initFolio } from "@litlfred/cat-harness-tools/scripts/init-folio.js";
 import { checkSiteIris } from "@litlfred/cat-harness-tools/scripts/check-site-iris.ts";
@@ -392,14 +392,14 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     ].join("\n");
     const html = withParts(body, [{ chapter: "chap:qu", n: 1, title: "Foundations" }, { chapter: "chap:braids", n: 2, title: "Structural <Mechanics>" }]);
     // Each Part heading sits just before its first chapter's anchor.
-    expect(html).toContain('<p><a id="part-1"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Vol 1</span> <span class="fa-part-title">Foundations</span></h2>\n<p><a id="chap:qu">');
-    expect(html).toContain('<span class="fa-part-num">Vol 2</span> <span class="fa-part-title">Structural &lt;Mechanics&gt;</span></h2>\n<p><a id="chap:braids">');
+    expect(html).toContain('<p><a id="part-1"></a></p>\n<h2 class="fa-part"><span class="fa-part-num">Vol I</span> <span class="fa-part-title">Foundations</span></h2>\n<p><a id="chap:qu">');
+    expect(html).toContain('<span class="fa-part-num">Vol II</span> <span class="fa-part-title">Structural &lt;Mechanics&gt;</span></h2>\n<p><a id="chap:braids">');
     // The in-page contents: the introduction, then each Part with its chapters and their sections.
     const list = contentsList(html);
-    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><details class="fa-contents-sub"><summary><a href="#part-1">Vol 1 Foundations</a></summary><ol><li><details class="fa-contents-sub"><summary><a href="#chap:qu">Quantum Universes</a></summary><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></details></li><li><a href="#chap:models">Models</a></li></ol></details></li>');
+    expect(list).toContain('<li><a href="#chap:intro">Introduction</a></li><li><details class="fa-contents-sub"><summary><a href="#part-1">Vol I Foundations</a></summary><ol><li><details class="fa-contents-sub"><summary><a href="#chap:qu">Quantum Universes</a></summary><ol><li><a href="#sec:qu-1">Axioms</a></li></ol></details></li><li><a href="#chap:models">Models</a></li></ol></details></li>');
     // The rail: two levels, a Part's rows its chapters.
     const decl = JSON.parse(/>(\[[\s\S]*\])<\/script>/.exec(pageContents(html))![1]!);
-    expect(decl.map((r: { label: string }) => r.label)).toEqual(["Introduction", "Vol 1 Foundations", "Vol 2 Structural <Mechanics>"]);
+    expect(decl.map((r: { label: string }) => r.label)).toEqual(["Introduction", "Vol I Foundations", "Vol II Structural <Mechanics>"]);
     expect(decl[1].items).toEqual([{ label: "Quantum Universes", href: "#chap:qu" }, { label: "Models", href: "#chap:models" }]);
     // A Part is not a chapter for the abstract's links, and gets its own heading id.
     expect(chapterAnchors(html).map((c) => c.id)).toEqual(["chap:intro", "chap:qu", "chap:models", "chap:braids"]);
@@ -408,9 +408,52 @@ describe("paper content: math, glossary directives and citations (owner, 2026-10
     expect(withParts(body, [{ chapter: "chap:none", n: 3, title: "X" }])).toBe(body);
     expect([1, 2, 3, 4, 9, 14].map(romanNumeral)).toEqual(["I", "II", "III", "IV", "IX", "XIV"]);
     // A translation names the Part in its own language (owner, 2026-11-29).
-    expect(withParts(body, [{ chapter: "chap:qu", n: 1, title: "Fondements" }], undefined, (r) => partLabel("fr", r))).toContain('<span class="fa-part-num">Vol. 1</span> <span class="fa-part-title">Fondements</span>');
+    expect(withParts(body, [{ chapter: "chap:qu", n: 1, title: "Fondements" }], undefined, (r) => partLabel("fr", r))).toContain('<span class="fa-part-num">Vol. I</span> <span class="fa-part-title">Fondements</span>');
     expect(partLabel("ru", "2")).toBe("Том 2");
     expect(partLabel("de", "2")).toBe("Vol 2");
+  });
+
+  test("partPagesAndAnnexParts", () => {
+    const body = [
+      '<p><a id="chap:intro"></a></p>\n<h2>Introduction</h2>',
+      '<p><a id="chap:qu"></a></p>\n<h2>Quantum Universes</h2>',
+      '<p><a id="chap:atlas"></a></p>\n<h2>Atlas</h2>',
+    ].join("\n");
+    const parts: PartStart[] = [
+      { chapter: "chap:intro", n: 0, title: "Front matter", dirs: ["intro"], href: "vol-0/index.html" },
+      { chapter: "chap:qu", n: 1, title: "Foundations", dirs: ["qu"], summary: "The axioms, with $q$ generic --- no values.", href: "vol-i/index.html" },
+      { chapter: "chap:atlas", n: 2, title: "Appendices", dirs: ["appendix-atlas"], annex: true, href: "part-2/index.html" },
+    ];
+    const html = withParts(body, parts);
+    // Vol 0 and roman numbers, as the PDF numbers its Parts.
+    expect(html).toContain('<span class="fa-part-num">Vol 0</span> <span class="fa-part-title">Front matter</span>');
+    // The scope under the heading, its math left for KaTeX, then the Part's own page.
+    expect(html).toContain('<p class="fa-part-lead">The axioms, with <code class="math-inline">q</code> generic — no values. <a class="fa-part-page" href="vol-i/index.html">');
+    // The appendices are not a volume: no number.
+    expect(html).toContain('<h2 class="fa-part"><span class="fa-part-title">Appendices</span></h2>');
+    // The rail still reads the heading alone.
+    const decl = JSON.parse(/>(\[[\s\S]*\])<\/script>/.exec(pageContents(html))![1]!);
+    expect(decl.map((r: { label: string }) => r.label)).toEqual(["Vol 0 Front matter", "Vol I Foundations", "Appendices"]);
+    expect(parts.map(partPageDir)).toEqual(["vol-0", "vol-i", "part-2"]);
+    expect(partNumber({ n: 4 })).toBe("IV");
+
+    const contents = {
+      chapters: new Map([["intro", { dir: "intro", label: "chap:intro", title: "Introduction" }], ["qu", { dir: "qu", label: "chap:qu", title: "Quantum Universes" }]]),
+      keyResults: [{ label: "thm:main", title: "Main <theorem>", kind: "theorem", dir: "qu" }],
+    };
+    const vol1 = partPageBody({ title: "Book" }, parts[1]!, parts, contents, (l) => (l === "thm:main" ? "../../blocks/thm-main/" : undefined));
+    expect(vol1).toContain('<a href="../index.html">← Book</a>');
+    expect(vol1).toContain('<h1 class="fa-part">Vol I · Foundations</h1>');
+    expect(vol1).toContain('<li><a href="../index.html#chap:qu">Quantum Universes</a></li>');
+    // A key result links its own page, one directory further up than from the document's page.
+    expect(vol1).toContain('<li><a href="../../../blocks/thm-main/">Main &lt;theorem&gt;</a> <span class="fa-part-kind">theorem</span> <span class="fa-part-in">in Quantum Universes</span></li>');
+    expect(vol1).not.toContain("Where the results are");
+    // Vol 0 says where the results are: every other Part, its scope and its key results.
+    const vol0 = partPageBody({ title: "Book" }, parts[0]!, parts, contents);
+    expect(vol0).toContain("No key result of this part is marked yet.");
+    expect(vol0).toContain('<h3><a href="../vol-i/index.html">Vol I · Foundations</a></h3>');
+    expect(vol0).toContain('<a href="../index.html#thm:main">Main &lt;theorem&gt;</a>');
+    expect(vol0).toContain('<h3><a href="../part-2/index.html">Appendices</a></h3>');
   });
 
   test("abstractTexProse", () => {
@@ -607,9 +650,14 @@ describe("lazy pages: the block text as data (bean v433)", () => {
     const out = join(d, "_site");
     const r = await buildDocumentSite(d, out, { lazy: "always" });
     expect(r.errors).toEqual([]);
-    const heading = '<h2 class="fa-part"><span class="fa-part-num">Vol 1</span> <span class="fa-part-title">Basics</span></h2>';
+    const heading = '<h2 class="fa-part"><span class="fa-part-num">Vol I</span> <span class="fa-part-title">Basics</span></h2>';
     expect(readFileSync(join(out, "en", "handbook", "index.html"), "utf-8")).toContain(heading);
     expect(readFileSync(join(out, "en", "handbook", "index.hydrated.html"), "utf-8")).toContain(heading);
+    // The Part links its own page, which lists its chapters (bean qou-uivm).
+    expect(readFileSync(join(out, "en", "handbook", "index.html"), "utf-8")).toContain('<a class="fa-part-page" href="vol-i/index.html">');
+    const vol = readFileSync(join(out, "en", "handbook", "vol-i", "index.html"), "utf-8");
+    expect(vol).toContain("Vol I \u00b7 Basics</h1>");
+    expect(vol).toContain('<a href="../index.html#');
   });
 
   test("lazyAlwaysShellChunksHydrated", async () => {

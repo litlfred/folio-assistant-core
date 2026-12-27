@@ -117,7 +117,11 @@ export function markUntranslated(
 ): { markdown: string; translated: number; total: number } {
   const src = new Map(splitBlocks(sourceMd, new Set(labels)).blocks.map((b) => [b.label, b.markdown]));
   const blocks = splitBlocks(localeMd, new Set(labels)).blocks;
-  let markdown = localeMd;
+  // The blocks come in document order, so one pass from the end of the last
+  // block marked builds the result: replacing inside the whole text copied it
+  // once per block, which on a 6,600-block paper took 13 GB of memory.
+  const out: string[] = [];
+  let from = 0;
   let translated = 0;
   for (const b of blocks) {
     if (src.get(b.label) !== b.markdown) {
@@ -125,14 +129,19 @@ export function markUntranslated(
       continue;
     }
     const body = b.markdown.trimEnd();
-    const at = markdown.indexOf(body);
+    const at = localeMd.indexOf(body, from);
     if (at < 0) continue;
-    const wrapped =
-      `<div class="fa-untranslated" lang="${esc(sourceLocale)}" dir="${directionOf(sourceLocale)}">\n\n` +
-      `<p class="fa-untranslated-mark">(untranslated)</p>\n\n${body}\n\n</div>`;
-    markdown = markdown.slice(0, at) + wrapped + markdown.slice(at + body.length);
+    out.push(
+      localeMd.slice(from, at),
+      `<div class="fa-untranslated" lang="${esc(sourceLocale)}" dir="${directionOf(sourceLocale)}">\n\n`,
+      `<p class="fa-untranslated-mark">(untranslated)</p>\n\n`,
+      body,
+      "\n\n</div>",
+    );
+    from = at + body.length;
   }
-  return { markdown, translated, total: blocks.length };
+  out.push(localeMd.slice(from));
+  return { markdown: out.join(""), translated, total: blocks.length };
 }
 
 /** Where each locale's pages are routed: its own code, except the source, which stays under the page locale. */

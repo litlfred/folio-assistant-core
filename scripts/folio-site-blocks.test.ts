@@ -8,9 +8,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { configureFormalRefResolver, formalRefResolverConfigured } from "@litlfred/cat-harness-tools/schemas/formal-ref.js";
-import { configureLeanPackages, leanPackageByName, LEAN_REF_PATTERN, parseLeanRef } from "@litlfred/cat-harness-tools/schemas/lean-packages.js";
-import { blockLean, blockQaReport, criterionGroup, latestEntryIndex, loadLeanStatus, qaSummary } from "./folio-site-blocks.js";
+import { configureFormalRefResolver } from "@litlfred/cat-harness-tools/schemas/formal-ref.js";
+import { blockLean, blockQaReport, configureFolioLeanPackages, criterionGroup, latestEntryIndex, loadLeanStatus, qaSummary } from "./folio-site-blocks.js";
 
 const h12 = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 let roots: string[] = [];
@@ -111,40 +110,28 @@ describe("Lean", () => {
     expect(blockLean({ kind: "remark", sibling: join(d, "nope.lean"), repoRoot: d, status: none })).toEqual({ expected: false });
   });
 
-  test("leanRefResolves", () => {
+  test("leanRefResolves", async () => {
     const d = repo();
     const none = loadLeanStatus(undefined);
     mkdirSync(join(d, "folio", "p", "lean", "P"), { recursive: true });
     writeFileSync(join(d, "folio", "p", "lean", "P", "Foo.lean"), "namespace P.Foo\ntheorem bar : True := trivial\nend P.Foo\n");
-    configureLeanPackages([{ name: "pp", paperDir: "p", lakeRoot: "folio/p/lean", lib: "P" }]);
-    if (!formalRefResolverConfigured()) {
-      configureFormalRefResolver({
-        refPattern: LEAN_REF_PATTERN,
-        resolve(ref: string) {
-          try {
-            const parsed = parseLeanRef(ref);
-            const pkg = leanPackageByName(parsed.package);
-            const basename = `${parsed.name}.lean`;
-            if (!pkg) return { candidatePaths: [], declName: parsed.name, basename };
-            const modulePath = `${pkg.lakeRoot}/${parsed.module.replace(/\./g, "/")}.lean`;
-            return { candidatePaths: [modulePath], declName: parsed.name, basename, treeRoot: pkg.lakeRoot };
-          } catch {
-            return undefined;
-          }
-        },
-        resolveCanonical(ref: string, repoRoot: string) {
-          try {
-            const parsed = parseLeanRef(ref);
-            const pkg = leanPackageByName(parsed.package);
-            if (!pkg) return undefined;
-            const p = join(repoRoot, pkg.lakeRoot, `${parsed.module.replace(/\./g, "/")}.lean`);
-            return p;
-          } catch {
-            return undefined;
-          }
-        },
-      });
-    }
+    mkdirSync(join(d, "schemas"), { recursive: true });
+    writeFileSync(join(d, "schemas", "lean-packages.ts"), 'export const LEAN_PACKAGES = [{ name: "pp", lakeRoot: "folio/p/lean" }];\n');
+    // A layer that keeps no package list cannot take the folio's: unchecked, not unresolved.
+    configureFormalRefResolver({ resolve: () => undefined });
+    expect(await configureFolioLeanPackages(d)).toEqual({ from: "schemas/lean-packages.ts", count: 0 });
+    expect(blockLean({ kind: "theorem", ref: "pp:P.Foo.bar", repoRoot: d, status: none })).toEqual({ expected: true, ref: "pp:P.Foo.bar", refState: "no-resolver" });
+    let held: readonly { name: string; lakeRoot: string }[] | undefined;
+    configureFormalRefResolver({
+      resolve: () => undefined,
+      resolveCanonical(ref: string, repoRoot: string) {
+        const [name, decl] = ref.split(":");
+        const pkg = held?.find((x) => x.name === name);
+        return pkg && join(repoRoot, pkg.lakeRoot, `${decl.split(".").slice(0, -1).join("/")}.lean`);
+      },
+      packages: { configure: (l) => void (held = l as typeof held), configured: () => held !== undefined },
+    });
+    expect(await configureFolioLeanPackages(d)).toEqual({ from: "schemas/lean-packages.ts", count: 1 });
     const hit = blockLean({ kind: "theorem", ref: "pp:P.Foo.bar", sibling: join(d, "none.lean"), repoRoot: d, status: none });
     expect(hit).toMatchObject({ via: "ref", path: "folio/p/lean/P/Foo.lean", compiles: "unchecked" });
     const miss = blockLean({ kind: "theorem", ref: "pp:P.Nope.baz", sibling: join(d, "none.lean"), repoRoot: d, status: none });

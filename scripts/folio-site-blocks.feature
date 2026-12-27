@@ -33,7 +33,9 @@ Feature: a block's QA report and Lean status on the folio site
 
   @test:scripts/folio-site-blocks.test.ts::Lean::leanRefResolves
   Scenario: a lean.ref resolves through the platform resolver once the folio's packages are declared
-    Given a folio's Lean package declared to the resolver
+    Given a folio that lists its Lean package
+    When no layer keeps the list, then a lean.ref reads "no-resolver", unchecked
+    Given a layer that takes the list
     When a lean.ref is resolved for a known and an unknown declaration
     Then the known one resolves by ref to its file, unchecked
     And the unknown one is unresolved with no path
