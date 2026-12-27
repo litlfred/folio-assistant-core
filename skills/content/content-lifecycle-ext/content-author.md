@@ -32,6 +32,25 @@ Check when that workflow **last ran**, too: a CI file that nothing dispatches
 can sit red on `main` while the content it checks stops compiling, and nothing
 catches it because nothing runs.
 
+## Read the memory for the process before you write
+
+Memory entries are tagged to the process they serve (cat-harness skill
+`agent-memory`, section "Scoped by process"). On entering an authoring task,
+read the live entries tagged to its process and task, and when you hand the
+task on, put them in the next agent's prompt.
+
+| Process | What its memory holds |
+|---|---|
+| `Process_DocumentAuthoring`, `Process_Lifecycle` | traps in writing this kind of document: a term the glossary check misreads, a section the renderer breaks, a style rule reviewers keep enforcing |
+| `Process_ContentChangeReview` and its make, stage and publish steps | reviewer objections that recur, and how they were cleared |
+| `Process_EvidenceRetrieval`, `Process_DeepDocumentResearch` | sources that are hard to reach or cite: a publisher that blocks downloads, a known erratum, a preprint that differs from the published version |
+| the library ingest processes (`Process_ExtractStructure`, `Process_BuildL1Kg`, `Process_DeriveContent`, `Process_L1Gate`) | layouts the extractor splits badly, and how to check the output |
+
+Write an entry when a task fails in a way the next author would hit too, tag
+it to that process and task, and give the evidence. A decision about the
+document itself is not memory: it goes in the work item, the review record or
+the KG.
+
 ## Actors
 - Author / Content Developer (authoring lead)
 - Business Analyst (process and data-element modelling)
