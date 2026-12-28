@@ -25,7 +25,7 @@ and the gates that judge content stay here.
 
 <!-- skills:index:begin -->
 
-_71 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
+_72 skills in 11 directories, generated from each skill's front matter. `bun run cat readme:sync` rewrites this list and `readme:sync:check` fails when it is stale. Skills this repository inherits are listed by the repositories that publish them._
 
 **`skills/`** (1)
 
@@ -109,10 +109,11 @@ _71 skills in 11 directories, generated from each skill's front matter. `bun run
 | [`paper-relevance-triage`](skills/library/cataloguing/paper-relevance-triage.md) | Review one uploaded source document at a time: identify it, judge whether it bears on this folio, extract the results the folio could actually use, check whether it is already cited, and propose… |
 | [`private-document-store`](skills/library/cataloguing/private-document-store.md) | Set up and run a folio's PRIVATE document store: the private repository that holds the works the public folio may not redistribute, by convention named <folio>-private (litlfred/qou-private for… |
 
-**`skills/library/ingestion/`** (9)
+**`skills/library/ingestion/`** (10)
 
 | Skill | What it is for |
 |---|---|
+| [`classification-scheme-ingestion`](skills/library/ingestion/classification-scheme-ingestion.md) | Read a printed classification schedule (a Library of Congress Classification class, and by the same method MSC or Dewey) into a `folio-classification-scheme/v1` concept scheme: every class number, heading and note with its place in the… |
 | [`document-intake`](skills/library/ingestion/document-intake.md) | Process uploaded documents (PDFs, scans, LaTeX, structured/normative guidelines, etc.) from uploads/ into structured content objects. |
 | [`empirical-paper-results`](skills/library/ingestion/empirical-paper-results.md) | Extract and consistently reference empirical measurements, clinical endpoints, and benchmark table entries from ingested papers (`folio-empirical-results/v1`), overlaid as KG node kind… |
 | [`figure-rebuild`](skills/library/ingestion/figure-rebuild.md) | Turn a figure into a computable diagram: every figure of a source publication when a folio is built from its L1 entry, and any hand-drawn figure in a folio, an IG or a demonstrator that is redrawn… |
