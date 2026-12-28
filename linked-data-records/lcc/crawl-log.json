@@ -1,0 +1,14 @@
+{
+  "crawledAt": "2026-12-28T01:46:00Z",
+  "route": "https://id.loc.gov/authorities/classification/{code}.json",
+  "roots": [
+    "QA1-QA939",
+    "QB1-QB991",
+    "QC1-QC999",
+    "Q1-Q390"
+  ],
+  "refresh": false,
+  "records": 5425,
+  "failed": [],
+  "seconds": 2375
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "state-manifest/v1",
+  "status": "active",
+  "authoritative": true,
+  "subgraph": "linked-data-records",
+  "note": "Authoritative branch store for linked-data-records/: the verbatim id.loc.gov records LCC Class Q is read from (scripts/lcc-lod-sync.py crawl). Owner, 2026-12-28 01:41Z: \"If need to cache large data use repo orphan branch infra\"; card 01:40Z, option A \"Harnessed copy, kept in sync\".",
+  "source": { "ref": "claude/project-thread-qyour9", "sha": "342eb8b251524b0eabbede94fba9736384c189fe" },
+  "seededAt": "2026-12-28T02:37:25Z",
+  "keyedBy": "tip",
+  "graphs": [ { "path": "linked-data-records", "files": 5426 } ]
+}
