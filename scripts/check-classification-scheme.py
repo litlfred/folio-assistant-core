@@ -49,7 +49,9 @@ lcc = importlib.util.module_from_spec(_spec)
 sys.modules["lcc"] = lcc
 _spec.loader.exec_module(lcc)  # type: ignore[union-attr]
 
-NOTATION = re.compile(r"^Q[A-Z]?\d+(?:\.\d+)?(?:\.?[A-Z]\d*[A-Z]?)*(?:-\.?[A-Z]?\d*[A-Z]?(?:\.\d+)?)*\+?$")
+# Each repeated group starts with a character no other part of it can match,
+# so a failed match backtracks in linear time (CodeQL py/redos).
+NOTATION = re.compile(r"^Q[A-Z]?\d+(?:\.\d+)?(?:\.?[A-Z]\d*)*(?:-[0-9A-Z.]+)?\+?$")
 OUTLINE_LINE = re.compile(r"^(Q[A-Z]?)\s*(\(?\d+(?:\.\d+)?\)?)-(\(?\d+(?:\.\d+)?\)?)\s+(.+?)\s*$")
 
 
