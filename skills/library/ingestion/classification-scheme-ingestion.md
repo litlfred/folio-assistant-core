@@ -158,3 +158,43 @@ module in it.
   work needs a class the held edition lacks, say so and re-ingest the newer
   edition rather than inventing the number.
 
+
+## 7. When the authority publishes linked data: harness it, keep it in sync
+
+A printed schedule is a snapshot. When the authority runs a linked-data
+service, the class numbers come from THAT, and the print becomes a
+cross-check (owner, 2026-12-28, option A "Harnessed copy, kept in sync").
+For LCC this is the LC Linked Data Service, `id.loc.gov`; for MSC2020 it is
+zbMATH Open's API (`api.zbmath.org/v1/classification/<code>`), harnessed in
+folio-assistant-sci.
+
+- **Keep the records verbatim, as data, on a state branch.** Fetch one record
+  per class number, follow `madsrdf:hasNarrowerAuthority` from the subclass
+  roots, and write each record byte for byte. Never edit one. Large record
+  stores go on an orphan state branch, not main (owner, 2026-12-28); LCC Class
+  Q is ~54 MB on `cat/folio-assistant-core/lcc-records`, mounted at
+  `linked-data-records/lcc/` by `bun run cat state:mount`.
+- **Derive the graph a folio cites; never hand-write it.**
+  `scripts/lcc-lod-sync.py derive` writes
+  `linked-data/lcc/lcc-class-q.linked-classification.json`
+  (`folio-linked-classification/v1`, `schemas/linked-classification.ts`):
+  one concept per record, keyed by its id.loc.gov IRI, with the record's
+  SHA-256. The authority's vocabulary is kept: MADS/RDF, SKOS and `lcc:`,
+  bound in the graph's own `@context`.
+- **Cite by IRI.** A classification list records
+  `http://id.loc.gov/authorities/classification/QA612.2`, not the bare
+  `QA612.2`; the bare number is the display.
+- **Sync never deletes.** `crawl --refresh` re-fetches; `derive` keeps a
+  concept whose record is gone as `status: withdrawn` with `lastSeen`, so no
+  citation dangles. The authority's own retirement is `deprecated`.
+- **Upstream defects stay visible.** A record that names itself as its own
+  broader (seen on QA269 and QB16) is kept as served; the graph drops the
+  self-link and records it in `upstreamNotes`. Do not "fix" the record.
+- **Check, then cross-check.** `check` must report 0 findings (every broader
+  resolves, no cycle, every record hash matches). `cross` writes
+  `linked-data/lcc/cross-check.json` against the printed scheme; read it, do
+  not gate on it. Measured 2026-12-28: 4,054 numbers in both, 4,053 captions
+  agree; 326 only in the linked data and 752 only in print, mostly `.A-Z`
+  cutter ranges that id.loc.gov does not publish as records.
+- **Record provenance** per the -sci skill `remote-data-access`: route, time,
+  roots, failures (`crawl-log.json`), hash, and terms (US government work).
