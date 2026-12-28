@@ -21,6 +21,11 @@ CSVW is a W3C Recommendation, it is already JSON-LD, and it models
 **table → column → datatype** and nothing else. CSVW cannot express a formula,
 a merged cell or a fill colour, so nobody can add one by accident.
 
+**A CSVW record is a deep ingestion by reference.** The schema names every
+column, and the cells stay in the file. A dataset with only its provenance
+recorded is light, and one with its values stored as records is deep and
+imported ([`ingestion-depth`](../../../../cat-harness/library/skills/library-core/ingestion-depth.md)).
+
 ## The one thing CSVW cannot say, and the only place we extend it
 
 **Where the table is.** In CSVW the table *is* the file, so a CSVW document has

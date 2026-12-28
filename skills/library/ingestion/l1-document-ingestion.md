@@ -28,6 +28,13 @@ the asset is a document whose text and structure are wanted as L1 source
 content**: reading it into sections, blocks and sidecars that `check:l1-complete`
 can judge.
 
+**This is the DEEP ingestion of a document.** Its content enters the graph as
+sections, blocks and typed statements. A light ingestion of the same document
+is its metadata and provenance alone, and is complete without any of what
+follows. [`ingestion-depth`](../../../../cat-harness/library/skills/library-core/ingestion-depth.md)
+says when each is right. An entry whose licence forbids a copy (below) is
+light, or deep by reference when it carries an index of its results.
+
 The rung code — `scripts/ingest-document.ts`, the `pdf-*.py` rungs,
 `notebook-structure.ts` and OCR — lives in the harness. This skill is the
 METHOD that chooses among them; invoking harness code from here is a downward
