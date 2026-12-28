@@ -124,6 +124,21 @@ describe("JSON-LD bound to DCMI Terms — expanded by a real processor", () => {
     }
   });
 
+  it("lccSubjectsAreMembersOfLcc", async () => {
+    // No catalogue record carries dc.subject.lcc yet, so this one is built
+    // inline, from class numbers the held LCC Class Q scheme defines.
+    const rec: DublinCoreRecord = {
+      $schema: "folio-dublin-core/v1",
+      id: "lcc-example",
+      fields: [{ schema: "dc", element: "subject", qualifier: "lcc", values: [{ value: "QA612.2" }, { value: "QC20.7.K56" }] }],
+      provenance: { source: "s", retrievedAt: "r", method: "m" },
+    };
+    const e = await expand(dublinCoreToDcterms(rec));
+    const subjects = e[`${DCTERMS_NS}subject`] as Record<string, unknown>[];
+    expect(subjects.length).toBe(2);
+    for (const s of subjects) expect(s[`${DCAM_NS}memberOf`]).toEqual([{ "@id": `${DCTERMS_NS}LCC` }]);
+  });
+
   it("identifierUriTypedGovdocApart", async () => {
     const c = CASES.find((x) => x.node.handle === "10665/332098")!;
     const e = await expand(dublinCoreToDcterms(c.rec, { handle: c.node.handle }));

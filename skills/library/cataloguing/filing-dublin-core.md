@@ -67,6 +67,25 @@ before designing a new shape.
 Everything else — sections, structure, OCR, derived narrative — is the
 ingestion engine's and is recorded in `library/<bib-slug>/`.
 
+## Subject classification is filed, by a held scheme
+
+Classify the source when it is filed, not later: the subject is what a reader
+browses by, and a library that classifies some items and not others hides the
+rest. Record one or more numbers per scheme, the first being where the item
+shelves:
+
+| scheme | Dublin Core field | rendered as |
+|---|---|---|
+| Library of Congress Classification | `dc.subject.lcc` | `dcterms:subject`, member of `dcterms:LCC` |
+| Medical Subject Headings | `dc.subject.mesh` | `dcterms:subject`, member of `dcterms:MESH` |
+
+Take each LCC number from the scheme the library holds
+(`library/corpus/lcc-class-q-2024/classification-scheme.json` for Class Q),
+never from memory; the rules for choosing and checking a number are in
+[`classification-scheme-ingestion`](../ingestion/classification-scheme-ingestion.md)
+§6. A source outside every held scheme gets no number, and that is said
+rather than guessed.
+
 ## A sidecar is not a document
 
 `<source>.extraction.json` describes the capture of `<source>`: metadata about

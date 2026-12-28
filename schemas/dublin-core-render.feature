@@ -44,6 +44,12 @@ Feature: a Dublin Core record rendered as JSON-LD bound to DCMI Terms and as DC 
     Then it has subjects, each a member of dcterms:MESH
     And each subject's authority is the link https://id.nlm.nih.gov/mesh/
 
+  @test:schemas/dublin-core-render.test.ts::JSON-LD_bound_to_DCMI_Terms_—_expanded_by_a_real_processor::lccSubjectsAreMembersOfLcc
+  Scenario: puts LCC class numbers in dcterms:LCC
+    Given a record whose dc.subject.lcc values are QA612.2 and QC20.7.K56
+    When it is rendered and expanded
+    Then it has two subjects, each a member of dcterms:LCC
+
   @test:schemas/dublin-core-render.test.ts::JSON-LD_bound_to_DCMI_Terms_—_expanded_by_a_real_processor::identifierUriTypedGovdocApart
   Scenario: types dc.identifier.uri as dcterms:URI and keeps govdoc OFF dcterms:identifier (iris-dspace R1)
     Given the catalogue item 10665/332098
