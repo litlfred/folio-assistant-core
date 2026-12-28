@@ -1,7 +1,7 @@
 {
  "$schema": "folio-linked-classification-cross-check/v1",
  "graph": "linked-data/lcc/lcc-class-q.linked-classification.json",
- "printed": "library/corpus/lcc-class-q-2024/classification-scheme.json",
+ "printed": "linked-data/lcc/printed-class-q-2024/classification-scheme.json",
  "numbersInBoth": 4054,
  "captionsAgree": 4053,
  "onlyInLinkedData": 326,

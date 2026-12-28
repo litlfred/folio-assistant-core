@@ -16,7 +16,7 @@ export default toolFactory((t) =>
         { name: "id", schema: t("Slug"), required: true, arg: { flag: "--id" }, description: "The scheme's id (`lcc-class-q`)." },
         { name: "edition", schema: t("Slug"), required: true, arg: { flag: "--edition" }, description: "The schedule's edition (`2024`)." },
         { name: "href", schema: t("Url"), required: true, arg: { flag: "--href" }, description: "The URL the PDF was captured from." },
-        { name: "out", schema: t("RepoPath"), required: true, arg: { flag: "-o" }, description: "Where to write the scheme: `<entry>/classification-scheme.json`." },
+        { name: "out", schema: t("RepoPath"), required: true, arg: { flag: "-o" }, description: "Where to write the scheme: `linked-data/<authority>/<scheme>/classification-scheme.json`." },
       ],
       outputs: [
         { name: "scheme", schema: t("RepoPath"), description: "A `folio-classification-scheme/v1` JSON file (schema `folio-assistant-core/schemas/classification-scheme.ts`), with `stats.coverage` = the share of the schedule's words the parser placed." },

@@ -16,8 +16,9 @@ output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/cha
 # Classification-scheme ingestion
 
 Process: [`processes/library/ingest-classification-scheme.bpmn`](../../../processes/library/ingest-classification-scheme.bpmn).
-Worked example: [`library/corpus/lcc-class-q-2024/`](../../../library/corpus/lcc-class-q-2024/README.md)
-(LCC Class Q 2024, subclasses QA, QB, QC: 5,802 concepts, every check passing).
+Worked example: [`linked-data/lcc/printed-class-q-2024/`](../../../linked-data/lcc/printed-class-q-2024/classification-scheme.json),
+read from the L1 entry `library/corpus/lcc-class-q-2024/` (LCC Class Q 2024,
+subclasses QA, QB, QC: 5,802 concepts, every check passing).
 
 ## 1. When to use it
 
@@ -28,7 +29,9 @@ hierarchy with indentation, not with markup. This skill adds the tree.
 
 ## 2. What it produces
 
-`classification-scheme.json` beside the L1 entry, typed by
+`classification-scheme.json` in its own directory under
+`linked-data/<authority>/`, never inside the L1 entry: an L1 entry holds only
+its extraction files, and `check:l1-complete` reports any other child. It is typed by
 [`schemas/classification-scheme.ts`](../../../schemas/classification-scheme.ts):
 
 | field | meaning |
@@ -69,7 +72,7 @@ topology > Knot theory").
    ```sh
    python3 -I folio-assistant-core/scripts/lcc-schedule-structure.py <pdf> \
      --subclass QA --subclass QB --subclass QC --id lcc-class-q --edition 2024 \
-     --href <source URL> -o <entry>/classification-scheme.json
+     --href <source URL> -o <scheme-dir>/classification-scheme.json
    ```
 
 3. **Check** (Tool `classification-scheme-check`), with the published outline
@@ -77,8 +80,8 @@ topology > Knot theory").
 
    ```sh
    python3 -I folio-assistant-core/scripts/check-classification-scheme.py \
-     <entry>/classification-scheme.json --pdf <pdf> --outline <outline.pdf> \
-     --json <entry>/classification-qa.json
+     <scheme-dir>/classification-scheme.json --pdf <pdf> --outline <outline.pdf> \
+     --json <scheme-dir>/classification-qa.json
    ```
 
 4. **Describe and file**: the entry's README says what it holds, how it was
@@ -165,8 +168,8 @@ A printed schedule is a snapshot. When the authority runs a linked-data
 service, the class numbers come from THAT, and the print becomes a
 cross-check (owner, 2026-12-28, option A "Harnessed copy, kept in sync").
 For LCC this is the LC Linked Data Service, `id.loc.gov`; for MSC2020 it is
-zbMATH Open's API (`api.zbmath.org/v1/classification/<code>`), harnessed in
-folio-assistant-sci.
+zbMATH Open's API (`api.zbmath.org/v1/classification/<code>`), harnessed by
+the layer that files mathematics by MSC.
 
 - **Keep the records verbatim, as data, on a state branch.** Fetch one record
   per class number, follow `madsrdf:hasNarrowerAuthority` from the subclass

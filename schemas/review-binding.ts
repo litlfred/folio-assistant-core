@@ -93,6 +93,7 @@ export const REVIEW_BINDINGS: readonly ReviewBinding[] = [
   { contentKind: "catalogue", pending: "Catalogue records are copied from their source system (Dublin Core as harvested); a correction goes to that system. No review process is drawn for a local correction yet." },
   { contentKind: "dsa", pending: "A Data Sharing Agreement's text is signed, not reviewed here; its catalogue status is set by the dsa-catalogue-status skill. No adjudication process is drawn." },
   { contentKind: "empirical-results", pending: "Extracted results are checked by realisation-layers and l1-coverage; a disagreement over one has no adjudication instance yet (candidate: a reference-adjudication instance with its own code list)." },
+  { contentKind: "linked-classification", pending: "A linked classification is a harnessed copy of an authority's published records (LCC from id.loc.gov, MSC2020); a correction goes to that authority and arrives at the next sync. Its cross-check runs on every sync; no local review process is drawn." },
   { contentKind: "observatory-datasets", pending: "Datasets are ingested from trusted observatories as published; no review process is drawn for them yet." },
   { contentKind: "source-overlays", pending: "Overlays are derived from held sources; no review process is drawn for them yet." },
 ];

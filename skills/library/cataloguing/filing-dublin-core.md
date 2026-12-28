@@ -80,7 +80,7 @@ shelves:
 | Medical Subject Headings | `dc.subject.mesh` | `dcterms:subject`, member of `dcterms:MESH` |
 
 Take each LCC number from the scheme the library holds
-(`library/corpus/lcc-class-q-2024/classification-scheme.json` for Class Q),
+(`linked-data/lcc/printed-class-q-2024/classification-scheme.json` for Class Q),
 never from memory; the rules for choosing and checking a number are in
 [`classification-scheme-ingestion`](../ingestion/classification-scheme-ingestion.md)
 §6. A source outside every held scheme gets no number, and that is said

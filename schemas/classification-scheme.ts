@@ -4,7 +4,7 @@
  * printed schedule into nodes a folio can cite and file by.
  *
  * @module folio-assistant-core/schemas/classification-scheme
- * @graphNode none — the node shape; the nodes are `library/corpus/<entry>/classification-scheme.json`
+ * @graphNode none — the node shape; the nodes are `linked-data/<authority>/<scheme>/classification-scheme.json`
  *
  * ## Why a new shape
  *
@@ -34,6 +34,7 @@
  * `scripts/check-classification-scheme.py`, which re-renders the scheme and
  * compares it word for word with the PDF.
  */
+import { nodeKind } from "@litlfred/cat-harness-tools/schemas/kg/node-kind.ts";
 import { z } from "zod";
 
 export const CLASSIFICATION_SCHEME_SCHEMA = "folio-classification-scheme/v1";
@@ -102,6 +103,13 @@ export const ClassificationSchemeSchema = z
   .strict();
 export type ClassificationScheme = z.infer<typeof ClassificationSchemeSchema>;
 export type Concept = z.infer<typeof ConceptSchema>;
+
+/** The node kind the `linked-classification` typology's validator names for a schedule read from print. */
+export const ClassificationSchemeKind = nodeKind("folio-classification-scheme", [], ClassificationSchemeSchema.shape, {
+  strict: true,
+  term: "Classification scheme",
+  summary: "A classification schedule read from print into a tree of class numbers, headings and notes.",
+});
 
 /**
  * The structural findings a schema cannot express: duplicate ids, a `broader`

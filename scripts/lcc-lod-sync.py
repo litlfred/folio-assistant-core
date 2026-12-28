@@ -31,7 +31,7 @@ Steps, each its own mode:
   check    Structural checks on the derived graph: every broader resolves,
            no cycle, every record hash matches the record on disk.
   cross    Compare the derived graph with the printed schedule's scheme
-           (library/corpus/lcc-class-q-2024/classification-scheme.json) and
+           (linked-data/lcc/printed-class-q-2024/classification-scheme.json) and
            write the agreement report.
 
 Terms. id.loc.gov data is published by the Library of Congress as a US
@@ -65,7 +65,7 @@ DIR = ROOT / "linked-data" / "lcc"
 RECORDS = ROOT / "linked-data-records" / "lcc"
 GRAPH = DIR / "lcc-class-q.linked-classification.json"
 CROSS = DIR / "cross-check.json"
-PDF_SCHEME = ROOT / "library/corpus/lcc-class-q-2024/classification-scheme.json"
+PDF_SCHEME = ROOT / "linked-data/lcc/printed-class-q-2024/classification-scheme.json"
 
 SCHEMA = "folio-linked-classification/v1"
 BASE = "http://id.loc.gov/authorities/classification/"
