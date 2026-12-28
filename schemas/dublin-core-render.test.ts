@@ -207,7 +207,7 @@ describe("DC XML per DCMI's XML guidelines", () => {
         const expressible = rec.fields.filter((f) => dctermsFor(f) || f.schema === "dc");
         expect(elements).toBe(expressible.reduce((n, f) => n + f.values.length, 0));
         for (const f of rec.fields.filter((x) => !expressible.includes(x))) {
-          expect(xml).toMatch(new RegExp(`not expressible as DC XML[^>]*${dcFieldName(f).replace(/\./g, "\\.")}`));
+          expect(xml).toMatch(new RegExp(`not expressible as DC XML[^>]*${dcFieldName(f).replace(/[.*+?^$(){}|[\]\\]/g, "\\$&")}`));
         }
       });
     });
