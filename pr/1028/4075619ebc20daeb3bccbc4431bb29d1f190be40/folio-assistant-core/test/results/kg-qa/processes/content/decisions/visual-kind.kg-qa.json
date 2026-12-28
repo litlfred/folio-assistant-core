@@ -1,0 +1,21 @@
+{
+  "$schema": "kg-qa/v1",
+  "subject": {
+    "kind": "decision",
+    "id": "visual-kind",
+    "path": "processes/content/decisions/visual-kind.dmn"
+  },
+  "source_hash": "sha256:30f7616a79462b7a783af0b37b46c6392a1aa54b8d8867f6d6375b2876678604",
+  "criteria": {
+    "decision-outcomes-used": {
+      "result": "pass",
+      "findings": []
+    }
+  },
+  "totals": {
+    "pass": 1,
+    "fail": 0,
+    "n/a": 0,
+    "unknown": 0
+  }
+}
