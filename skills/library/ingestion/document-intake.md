@@ -130,6 +130,7 @@ for a URL, absent for a direct upload) plus the capture moment.
 | title | `dc.title` |
 | type (`guideline`, `paper`, `report`, `standard`) | `dc.type` |
 | domain | `dc.subject` |
+| class number(s), one or more per scheme (LCC, MeSH) | `dc.subject.lcc`, `dc.subject.mesh` (see [`classification-scheme-ingestion`](classification-scheme-ingestion.md) §6) |
 | normative level | `dc.type` qualified `normativeLevel` |
 | detected format (`pdf`, `latex`, `scan`, `docx`) | `dc.format` |
 

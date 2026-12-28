@@ -5,8 +5,9 @@ description: >
   class, and by the same method MSC or Dewey) into a
   `folio-classification-scheme/v1` concept scheme: every class number, heading
   and note with its place in the tree, checked word for word against the PDF.
-  Read before ingesting a schedule, before filing anything by a schedule, and
-  before trusting a hierarchy read from indentation.
+  Read before ingesting a schedule, before classifying a document, paper or
+  Lean library by one (one or more numbers per scheme), and before trusting a
+  hierarchy read from indentation.
 allowed-tools: Read Grep Glob Bash
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
 output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/change-set.schema.json
@@ -125,3 +126,35 @@ each time; the schema's test does this for the structural checks.
 - **The outline may be from another edition.** LoC's 2024 archive serves a
   2015 outline beside the 2024 schedule; that is the reason `outline` reports
   drift instead of failing.
+
+## 6. Classifying with a held scheme
+
+Once a scheme is held, every ingest that can be classified by it is: a
+document filed into `library/`, a paper, a Lean library and each package or
+module in it.
+
+- **A list per scheme, never one value.** A thing may carry several numbers
+  in one scheme and numbers in several schemes. The first number of a list is
+  where it shelves; the rest are cross-listings. A knot-polynomial result is
+  `QA612.2` and also `QC20.7.K56`; a second scheme (MSC 2020, NLM) is added
+  beside LCC under its own name, and nothing moves.
+- **Only a concept's own number.** Use a concept `id` from
+  `classification-scheme.json`, as specific as the work allows. A heading id
+  such as `QA-h0211` is the scheme's internal name for an unnumbered heading,
+  not a class number; file under a numbered concept beneath it.
+- **Read the heading path from the file**, by walking `broader`, never from
+  memory or an older outline. Write it beside the number where a person will
+  read it (a README, a module docstring).
+- **In a Dublin Core record**, LCC numbers go in `dc.subject.lcc`, which the
+  renderer types as members of DCMI's `dcterms:LCC` encoding scheme
+  (`schemas/dublin-core-render.ts`); MeSH stays in `dc.subject.mesh`.
+- **A Lean library** records its classification per package and per area in
+  the package's document, and per module in its module docstring
+  (`Classification:` then one `LCC <number> (<heading path>)` line each).
+  A folio of papers records each paper's numbers in one file that a checker
+  reads against the scheme; litlfred/qou's is `folio/classifications.json`
+  with `scripts/check-paper-classifications.py`.
+- **A number the scheme does not hold is refused**, not kept as text. If the
+  work needs a class the held edition lacks, say so and re-ingest the newer
+  edition rather than inventing the number.
+

@@ -34,7 +34,7 @@
  * `ld-know-which-properties-are-object-properties`: read the ontology, do not
  * guess from the value's shape), and the encoding scheme its values are in
  * where the field name itself says so (`uri` → `dcterms:URI`, `mesh` →
- * `dcterms:MESH`, `iso` → `dcterms:RFC4646`).
+ * `dcterms:MESH`, `lcc` → `dcterms:LCC`, `iso` → `dcterms:RFC4646`).
  *
  * A field with no row is NOT forced onto the nearest DCMI term. In JSON-LD it
  * keeps the predicate {@link dcPredicate} already gives it, so the two
@@ -149,6 +149,10 @@ export const DCTERMS_MAP: Readonly<Record<string, DctermsMapping>> = {
   "dc.subject": { term: "subject", range: "resource" },
   "dc.subject.other": { term: "subject", range: "resource" },
   "dc.subject.mesh": { term: "subject", range: "resource", ves: "MESH" },
+  // A Library of Congress Classification number (DCMI's LCC encoding scheme);
+  // the folio checks it against the scheme held in library/corpus/
+  // lcc-class-q-2024 (skill classification-scheme-ingestion).
+  "dc.subject.lcc": { term: "subject", range: "resource", ves: "LCC" },
   "dc.type": { term: "type", range: "resource" },
 };
 

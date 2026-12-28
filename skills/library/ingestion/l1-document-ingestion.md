@@ -555,6 +555,11 @@ library/<bib-slug>/
   ocr/               page-NNN.txt, only where the source was scanned
 ```
 
+A complete entry is also **classified**: its Dublin Core record carries one
+or more class numbers per held scheme (`dc.subject.lcc` for LCC), the first
+being where it shelves. See
+[`classification-scheme-ingestion`](classification-scheme-ingestion.md) §6.
+
 ### Every kind says what was extracted
 
 Owner, 2026-11-14, on a one-page notice whose page showed no references and
