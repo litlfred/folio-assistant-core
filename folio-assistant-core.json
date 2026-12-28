@@ -261,6 +261,30 @@
       ]
     },
     {
+      "id": "linked-data",
+      "path": "linked-data/",
+      "title": "Linked classifications",
+      "description": "Classifications read from their authority's linked-data service and kept in sync: LCC Class Q from id.loc.gov (`lcc/`). Each graph is derived by its sync tool from the verbatim records on the `linked-data-records` store and checked by it (`scripts/lcc-lod-sync.py check`); `lcc/cross-check.json` compares it with the printed schedule in `library/corpus/lcc-class-q-2024/`. Owner, 2026-12-28, option A \"Harnessed copy, kept in sync\".",
+      "graphTypologies": [
+        "linked-classification"
+      ]
+    },
+    {
+      "id": "linked-data-records",
+      "path": "linked-data-records/",
+      "title": "Linked-data records",
+      "description": "The authority records the linked classifications are read from, byte for byte as served (JSON-LD, MADS/RDF and SKOS), one file per record: `lcc/<class number>.json` from id.loc.gov, with `lcc/crawl-log.json` recording route, roots, time and failures. Large (about 54 MB for Class Q), so kept on its own state branch rather than on main.",
+      "_source_comment": "MOUNTED, owner 2026-12-28 01:41Z: \"If need to cache large data use repo orphan branch infra\". `bun run cat state:mount` puts it on disk; `scripts/lcc-lod-sync.py crawl --refresh` refreshes it.",
+      "graphTypologies": [
+        "linked-classification"
+      ],
+      "source": {
+        "kind": "branch",
+        "branch": "cat/folio-assistant-core/lcc-records",
+        "keyedBy": "tip"
+      }
+    },
+    {
       "id": "core-methodologies",
       "theme": {
         "themeId": "analyst"
@@ -567,5 +591,11 @@
       }
     ]
   },
-  "enableSubgraphs": ["folio-assistant-core.library", "folio-assistant-core.dsa", "folio-assistant-core.board", "folio-assistant-core.library-extras", "folio-assistant-core.collab"]
+  "enableSubgraphs": [
+    "folio-assistant-core.library",
+    "folio-assistant-core.dsa",
+    "folio-assistant-core.board",
+    "folio-assistant-core.library-extras",
+    "folio-assistant-core.collab"
+  ]
 }
