@@ -32,6 +32,7 @@
  * `status: "withdrawn"` and `lastSeen`: a folio may cite it, and a citation
  * must not dangle. The authority's own retirement is `deprecated`.
  */
+import { nodeKind } from "@litlfred/cat-harness-tools/schemas/kg/node-kind.ts";
 import { z } from "zod";
 
 export const LINKED_CLASSIFICATION_SCHEMA = "folio-linked-classification/v1";
@@ -92,6 +93,43 @@ export const LinkedClassificationSchema = z
   .strict();
 export type LinkedClassification = z.infer<typeof LinkedClassificationSchema>;
 export type LinkedConcept = z.infer<typeof LinkedConceptSchema>;
+
+/** The node kind the `linked-classification` typology's validator names for a graph file. */
+export const LinkedClassificationKind = nodeKind("folio-linked-classification", [], LinkedClassificationSchema.shape, {
+  strict: true,
+  term: "Linked classification",
+  summary: "A published classification read from its authority's linked-data service, one concept per authority record.",
+});
+
+export const LINKED_CLASSIFICATION_CROSS_CHECK_SCHEMA = "folio-linked-classification-cross-check/v1";
+
+/**
+ * The report comparing a linked classification with the same scheme read from
+ * print (`lcc/cross-check.json`): how many class numbers both hold, how many
+ * captions agree, and samples of what differs. A report to read, not a gate:
+ * an authority may publish only part of its printed schedule.
+ */
+export const LinkedClassificationCrossCheckSchema = z
+  .object({
+    $schema: z.literal(LINKED_CLASSIFICATION_CROSS_CHECK_SCHEMA),
+    graph: z.string().min(1),
+    printed: z.string().min(1),
+    numbersInBoth: z.number().int().nonnegative(),
+    captionsAgree: z.number().int().nonnegative(),
+    onlyInLinkedData: z.number().int().nonnegative(),
+    onlyInPrinted: z.number().int().nonnegative(),
+    captionsDiffer: z.array(z.object({ notation: z.string(), linkedData: z.string(), printed: z.string() }).strict()),
+    onlyInPrintedSample: z.array(z.string()),
+    note: z.string(),
+  })
+  .strict();
+
+export const LinkedClassificationCrossCheckKind = nodeKind(
+  "folio-linked-classification-cross-check",
+  [],
+  LinkedClassificationCrossCheckSchema.shape,
+  { strict: true, term: "Linked classification cross-check", summary: "A comparison of a linked classification with the same scheme read from print." },
+);
 
 /** Code of a concept: the last path segment of its IRI. */
 export const codeOf = (c: LinkedConcept): string => c.iri.slice(c.iri.lastIndexOf("/") + 1);

@@ -14,7 +14,7 @@ export default toolFactory((t) =>
         { name: "scheme", schema: t("RepoPath"), required: true, arg: { positional: 0 }, description: "The scheme to check." },
         { name: "pdf", schema: t("RepoPath"), required: true, arg: { flag: "--pdf" }, description: "The schedule PDF the scheme was read from." },
         { name: "outline", schema: t("RepoPath"), required: false, arg: { flag: "--outline" }, description: "The published outline PDF, if there is one. A heading it names that the scheme lacks fails; a span that differs is reported as edition drift." },
-        { name: "json", schema: t("RepoPath"), required: false, arg: { flag: "--json" }, description: "Where to write the report: `<entry>/classification-qa.json`." },
+        { name: "json", schema: t("RepoPath"), required: false, arg: { flag: "--json" }, description: "Where to write the report: `linked-data/<authority>/<scheme>/classification-qa.json`." },
       ],
       outputs: [
         { name: "report", schema: t("RepoPath"), description: "A JSON report with one entry per check (`ok` and its failing items with page numbers); a summary goes to stdout." },

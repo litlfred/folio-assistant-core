@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { ClassificationSchemeSchema, pathTo, structureFindings, type ClassificationScheme } from "./classification-scheme.ts";
 
-const FILE = join(import.meta.dir, "..", "library", "corpus", "lcc-class-q-2024", "classification-scheme.json");
+const FILE = join(import.meta.dir, "..", "linked-data", "lcc", "printed-class-q-2024", "classification-scheme.json");
 
 describe("the LCC Class Q entry", () => {
   const scheme = ClassificationSchemeSchema.parse(JSON.parse(readFileSync(FILE, "utf-8")));

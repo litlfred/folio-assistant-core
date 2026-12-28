@@ -24,7 +24,7 @@ Held in the library [`folio-assistant-core/library/corpus/`](../) as `lcc-class-
 
 The Library of Congress publishes this schedule only as print-layout PDF, so
 the ingest above holds its pages as text, page by page. The tree is in
-[`classification-scheme.json`](classification-scheme.json)
+[`classification-scheme.json`](../../../linked-data/lcc/printed-class-q-2024/classification-scheme.json)
 (`folio-classification-scheme/v1`, schema
 [`schemas/classification-scheme.ts`](../../../schemas/classification-scheme.ts)):
 subclasses **QA** Mathematics (pp. 11–45), **QB** Astronomy (pp. 46–67) and
@@ -34,7 +34,7 @@ numbers, 678 headings and 315 see-references, each with its parent, its notes
 For example, QA612.2 sits at Mathematics > Geometry > Topology > Algebraic
 topology > Low-dimensional topology > Knot theory.
 
-[`classification-qa.json`](classification-qa.json) is the check of that tree
+[`classification-qa.json`](../../../linked-data/lcc/printed-class-q-2024/classification-qa.json) is the check of that tree
 against the PDF. Every check passes: structure; coverage (27,943 of 27,943
 words placed); a word-for-word round trip, where the only words left over
 (1,792) are exactly the page headers, page numbers and running heads; shelf
@@ -59,11 +59,11 @@ process
 python3 -I folio-assistant-core/scripts/lcc-schedule-structure.py lcc-class-q-2024.pdf \
   --subclass QA --subclass QB --subclass QC --id lcc-class-q --edition 2024 \
   --href https://www.loc.gov/aba/publications/Archived-LCC2024/LCC_Q2024TEXT.pdf \
-  -o folio-assistant-core/library/corpus/lcc-class-q-2024/classification-scheme.json
+  -o folio-assistant-core/linked-data/lcc/printed-class-q-2024/classification-scheme.json
 python3 -I folio-assistant-core/scripts/check-classification-scheme.py \
-  folio-assistant-core/library/corpus/lcc-class-q-2024/classification-scheme.json \
+  folio-assistant-core/linked-data/lcc/printed-class-q-2024/classification-scheme.json \
   --pdf lcc-class-q-2024.pdf --outline LCC_Q2024OUT.pdf \
-  --json folio-assistant-core/library/corpus/lcc-class-q-2024/classification-qa.json
+  --json folio-assistant-core/linked-data/lcc/printed-class-q-2024/classification-qa.json
 ```
 
 **Source and licence.** Captured 2026-12-27 from
