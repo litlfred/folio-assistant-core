@@ -1,11 +1,11 @@
 {
   "$schema": "cat-harness-mount-lock/v1",
-  "pinnedAt": "2026-12-28T16:37:18Z",
+  "pinnedAt": "2026-12-28T18:30:02Z",
   "mounts": [
     {
       "harness": "cat-harness",
       "repository": "litlfred/cat-harness",
-      "ref": "b9963783c9f7bf17e505d56237062ae2097fd1b8"
+      "ref": "d508e8f9b74628924b5b0aa921500adf943ed57d"
     },
     {
       "harness": "cat-harness-tools",
@@ -85,22 +85,22 @@
     {
       "instance": "cat-harness",
       "repository": "litlfred/cat-harness",
-      "sha": "b9963783c9f7bf17e505d56237062ae2097fd1b8",
+      "sha": "d508e8f9b74628924b5b0aa921500adf943ed57d",
       "upstreamRoot": "",
       "path": "cat-harness",
       "via": "cat-harness",
       "pinnedBy": "declared",
       "declaration": {
         "file": "cat-harness.json",
-        "sha256": "0f72ba8b71ef4a5e1a0c9666eefad3d8440dfefa692cc43292bb2b7a5d59e75c"
+        "sha256": "d7edf297af2e0cf3b1f6908193ee56a4b84b365b743853729864ec9b0620ef39"
       },
       "directories": [
         {
           "id": "*",
           "path": "cat-harness",
           "upstreamPath": ".",
-          "treeDigest": "d6c176e7db35de5da37187293169ee3805b5d89906dbca1258a49656455418ea",
-          "files": 3070,
+          "treeDigest": "8dce12676c76a3557f807b691622ae15690ec34a03bf26e5a51e1f97d19acb3d",
+          "files": 3082,
           "except": [
             "docs/proposals",
             "docs/wireframes",
@@ -115,8 +115,8 @@
       "trust": {
         "basis": "consent",
         "by": "litlfred",
-        "on": "2026-12-05",
-        "ref": "b9963783c9f7bf17e505d56237062ae2097fd1b8",
+        "on": "2026-12-28",
+        "ref": "d508e8f9b74628924b5b0aa921500adf943ed57d",
         "approver": "unverified"
       }
     },
