@@ -1,0 +1,41 @@
+{
+  "$schema": "cat-lint-report/v1",
+  "measuredAt": "2026-12-28T00:12:32.012Z",
+  "tools": {
+    "ruff": "0.16.9",
+    "shellcheck": "0.9.0",
+    "actionlint": "1.7.12"
+  },
+  "notes": [],
+  "layers": {
+    "folio-assistant-core": {
+      "ruff:must-pass": {
+        "total": 1,
+        "rules": {
+          "F401": 1
+        }
+      },
+      "ruff:classic": {
+        "total": 35,
+        "rules": {
+          "E702": 27,
+          "E741": 5,
+          "F401": 1,
+          "F841": 2
+        }
+      },
+      "shellcheck:error": {
+        "total": 0,
+        "rules": {}
+      },
+      "shellcheck:all": {
+        "total": 0,
+        "rules": {}
+      },
+      "actionlint": {
+        "total": 0,
+        "rules": {}
+      }
+    }
+  }
+}
