@@ -5,10 +5,10 @@
       "slice": "kg",
       "manifest": "kg.sqlite3.json",
       "title": "The whole knowledge graph",
-      "bytes": 5799936,
+      "bytes": 5914624,
       "rows": {
-        "nodes": 5923,
-        "edges": 19930,
+        "nodes": 6044,
+        "edges": 20417,
         "dangling": 41
       }
     }

@@ -28,7 +28,16 @@
     if (url) facts.push("**On the site:** " + url);
     q.set("body", facts.concat(["", "**Type:** general | technical | editorial", "", "**Comment:**", "", "", "**Proposed change:**", ""]).join("\n"));
   }
-  return { edit: "https://github.com/" + repo + "/edit/" + branch + "/" + path, suggest: "https://github.com/" + repo + "/edit/" + branch + "/" + path, source: src, feedback: "https://github.com/" + c.repo + "/issues/new?" + q };
+  var out = { edit: "https://github.com/" + repo + "/edit/" + branch + "/" + path, suggest: "https://github.com/" + repo + "/edit/" + branch + "/" + path, source: src, feedback: "https://github.com/" + c.repo + "/issues/new?" + q };
+  (c.feedbackKinds || []).forEach(function (k) {
+    var kq = new URLSearchParams();
+    kq.set("title", k.title + (c.content ? " [" + c.content + "]" : "") + ": " + (b.section ? b.section + " — " : "") + b.label);
+    kq.set("template", k.template);
+    (k.fields || []).forEach(function (f) { var v = values[(k.prefill && k.prefill[f]) || f]; if (v) kq.set(f, v); });
+    out["kind:" + k.name] = "https://github.com/" + c.repo + "/issues/new?" + kq;
+  });
+  out.facts = values;
+  return out;
 }
   function faSuggestTokens(contributed) {
   var re = function (s) { if (s instanceof RegExp) return s; var i = s.lastIndexOf("/"); return new RegExp(s.slice(1, i), s.slice(i + 1)); };
@@ -87,15 +96,18 @@
     const c = host.dataset.branch ? Object.assign({}, c0, { branch: host.dataset.branch }) : c0;
     if (!c.repo && !host.dataset.repo) return;
     host.dataset.ready = "1";
-    const label = host.dataset.block || host.dataset.src;
-    const u = faBlockUrls(c, { label: label, source: host.dataset.src, section: host.dataset.sec,
-      line: host.dataset.line ? Number(host.dataset.line) : undefined, repo: host.dataset.repo, page: host.dataset.page || c.page,
-      pageUrl: location.href.split("#")[0] + "#" + encodeURIComponent(label) });
+    const u = urlsOf(host, c);
     const links = host.matches("a[data-fa-link]") ? [host] : host.querySelectorAll("a[data-fa-link]");
     // Only this host's own links: a nested host (a Lean link inside a block's row) fills itself.
     for (const a of links) if ((a === host || a.closest("[data-src]") === host) && u[a.dataset.faLink]) a.href = u[a.dataset.faLink];
   };
-  const fill = (root) => { addSuggest(root); for (const h of (root || document).querySelectorAll("[data-src], a[data-fa-link]")) ready(h); };
+  const urlsOf = (host, c) => {
+    const label = host.dataset.block || host.dataset.src;
+    return faBlockUrls(c, { label: label, source: host.dataset.src, section: host.dataset.sec,
+      line: host.dataset.line ? Number(host.dataset.line) : undefined, repo: host.dataset.repo, page: host.dataset.page || c.page,
+      pageUrl: location.href.split("#")[0] + "#" + encodeURIComponent(label) });
+  };
+  const fill = (root) => { addSuggest(root); addKinds(root); for (const h of (root || document).querySelectorAll("[data-src], a[data-fa-link]")) ready(h); };
   // A page that learns its repository later (the folio site reads it from its outline) says so here.
   const configure = (c) => { cfg = c; };
   // ── ✍ suggest: a block's Markdown in a WYSIWYG editor, the change as a prefilled issue ──
@@ -216,13 +228,18 @@
     ? profilesOf(c).find((p) => p.id === s.mode)
     : profilesOf(c).find((p) => fileOk(p, s.src) && (!p.kinds || p.kinds.indexOf(kind) >= 0));
   // The issue: prefilled by URL, or, past GitHub's URL limit, carried on the clipboard.
-  const openIssue = async (repo, title, body, template, status) => {
-    const q = { title: title, body: body };
+  // With a form (`form`: the suggestion form's field values), the
+  // change goes in its `change` field, and past the limit that field
+  // alone moves to the clipboard.
+  const openIssue = async (repo, title, body, template, status, form) => {
+    const q = form ? Object.assign({ title: title }, form) : { title: title, body: body };
     if (template) q.template = template;
     let url = "https://github.com/" + repo + "/issues/new?" + new URLSearchParams(q);
     if (url.length > 7000) {
-      try { await navigator.clipboard.writeText(body); } catch { status.textContent = "Too long for a link, and the clipboard is blocked."; return false; }
-      url = "https://github.com/" + repo + "/issues/new?" + new URLSearchParams({ title: title, body: "The suggested change is on the clipboard: paste it here." });
+      const key = form ? "change" : "body";
+      try { await navigator.clipboard.writeText(q[key]); } catch { status.textContent = "Too long for a link, and the clipboard is blocked."; return false; }
+      q[key] = "The suggested change is on the clipboard: paste it here.";
+      url = "https://github.com/" + repo + "/issues/new?" + new URLSearchParams(q);
     }
     window.open(url, "_blank", "noopener");
     return true;
@@ -454,6 +471,11 @@
     }
     const facts = ["**Block:** \u0060" + s.label + "\u0060", "**Source:** https://github.com/" + repo + "/blob/" + branch + "/" + path, "**On the site:** " + location.href.split("#")[0] + "#" + encodeURIComponent(s.label)];
     const reason = () => (why.value.trim() ? why.value.trim() : "");
+    // The folio's suggestion form, when it has one: the same facts, as its fields.
+    const suggestForm = (diff) => c.suggestTemplate
+      ? { block: s.label, source: "https://github.com/" + repo + "/blob/" + branch + "/" + path, url: location.href.split("#")[0] + "#" + encodeURIComponent(s.label), change: diff, why: reason() }
+      : null;
+    const fileChange = (title, body, diff) => openIssue(c.repo || repo, title, body, c.suggestTemplate, status, suggestForm(diff));
     // A mode: its own editor, the same issue flow over the text it hands back.
     // get() may be async (an editor in another window answers by postMessage);
     // it is read on submit, not polled.
@@ -506,8 +528,9 @@
       const sourceIssue = async () => {
         const now = srcArea.value;
         if (now === original) { status.textContent = "Nothing has changed yet."; return; }
-        const body = facts.concat(["", "**Suggested change**, made in the source (" + path + "):", "", "\u0060\u0060\u0060diff", lineDiff(original, now), "\u0060\u0060\u0060", "", "**Why:**", reason(), ""]).join("\n");
-        if (await openIssue(c.repo || repo, "Suggested edit: " + s.label, body, undefined, status)) close.onclick();
+        const diff = lineDiff(original, now);
+        const body = facts.concat(["", "**Suggested change**, made in the source (" + path + "):", "", "\u0060\u0060\u0060diff", diff, "\u0060\u0060\u0060", "", "**Why:**", reason(), ""]).join("\n");
+        if (await fileChange("Suggested edit: " + s.label, body, diff)) close.onclick();
       };
       send.disabled = false;
       send.onclick = async () => {
@@ -529,8 +552,13 @@
         // A mode's own body keeps the reader's reason: appended when the body does not already carry it.
         const why = reason();
         const own = custom && custom.body ? (why && custom.body.indexOf(why) < 0 ? custom.body + "\n\n**Why:**\n" + why + "\n" : custom.body) : null;
-        const issueBody = own || facts.concat(["", "**Suggested change**, made in the " + (prof.id || "profile") + " editor:", "", "\u0060\u0060\u0060diff", lineDiff(text, now), "\u0060\u0060\u0060", "", "**Why:**", reason(), ""]).join("\n");
-        if (await openIssue(c.repo || repo, title, issueBody, custom && custom.template, status)) close.onclick();
+        const diff = lineDiff(text, now);
+        const issueBody = own || facts.concat(["", "**Suggested change**, made in the " + (prof.id || "profile") + " editor:", "", "\u0060\u0060\u0060diff", diff, "\u0060\u0060\u0060", "", "**Why:**", reason(), ""]).join("\n");
+        // A mode's own form or body wins; otherwise the folio's suggestion form.
+        const done = custom && (custom.template || custom.body)
+          ? await openIssue(c.repo || repo, title, issueBody, custom.template, status)
+          : await fileChange(title, issueBody, diff);
+        if (done) close.onclick();
       };
       return;
     }
@@ -708,8 +736,9 @@
       const errs = syntaxErrors(now).concat(findings(now).filter((f) => f.severity === "error").map((f) => f.message));
       if (errs.length) { status.textContent = "Fix the syntax first: " + errs.map((e) => e.slice(0, 60)).join(" \u00b7 "); return; }
       const how = surface.name === "raw" ? "in the raw editor" : "in the visual editor (the diff is against the editor's rendering of the source)";
-      const issue = facts.concat(["", "**Suggested change**, made " + how + ":", "", "\u0060\u0060\u0060diff", lineDiff(surface.base, now), "\u0060\u0060\u0060", "", "**Why:**", reason(), ""]).join("\n");
-      if (await openIssue(c.repo || repo, "Suggested edit: " + s.label, issue, undefined, status)) close.onclick();
+      const diff = lineDiff(surface.base, now);
+      const issue = facts.concat(["", "**Suggested change**, made " + how + ":", "", "\u0060\u0060\u0060diff", diff, "\u0060\u0060\u0060", "", "**Why:**", reason(), ""]).join("\n");
+      if (await fileChange("Suggested edit: " + s.label, issue, diff)) close.onclick();
     };
   };
   const SUGGEST_TITLE = "Suggest a change in a visual editor (opens a GitHub issue)";
@@ -719,7 +748,11 @@
     const r = root || document;
     if (!r || typeof r.querySelectorAll !== "function") return;
     for (const a of r.querySelectorAll('a[data-fa-link="edit"], a.ba-edit')) {
-      if (a.nextElementSibling && a.nextElementSibling.dataset.faLink === "suggest") continue;
+      // Owner, 2026-12-11: "why two suggest a change?". The panel's ✎ pane
+      // reorders a block's links (suggest, feedback, edit), so after the
+      // first opening the ✍ is no longer the ✎'s next sibling: look for one
+      // anywhere among the ✎'s siblings, or every reopening adds another.
+      if (a.parentElement && Array.from(a.parentElement.children).some((n) => n.dataset && n.dataset.faLink === "suggest")) continue;
       const s = sourceOf(a);
       if (!s || !suggestable(config(), s)) continue;
       const b = el("a", { className: "ba-suggest", href: a.getAttribute("href") || "#", title: SUGGEST_TITLE, textContent: "✍ suggest", tabIndex: 0 });
@@ -727,6 +760,147 @@
       a.after(b);
     }
   };
+  // One link per feedback kind the folio declares, beside the block's 📣
+  // feedback link, which they replace: each opens that kind's own issue
+  // form. A block whose links already carry them is left alone, so a
+  // reopened panel never adds a second set.
+  const addKinds = (root) => {
+    const r = root || document;
+    if (!r || typeof r.querySelectorAll !== "function") return;
+    const kinds = (config() || {}).feedbackKinds || [];
+    if (!kinds.length) return;
+    for (const a of r.querySelectorAll('a[data-fa-link="feedback"], a.ba-feedback')) {
+      const sibs = a.parentElement ? Array.from(a.parentElement.children) : [];
+      let at = a;
+      for (const k of kinds) {
+        const id = "kind:" + k.name;
+        const had = sibs.find((n) => n.dataset && n.dataset.faLink === id);
+        if (had) { at = had; continue; }
+        const b = el("a", { className: "ba-kind", href: "#", title: k.heading + " (opens a GitHub issue form)", textContent: k.heading, tabIndex: 0 });
+        b.dataset.faLink = id;
+        at.after(b);
+        at = b;
+        // A host already filled fills again, so the new link gets its URL.
+        const host = b.closest("[data-src]");
+        if (host) delete host.dataset.ready;
+      }
+      a.hidden = true;
+    }
+  };
+  // ── A feedback kind's form, in the panel ──
+  //
+  // Owner, 2026-12-11: "panel should have nice UI for (semi)structured input
+  // that then gets sent to github issue w/ template". A kind whose config
+  // carries its form opens it here, beside the text: the block's facts are
+  // shown, not asked for; a choice is a row of large buttons, not a menu;
+  // code is monospace. Send opens GitHub's form for the kind with every field
+  // filled in (template=<form> and one parameter per field id), for the
+  // reader to submit. A link too long for GitHub copies its longest fields to
+  // the clipboard, to paste. Ctrl/⌘-click still opens GitHub's form directly.
+  const KIND_CSS = [
+    ".fa-kind-form{display:flex;flex-direction:column;gap:.85rem;margin:.25rem 0 1rem}",
+    ".fa-kind-form h4{margin:0;font-size:1.05rem}",
+    ".fa-kind-form .fk-facts{font-size:.85rem;opacity:.85;margin:0;overflow-wrap:anywhere}",
+    ".fa-kind-form label{display:flex;flex-direction:column;gap:.3rem;font-weight:600}",
+    ".fa-kind-form .fk-help{font-weight:400;font-size:.85rem;opacity:.8}",
+    ".fa-kind-form input,.fa-kind-form textarea{font:inherit;font-weight:400;padding:.55rem .6rem;border:1px solid #8889;border-radius:6px;background:transparent;color:inherit}",
+    ".fa-kind-form textarea{min-height:6rem;resize:vertical}",
+    ".fa-kind-form .fk-mono{font-family:var(--fa-font-mono,Menlo,Consolas,monospace);font-size:.88rem;min-height:8rem}",
+    ".fa-kind-form .fk-chips{display:flex;flex-wrap:wrap;gap:.4rem}",
+    ".fa-kind-form button{min-height:44px;padding:0 .9rem;border:1px solid #8889;border-radius:22px;background:transparent;color:inherit;font:inherit;cursor:pointer}",
+    ".fa-kind-form .fk-chips button[aria-checked=true]{background:var(--link,#0b5cad);border-color:var(--link,#0b5cad);color:#fff}",
+    ".fa-kind-form .fk-row{display:flex;gap:.5rem;flex-wrap:wrap}",
+    ".fa-kind-form .fk-send{background:var(--link,#0b5cad);border-color:var(--link,#0b5cad);color:#fff;font-weight:600}",
+    ".fa-kind-form .fk-status{font-size:.9rem;margin:0}.fa-kind-form .fk-status:empty{display:none}",
+    ".fa-kind-form .fk-bad{border-color:#b3261e}",
+  ].join("");
+  const kindUrlFor = (c, k, facts, vals) => {
+    const q = new URLSearchParams();
+    q.set("title", k.title + (c.content ? " [" + c.content + "]" : "") + ": " + (facts.section ? facts.section + " — " : "") + facts.block);
+    q.set("template", k.template);
+    for (const f of k.fields || []) { const v = facts[(k.prefill && k.prefill[f]) || f]; if (v) q.set(f, v); }
+    for (const id of Object.keys(vals)) if (vals[id]) q.set(id, vals[id]);
+    return "https://github.com/" + c.repo + "/issues/new?" + q;
+  };
+  const kindForm = (a) => {
+    const c = config();
+    const k = ((c && c.feedbackKinds) || []).find((x) => "kind:" + x.name === a.dataset.faLink);
+    const host = a.closest("[data-src]");
+    if (!k || !k.form || !k.form.length || !host || !c.repo) return false;
+    if (!document.getElementById("fa-kind-css")) document.head.append(el("style", { id: "fa-kind-css", textContent: KIND_CSS }));
+    const u = urlsOf(host, c);
+    const facts = Object.assign({}, u.facts, { block: host.dataset.block || host.dataset.src });
+    const prefilled = (id) => !!facts[(k.prefill && k.prefill[id]) || id] && (k.fields || []).includes(id);
+    const form = el("form", { className: "fa-kind-form", noValidate: true });
+    const back = el("button", { type: "button", textContent: "‹ Back" });
+    form.append(el("div", { className: "fk-row" }, [back]), el("h4", { textContent: k.heading }));
+    form.append(el("p", { className: "fk-facts", textContent: "About " + [facts.section, facts.block].filter(Boolean).join(" — ") + ". This is filled in for you." }));
+    const get = {};
+    for (const f of k.form) {
+      if (f.type === "markdown" || prefilled(f.id)) continue;
+      const help = f.description ? el("span", { className: "fk-help", textContent: f.description }) : null;
+      const name = f.label + (f.required ? "" : " (optional)");
+      if (f.type === "dropdown") {
+        const box = el("div", { className: "fk-chips" });
+        box.setAttribute("role", "radiogroup");
+        box.setAttribute("aria-label", f.label);
+        let chosen = "";
+        for (const o of f.options || []) {
+          const b = el("button", { type: "button", textContent: o });
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", "false");
+          b.onclick = () => { chosen = o; box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", x === b ? "true" : "false")); box.classList.remove("fk-bad"); };
+          box.append(b);
+        }
+        const g = el("div", {}, [el("label", { textContent: name }, help ? [help] : []), box]);
+        get[f.id] = { field: f, value: () => chosen, node: box };
+        form.append(g);
+        continue;
+      }
+      const input = f.type === "textarea" ? el("textarea", { className: f.mono ? "fk-mono" : "" }) : el("input", { type: "text" });
+      if (f.placeholder) input.placeholder = f.placeholder;
+      if (f.mono) input.spellcheck = false;
+      input.oninput = () => input.classList.remove("fk-bad");
+      form.append(el("label", {}, [document.createTextNode(name)].concat(help ? [help] : []).concat([input])));
+      get[f.id] = { field: f, value: () => input.value.trim(), node: input };
+    }
+    const status = el("p", { className: "fk-status" });
+    status.setAttribute("role", "status");
+    const send = el("button", { type: "submit", className: "fk-send", textContent: "Continue on GitHub →" });
+    form.append(el("div", { className: "fk-row" }, [send]), status,
+      el("p", { className: "fk-help", textContent: "GitHub opens this form with everything filled in. Check it there and press Submit new issue. You need a GitHub account." }));
+    const others = Array.from(a.parentElement.children).filter((n) => n !== form && !n.hidden);
+    others.forEach((n) => { n.dataset.fkHid = "1"; n.hidden = true; });
+    const done = () => { form.remove(); others.forEach((n) => { delete n.dataset.fkHid; n.hidden = false; }); a.focus(); };
+    back.onclick = done;
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const vals = {}, missing = [];
+      for (const id of Object.keys(get)) { const v = get[id].value(); vals[id] = v; if (get[id].field.required && !v) { missing.push(get[id].field.label); get[id].node.classList.add("fk-bad"); } }
+      if (missing.length) { status.textContent = "Please fill in: " + missing.join(", ") + "."; return; }
+      let url = kindUrlFor(c, k, facts, vals);
+      if (url.length > 7000) {
+        // Too long for a link: the longest fields go to the clipboard.
+        const long = Object.keys(vals).sort((x, y) => vals[y].length - vals[x].length);
+        const moved = [];
+        while (url.length > 7000 && long.length) { const id = long.shift(); moved.push(id); vals[id] = ""; url = kindUrlFor(c, k, facts, vals); }
+        const text = moved.map((id) => get[id].value()).join("\n\n");
+        try { await navigator.clipboard.writeText(text); }
+        catch { status.textContent = "Too long for a link, and the clipboard is blocked: copy your text, then use Ctrl-click on the button to open the form."; return; }
+        status.textContent = "Your " + moved.map((id) => get[id].field.label).join(", ") + " is on the clipboard: paste it into that field on GitHub.";
+      } else status.textContent = "Opened on GitHub. Press Submit new issue there.";
+      window.open(url, "_blank", "noopener");
+    };
+    a.after(form);
+    const first = form.querySelector("textarea, input, .fk-chips button");
+    if (first) first.focus();
+    return true;
+  };
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[data-fa-link^="kind:"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    if (kindForm(a)) e.preventDefault();
+  });
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest('a[data-fa-link="suggest"]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -880,7 +1054,8 @@ function realisedStatementHtml(s, root, blockHref){
   var where = [s.section, s.pages ? "p. " + s.pages : ""].filter(Boolean).join(", ");
   var row = s.block && blockHref ? blockHref(s.block) : null;
   var title = '<h3>' + (row ? '<a href="' + esc(row) + '">' + esc(label) + '</a>' : esc(label)) +
-    (s.name ? ' <span class="note">' + esc(s.name) + '</span>' : '') + '</h3>';
+    (s.name ? ' <span class="note">' + esc(s.name) + '</span>' : '') +
+    (s.rung ? ' <span class="pill' + (s.rung === "proved" ? ' ok' : s.rung === "defect" ? ' warn' : '') + '">' + esc(s.rung) + '</span>' : '') + '</h3>';
   var ex = s.excerpt && s.excerpt.text
     ? '<p><span class="layer">' + esc(s.excerpt.layer || "L1") + '</span>the source' + (where ? ', ' + esc(where) : '') + '</p>' +
       '<blockquote>' + esc(s.excerpt.text) + (s.excerpt.truncated ? ' \u2026' : '') + '</blockquote>' +
@@ -899,12 +1074,109 @@ function realisedStatementHtml(s, root, blockHref){
   return '<div class="realised" id="real-' + esc(String(s.claim).replace(/[^A-Za-z0-9_-]+/g, "-")) + '">' + title + ex + sn +
     (s.realisations || []).map(function(f){ return realisationForm(f, root); }).join("") + '</div>';
 }
+/* The paper's own card above its Lean: who wrote it, where to read it, and
+   how far each cited result has got (owner, 2026-12-04: fair use only, with
+   links back to the source). Rungs come from cited-result-escalation. */
+var RUNG_WORDS = [["proved", "proved"], ["stated", "stated as a named hypothesis"], ["extracted", "claim node only"], ["defect", "defect (sorry or axiom)"]];
+function realisationHeadHtml(doc, noTally){
+  var src = doc && doc.source, ss = (doc && doc.statements) || [];
+  var card = "";
+  if (src && src.title) {
+    var who = (src.authors || []).join(", ");
+    var pub = [src.container, src.issued].filter(Boolean).join(", ");
+    card = '<p><b>' + esc(src.title) + '</b>' + (who ? ' \u2014 ' + esc(who) : '') + (pub ? ' <span class="note">(' + esc(pub) + ')</span>' : '') + '</p>' +
+      (src.url ? '<p>Read the source: <a href="' + esc(src.url) + '">' + esc(src.url) + '</a></p>' : '') +
+      '<p class="note">Quoted here only to identify each result; the text is the authors\u2019.</p>';
+  }
+  var counts = {};
+  ss.forEach(function(s){ if (s.rung) counts[s.rung] = (counts[s.rung] || 0) + 1; });
+  var tally = noTally ? "" : RUNG_WORDS.filter(function(r){ return counts[r[0]]; }).map(function(r){
+    return '<span><b>' + counts[r[0]] + '</b> ' + esc(r[1]) + '</span>';
+  }).join("");
+  if (!card && !tally) return "";
+  return '<div class="real-head">' + card + (tally ? '<p class="real-tally">' + tally + '</p>' : '') + '</div>';
+}
+/* THE OVERVIEW: every numbered statement of the entry with how far its
+   formal form has got, not only the realised ones (owner, 2026-12-04: a
+   per-paper overview for every ingested paper). Numbers, kinds and pages
+   only: it quotes nothing. The filter is radio buttons and CSS, so it works
+   inside innerHTML with no handler. */
+var OVERVIEW_WORDS = [
+  ["proved", "Proved", "a declaration names the result and proves it, with no sorry"],
+  ["stated", "Stated", "a named hypothesis states it; not yet proved"],
+  ["defect", "Defect", "a sorry or an axiom carries it"],
+  ["ingest-linked", "Unconfirmed match", "ingestion matched a declaration by name; nothing links it to the result, so it is not counted as proved"],
+  ["paper-cited", "Not in Lean yet", "the folio cites the paper, but no declaration names this result"],
+  ["none", "Not formalised", "neither cited nor formalised"]
+];
+function overviewLabel(r){
+  var l = [r.kind, r.number].filter(Boolean).join(" ");
+  return l ? l.charAt(0).toUpperCase() + l.slice(1) : r.claim;
+}
+function overviewHtml(doc, root, blockHref){
+  var ov = doc && doc.overview;
+  if (!ov || !ov.results) return "";
+  var rows = ov.results, n = rows.length, tally = ov.tally || {};
+  var realised = {};
+  ((doc && doc.statements) || []).forEach(function(s){ realised[s.claim] = true; });
+  var present = OVERVIEW_WORDS.filter(function(w){ return tally[w[0]]; });
+  var bar = n ? '<div class="ov-bar" role="img" aria-label="' + esc(present.map(function(w){ return tally[w[0]] + " " + w[1].toLowerCase(); }).join(", ")) + '">' +
+    present.map(function(w){ return '<span class="ov-' + w[0] + '" style="width:' + (100 * tally[w[0]] / n).toFixed(2) + '%"></span>'; }).join("") + '</div>' : '';
+  /* Divs, not a list: a theme's list bullets would sit beside the colour keys. */
+  var key = '<div class="ov-places">' + present.map(function(w){
+    return '<div title="' + esc(w[2]) + '"><span class="ov-key ov-' + w[0] + '" aria-hidden="true"></span>' + esc(w[1]) + ': <b>' + tally[w[0]] + '</b></div>';
+  }).join("") + '</div>';
+  var skipped = Object.keys(ov.notListed || {}).filter(function(k){ return ov.notListed[k]; }).map(function(k){ return ov.notListed[k] + " " + k + (ov.notListed[k] === 1 ? "" : "s"); });
+  var lead = '<p class="note">' + n + ' numbered result' + (n === 1 ? '' : 's') + (skipped.length ? ', plus ' + esc(skipped.join(", ")) + ' not listed' : '') +
+    '. Only numbers and pages are listed here; the statements are the authors\u2019.</p>';
+  var filter = n > 1 && present.length > 1 ? '<input type="radio" name="ovf" id="ovf-all" checked><label for="ovf-all"><span>All ' + n + '</span></label>' +
+    present.map(function(w){ return '<input type="radio" name="ovf" id="ovf-' + w[0] + '"><label for="ovf-' + w[0] + '"><span>' + esc(w[1]) + ' ' + tally[w[0]] + '</span></label>'; }).join("") : '';
+  var words = {}; OVERVIEW_WORDS.forEach(function(w){ words[w[0]] = w; });
+  var body = rows.map(function(r){
+    var w = words[r.status] || [r.status, r.status, ""];
+    var label = esc(overviewLabel(r));
+    var to = realised[r.claim] ? "#real-" + String(r.claim).replace(/[^A-Za-z0-9_-]+/g, "-") : (r.block && blockHref ? blockHref(r.block) : null);
+    var lean = (r.lean || []).map(function(f){
+      /* The last part of the name, in full on hover: the column stays narrow. */
+      var name = '<code title="' + esc(f.name) + '">' + esc(String(f.name).split(".").pop()) + '</code>';
+      return (f.href ? '<a href="' + esc(root + f.href) + '">' + name + '</a>' : name) + (f.status === "unconfirmed" ? ' <span class="note">(unconfirmed)</span>' : '');
+    }).join("<br>");
+    return '<tr data-s="' + esc(r.status) + '"><td>' + (to ? '<a href="' + esc(to) + '">' + label + '</a>' : label) + '</td>' +
+      '<td>' + (r.pages ? 'p. ' + esc(r.pages) : '') + '</td>' +
+      '<td><span class="ov-chip ov-' + esc(r.status) + '" title="' + esc(w[2]) + '">' + esc(w[1]) + '</span></td>' +
+      '<td>' + (lean || '<span class="note">\u2014</span>') + '</td></tr>';
+  }).join("");
+  var table = n ? '<div class="ov-table"><table><thead><tr><th scope="col">Result</th><th scope="col">Pages</th><th scope="col">Lean</th><th scope="col">Declaration</th></tr></thead><tbody>' + body + '</tbody></table></div>' : '';
+  var cb = ov.citedBy, places = (cb && cb.places) || [];
+  /* The directories' common leading part is said once, so each place reads short. */
+  var common = places.length > 1 ? places.map(function(p){ return p.path.split("/"); }).reduce(function(a, b){
+    var i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return a.slice(0, i);
+  }) : [];
+  var cut = common.length ? common.join("/") + "/" : "";
+  var cited = places.length ? '<h3>Where the folio cites this paper <span class="note">(' + cb.files + ' file' + (cb.files === 1 ? '' : 's') +
+      (cut ? ', under ' + esc(cut) : '') + ')</span></h3><div class="ov-places">' +
+    places.map(function(p){
+      var t = esc(p.path.slice(cut.length) || p.path) + ' <span class="note">' + p.files + '</span>';
+      return '<div>' + (p.href ? '<a href="' + esc(p.href) + '">' + t + '</a>' : t) + '</div>';
+    }).join("") + '</div>' : '';
+  /* The radios sit beside the table, so a checked one can hide the other rows (CSS ~). */
+  var list = table ? '<div class="ov-filter"' + (filter ? ' role="group" aria-label="Show results by Lean status"' : '') + '>' + filter + table + '</div>' : '';
+  return '<div class="ov">' + bar + key + lead + list + cited + '</div>';
+}
 function realisationsHtml(doc, root, blockHref, heading){
   var ss = (doc && doc.statements) || [];
-  if (!ss.length) return "";
-  return (heading === false ? '' : '<h2>Formal and computable forms <span class="note">(' + ss.length + ' statement' + (ss.length === 1 ? '' : 's') + ')</span></h2>' +
-    '<p class="note">Each statement as the source gives it (L1), its reading in words (L2) and its executable form (L3).</p>') +
-    ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("");
+  var ov = heading === false ? "" : overviewHtml(doc, root, blockHref);
+  if (!ss.length && !ov) return "";
+  if (heading === false) return ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("");
+  var detail = ss.length ? '<p class="note">Each result as the source gives it (L1), its reading in words (L2) and its executable form (L3).</p>' +
+    ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("") : '';
+  if (ov) {
+    var n = doc.overview.results.length;
+    return '<h2>This paper\u2019s Lean <span class="note">(' + n + ' result' + (n === 1 ? '' : 's') + ')</span></h2>' + realisationHeadHtml(doc, true) + ov +
+      (detail ? '<h3>Cited results, as printed and formalised <span class="note">(' + ss.length + ')</span></h3>' + detail : '');
+  }
+  return '<h2>This paper\u2019s Lean <span class="note">(' + ss.length + ' cited result' + (ss.length === 1 ? '' : 's') + ')</span></h2>' +
+    realisationHeadHtml(doc) + detail;
 }
 /* A badge on the statement's own row in the block table, pointing up at it. */
 function markRealisedRows(doc, rowId){
@@ -923,7 +1195,7 @@ function markRealisedRows(doc, rowId){
   });
 }
 
-    return { fetchRealisations, realisationsHtml, markRealisedRows, css: "\n.realised { border-left: 3px solid var(--accent, #3b6ea5); padding: .2rem 0 .2rem .8rem; margin: .8rem 0; }\n.realised h3 { margin: .1rem 0 .3rem; font-size: 1rem; }\n.realised blockquote { margin: .3rem 0; padding: .3rem .6rem; border-left: 2px solid rgba(127,127,127,.4); font-size: .92rem; }\n.realised .layer { display: inline-block; min-width: 1.9em; font-size: .72rem; font-weight: 600; border: 1px solid currentColor; border-radius: 3px; padding: 0 .25em; margin-right: .35em; text-align: center; opacity: .8; }\n.realised pre.l2 { white-space: pre-wrap; font-size: .85rem; margin: .3rem 0; }\n.realised ul.used { margin: .2rem 0 .4rem 1.2rem; padding: 0; }\n.realised figure.snap { margin: .3rem 0; }\n.realised figure.snap img { display: block; max-width: 100%; height: auto; border: 1px solid rgba(127,127,127,.35); background: #fff; }\n.realised .pill { border: 1px solid currentColor; border-radius: 8px; padding: 0 .4em; font-size: .75rem; }\n.pill.l3 { font-size: .72rem; }\n" };
+    return { fetchRealisations, realisationsHtml, markRealisedRows, css: "\n.realised { border-left: 3px solid var(--accent, #3b6ea5); padding: .2rem 0 .2rem .8rem; margin: .8rem 0; }\n.realised h3 { margin: .1rem 0 .3rem; font-size: 1rem; }\n.realised blockquote { margin: .3rem 0; padding: .3rem .6rem; border-left: 2px solid rgba(127,127,127,.4); font-size: .92rem; }\n.realised .layer { display: inline-block; min-width: 1.9em; font-size: .72rem; font-weight: 600; border: 1px solid currentColor; border-radius: 3px; padding: 0 .25em; margin-right: .35em; text-align: center; opacity: .8; }\n.realised pre.l2 { white-space: pre-wrap; font-size: .85rem; margin: .3rem 0; }\n.realised ul.used { margin: .2rem 0 .4rem 1.2rem; padding: 0; }\n.realised figure.snap { margin: .3rem 0; }\n.realised figure.snap img { display: block; max-width: 100%; height: auto; border: 1px solid rgba(127,127,127,.35); background: #fff; }\n.realised .pill { border: 1px solid currentColor; border-radius: 8px; padding: 0 .4em; font-size: .75rem; }\n.pill.l3 { font-size: .72rem; }\n.real-head { border: 1px solid rgba(127,127,127,.35); border-radius: 6px; padding: .6rem .8rem; margin: .6rem 0 1rem; }\n.real-head p { margin: .2rem 0; }\n.real-tally { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }\n.real-tally b { font-size: 1.15rem; }\n.ov { margin: .6rem 0 1.2rem; }\n.ov-bar { display: flex; height: .7rem; border-radius: .35rem; overflow: hidden; background: rgba(127,127,127,.2); margin: .4rem 0 .6rem; }\n.ov-bar span { display: block; height: 100%; }\n.ov-key { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .35em; vertical-align: baseline; }\n.ov-proved { background: #15803d; } .ov-stated { background: #0e7490; } .ov-defect { background: #b91c1c; }\n.ov-ingest-linked { background: #b45309; } .ov-paper-cited { background: #1d4ed8; } .ov-none { background: #9ca3af; }\n.ov-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }\n.ov-filter input { position: absolute; opacity: 0; pointer-events: none; }\n.ov-filter label { display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0 .75rem; border: 1px solid rgba(127,127,127,.5); border-radius: 1.1rem; cursor: pointer; font-size: .85rem; }\n.ov-filter input:checked + label { background: var(--accent, #3b6ea5); border-color: var(--accent, #3b6ea5); }\n.ov-filter input:checked + label span { color: #fff; font-weight: 600; }\n.ov-filter input:focus-visible + label { outline: 2px solid var(--accent, #3b6ea5); outline-offset: 2px; }\n.ov-table { overflow-x: auto; flex-basis: 100%; }\n.ov-table table { border-collapse: collapse; width: 100%; font-size: .9rem; }\n.ov-table th, .ov-table td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid rgba(127,127,127,.25); vertical-align: top; }\n.ov-chip { display: inline-block; padding: 0 .5em; border-radius: .6em; font-size: .78rem; font-weight: 600; color: #fff; white-space: nowrap; }\n.ov-chip.ov-none { color: #111; }\n#ovf-proved:checked ~ .ov-table tr[data-s]:not([data-s=\"proved\"]),\n#ovf-stated:checked ~ .ov-table tr[data-s]:not([data-s=\"stated\"]),\n#ovf-defect:checked ~ .ov-table tr[data-s]:not([data-s=\"defect\"]),\n#ovf-ingest-linked:checked ~ .ov-table tr[data-s]:not([data-s=\"ingest-linked\"]),\n#ovf-paper-cited:checked ~ .ov-table tr[data-s]:not([data-s=\"paper-cited\"]),\n#ovf-none:checked ~ .ov-table tr[data-s]:not([data-s=\"none\"]) { display: none; }\n.ov-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .3rem .8rem; margin: .3rem 0; font-size: .9rem; }\n" };
   })();
   const blkOf = (box) => (box && (box.closest(".fa-block") || box.closest("[data-src]") || box.parentElement)) || null;
   const keyOfHref = (h) => { try { return decodeURIComponent(new URL(h, location.href).pathname.split("/").filter(Boolean).pop() || ""); } catch { return ""; } };
@@ -991,7 +1263,9 @@ function markRealisedRows(doc, rowId){
     });
   };
   panes.refs = {
-    icon: "📚",
+    // An open book: the stack of books read as a blob at gutter size
+    // (owner, 2026-12-15: "biblio does not look like a book").
+    icon: "📖",
     title: "References",
     short: "Refs",
     // Every block has the pane when the document has a bibliography, cited
@@ -1023,13 +1297,59 @@ function markRealisedRows(doc, rowId){
       all();
     },
   };
+  // 🐞 Bugs and work items (owner, 2026-12-27, qou: "on the content block
+  // right hand side open panel ... link to the related bugs", "bugs are work
+  // items"). A site that publishes them names a folio-block-work-items/v1
+  // file in <meta name="fa-block-work-src">: { board, blocks: {label: [{id,
+  // title, type, status, priority, link, page}]} }, open items only, bugs
+  // first (cat-harness-tools scripts/lib/block-work-items.ts). link is
+  // "target" when the work item's targets: names the block, "mention" when
+  // its text only names the label. A missing file is no pane, never an error.
+  const workSrc = () => {
+    const m = typeof document.querySelector === "function" && document.querySelector('meta[name="fa-block-work-src"][content]');
+    const c = m && m.getAttribute("content");
+    return c ? new URL(c, location.href).href : "";
+  };
+  let workLoading = null, workData = null;
+  const workLoad = () => workLoading || (workLoading = fetch(workSrc()).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => (workData = d && d.blocks ? d : null)));
+  const workOf = (label) => (workData && label && workData.blocks[label]) || [];
+  const workHref = (page) => new URL((workData.board || "") + (page || ""), workSrc()).href;
+  const workBugs = (items) => items.filter((i) => i.type === "bug").length;
+  panes.work = {
+    icon: "🐞",
+    title: "Bugs and work items",
+    short: "Bugs",
+    has: (box) => workOf(box.dataset.block).length > 0,
+    page: () => (workData ? workHref("") : ""),
+    render: (label, body) => {
+      const items = workOf(label), bugs = items.filter((i) => i.type === "bug"), rest = items.filter((i) => i.type !== "bug");
+      const row = (i) => {
+        const li = el("li", {}, [el("span", { className: "bp-work-id", textContent: i.id }), el("a", { href: workHref(i.page), textContent: i.title || i.id })]);
+        li.append(el("span", { className: "bp-chip bp-s-" + (i.status === "in-progress" ? "warn" : "unknown"), textContent: i.status }));
+        if (i.priority && i.priority !== "normal") li.append(el("span", { className: "bp-chip bp-s-" + (/^(critical|high)$/.test(i.priority) ? "fail" : "unknown"), textContent: i.priority }));
+        if (i.type !== "bug") li.append(el("span", { className: "bp-chip bp-s-unknown", textContent: i.type }));
+        if (i.link === "mention") li.append(el("span", { className: "bp-chip bp-s-unknown", title: "The work item names this block in its text; its targets: field does not list it.", textContent: "mentions" }));
+        return li;
+      };
+      const list = (xs) => el("ul", { className: "bp-work" }, xs.map(row));
+      body.append(el("p", { className: "bp-sub", textContent: bugs.length
+        ? (bugs.length === 1 ? "One open bug" : bugs.length + " open bugs") + " about this block" + (rest.length ? ", and " + rest.length + " other open work item" + (rest.length === 1 ? "" : "s") + "." : ".")
+        : "No open bug names this block. " + (rest.length === 1 ? "One open work item does." : rest.length + " open work items do.") }));
+      if (bugs.length) body.append(list(bugs));
+      if (rest.length) {
+        if (!bugs.length) body.append(list(rest));
+        else { const det = el("details", {}, [el("summary", { textContent: "Other work items (" + rest.length + ")" }), list(rest)]); body.append(det); }
+      }
+      body.append(el("p", {}, [el("a", { href: workHref(""), textContent: "The whole work plan" })]));
+    },
+  };
   // The block in the page's other languages, at the same anchor. A page whose
   // translation review mounts its own 🌐 pane on the block keeps that one.
   panes.languages = {
     icon: "🌐",
     title: "Translations",
     short: "Languages",
-    has: (box) => (box.classList.contains("fa-page-actions") || !box.querySelector(':scope > .ba-ic[data-pane="translation"]')) && (blockTranslations(box.dataset.block || "").length > 0 || !!pageBadges()),
+    has: (box) => !box.querySelector(':scope > .ba-ic[data-pane="translation"]') && (blockTranslations(box.dataset.block || "").length > 0 || !!pageBadges()),
     render: (label, body) => {
       const b = pageBadges();
       if (b) {
@@ -1132,7 +1452,10 @@ function markRealisedRows(doc, rowId){
     // Owner, 2026-12-03 (qou#11022): ONE icon beside a block. The ∀ and 🔖
     // stay in the box (their facts and the bookmark state live there) but show
     // only as tray buttons in the panel.
-    "html.fa-bp .block-actions>.ba-ic:not(.ba-trigger),html.fa-bp .fa-block-panel .block-actions>.ba-ic{display:none}" +
+    // Owner, 2026-12-15: "should also have badge when lean is there" and
+    // "biblio does not look like a book": the ∀ (a Lean declaration) and the
+    // 📖 (cited sources) show again under the ⋮, as badges of what the block has.
+    "html.fa-bp .block-actions>.ba-ic:not(.ba-trigger):not(.ba-lean):not(.ba-refs):not(.ba-work),html.fa-bp .fa-block-panel .block-actions>.ba-ic{display:none}" +
     "html.fa-bp .block-actions>.ba-trigger{font-weight:700}" +
     ".ba-trigger .ba-qa{position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--body-background-color,#fff)}" +
     ".ba-qa.bp-s-pass,.bp-dot.bp-s-pass{background:#2e7d32}.ba-qa.bp-s-warn,.bp-dot.bp-s-warn{background:#b35900}.ba-qa.bp-s-fail,.bp-dot.bp-s-fail{background:#c62828}.ba-qa.bp-s-unknown,.bp-dot.bp-s-unknown{background:#8a8d99}" +
@@ -1147,8 +1470,6 @@ function markRealisedRows(doc, rowId){
     "html.fa-bp .fa-block-panel{z-index:2147483000;top:var(--fa-staging-offset,0px);background:var(--body-background-color,Canvas);color:var(--body-text-color,CanvasText)}" +
     "@media (max-width:49.99rem){html.fa-bp .fa-block-panel.bp-d{width:100vw}}" +
     "@media (min-width:72rem){html.fa-bp.fa-bp-docked body{padding-right:max(min(380px,100vw),33.333vw);box-sizing:border-box}html.fa-bp.fa-bp-docked .fa-block-panel.bp-d:not(.bp-full){box-shadow:none;border-left:1px solid var(--border-color,#e1e4e8)}html.fa-bp.fa-bp-docked .fa-translation-badges:not(.bp-body .fa-translation-badges){display:none}}" +
-    // The page box holds them (owner, 2026-12-05): never under the title, at any width.
-    "html.fa-bp.fa-bp-pagebox .fa-translation-badges:not(.bp-body .fa-translation-badges){display:none}" +
     ".bp-d .bp-body .fa-translation-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}" +
     ".bp-d .bp-top{flex:none;border-bottom:1px solid #8885}" +
     // The References pane: one closed row per cited source.
@@ -1211,8 +1532,11 @@ function markRealisedRows(doc, rowId){
     "html.fa-bp .fa-hot+.fa-sec-actions>.ba-ic" + ON +
     // Its feedback link is the panel's content, not a second icon on the page.
     "html.fa-bp .fa-sec-actions>a{display:none}html.fa-bp .fa-block-panel .fa-sec-actions>a{display:block;margin:.5rem 0;padding:.55rem .7rem;border:1px solid #8885;border-radius:8px;text-decoration:none}" +
-    "html.fa-bp .block-actions>.ba-trigger,html.fa-bp .block-actions>.ba-bookmark,html.fa-bp .block-actions>.ba-lean{width:20px;height:20px;border:0;background:none;font-size:13px;opacity:.75;filter:none}" +
+    "html.fa-bp .block-actions>.ba-trigger,html.fa-bp .block-actions>.ba-bookmark,html.fa-bp .block-actions>.ba-lean,html.fa-bp .block-actions>.ba-refs,html.fa-bp .block-actions>.ba-work{width:20px;height:20px;border:0;background:none;font-size:13px;opacity:.75;filter:none}" +
     "html.fa-bp .block-actions>.ba-trigger .ba-n{top:-4px;right:-6px;font-size:9px;padding:0 3px}" +
+    // The ∀ and 📖 badges under the ⋮ are shorter than it, so a short block's
+    // column stays about as tall as the block (owner, 2026-12-15).
+    "html.fa-bp .main-content .block-actions>.ba-lean,html.fa-bp .main-content .block-actions>.ba-refs,html.fa-bp .main-content .block-actions>.ba-work{height:16px;line-height:16px;font-size:12px}" +
     "html.fa-bp .block-actions:hover>.ba-trigger,html.fa-bp .ba-trigger:focus-visible,html.fa-bp .ba-trigger[aria-expanded=true],html.fa-bp :not(.main-content,.fa-doc,main):hover>.block-actions>.ba-trigger,html.fa-bp p:has(+.fa-blk:hover)>.block-actions>.ba-trigger" + ON +
     // Owner, 2026-11-09: "anchor is only highlighted on the content block it
     // is in, but not feedback and bookmark ... always highlighted on any
@@ -1222,13 +1546,22 @@ function markRealisedRows(doc, rowId){
     // The ∀ lights with its block like the 📣, in its status colour.
     "html.fa-bp .block-actions:hover>.ba-lean,html.fa-bp .ba-lean:focus-visible,html.fa-bp .ba-lean[aria-expanded=true],html.fa-bp :not(.main-content,.fa-doc,main):hover>.block-actions>.ba-lean,html.fa-bp p:has(+.fa-blk:hover)>.block-actions>.ba-lean" + ON +
     "html.fa-bp .block-actions>.ba-lean{font-weight:700;font-family:serif}html.fa-bp .ba-lean[data-status=compiled]{color:#2e7d32}html.fa-bp .ba-lean[data-status=drafted]{color:#6a1b9a}html.fa-bp .ba-lean[data-status=stubbed]{color:#c62828}" +
+    ":root[data-fa-scheme=dark] .ba-lean[data-status=compiled]{color:#81c784}:root[data-fa-scheme=dark] .ba-lean[data-status=drafted]{color:#ce93d8}:root[data-fa-scheme=dark] .ba-lean[data-status=stubbed]{color:#ef9a9a}" +
+    // The 📖 badge lights with its block like the ∀.
+    "html.fa-bp .block-actions:hover>.ba-refs,html.fa-bp .ba-refs:focus-visible,html.fa-bp .ba-refs[aria-expanded=true],html.fa-bp :not(.main-content,.fa-doc,main):hover>.block-actions>.ba-refs,html.fa-bp p:has(+.fa-blk:hover)>.block-actions>.ba-refs" + ON +
+    ".ba-refs svg{width:1em;height:1em;vertical-align:-.12em}" +
+    // The 🐞 badge (owner, 2026-12-27) lights with its block like the 📖, and
+    // carries the number of open work items about the block.
+    "html.fa-bp .block-actions:hover>.ba-work,html.fa-bp .ba-work:focus-visible,html.fa-bp .ba-work[aria-expanded=true],html.fa-bp :not(.main-content,.fa-doc,main):hover>.block-actions>.ba-work,html.fa-bp p:has(+.fa-blk:hover)>.block-actions>.ba-work" + ON +
+    "html.fa-bp .block-actions>.ba-work{width:auto;min-width:20px;white-space:nowrap}.ba-work .ba-wn{font-size:.72em;font-weight:700;margin-left:1px;vertical-align:.15em}.ba-work[data-bugs] .ba-wn{color:#c62828}:root[data-fa-scheme=dark] .ba-work[data-bugs] .ba-wn{color:#ef9a9a}" +
+    ".bp-work{list-style:none;padding:0;margin:.3em 0}.bp-work li{margin:.35em 0;line-height:1.35}.bp-work .bp-chip{margin-left:.35em}.bp-work-id{font-family:monospace;font-size:.85em;opacity:.75;margin-right:.35em}" +
     "html.fa-bp .block-actions:hover>.ba-bookmark,html.fa-bp .ba-bookmark:focus-visible,html.fa-bp .ba-bookmark[aria-pressed=true],html.fa-bp :not(.main-content,.fa-doc,main):hover>.block-actions>.ba-bookmark,html.fa-bp p:has(+.fa-blk:hover)>.block-actions>.ba-bookmark" + ON +
     // Owner, 2026-11-08: "pin icon does not get highlighted on hover". A
     // pressed 🔖 is always in full colour, so hovering it changed nothing.
     // Every gutter icon now lights a tinted tile under the pointer, pressed
     // or not, so the one you are about to press is always the one that shows.
-    "html.fa-bp .block-actions>.ba-trigger,html.fa-bp .block-actions>.ba-bookmark,html.fa-bp .block-actions>.ba-lean,html.fa-bp .main-content .anchor-heading{border-radius:5px;transition:background-color .12s}" +
-    "html.fa-bp .block-actions>.ba-trigger:hover,html.fa-bp .block-actions>.ba-bookmark:hover,html.fa-bp .block-actions>.ba-lean:hover,html.fa-bp .main-content .anchor-heading:hover{opacity:1;filter:none;background:color-mix(in srgb,var(--link,#0b5cad) 18%,transparent)}" +
+    "html.fa-bp .block-actions>.ba-trigger,html.fa-bp .block-actions>.ba-bookmark,html.fa-bp .block-actions>.ba-lean,html.fa-bp .block-actions>.ba-refs,html.fa-bp .block-actions>.ba-work,html.fa-bp .main-content .anchor-heading{border-radius:5px;transition:background-color .12s}" +
+    "html.fa-bp .block-actions>.ba-trigger:hover,html.fa-bp .block-actions>.ba-bookmark:hover,html.fa-bp .block-actions>.ba-lean:hover,html.fa-bp .block-actions>.ba-refs:hover,html.fa-bp .block-actions>.ba-work:hover,html.fa-bp .main-content .anchor-heading:hover{opacity:1;filter:none;background:color-mix(in srgb,var(--link,#0b5cad) 18%,transparent)}" +
     // Owner, 2026-11-09: "no indication if a bookmark has been selected or
     // not". Hovering a block lights every gutter icon in full colour, so a
     // pressed 🔖 looked the same as one that was not. A pressed 🔖 now keeps
@@ -1257,9 +1590,10 @@ function markRealisedRows(doc, rowId){
     // text and off the right edge of the window (smart-trust-demo, 11-11).
     "html.fa-bp .main-content .fa-sec-actions{right:-3rem;margin:0}" +
     "html.fa-bp .fa-page-main.main-content:has(>.fa-sec-actions){margin-right:3.25rem}" +
-    "html.fa-bp .block-actions>.ba-trigger,html.fa-bp .block-actions>.ba-bookmark,html.fa-bp .block-actions>.ba-lean{width:30px;height:30px;font-size:20px}" +
-    "html.fa-bp .block-actions>.ba-trigger .ba-n{top:-5px;right:-8px;font-size:12px;padding:0 4px}}" +
+    "html.fa-bp .block-actions>.ba-trigger,html.fa-bp .block-actions>.ba-bookmark,html.fa-bp .block-actions>.ba-lean,html.fa-bp .block-actions>.ba-refs,html.fa-bp .block-actions>.ba-work{width:30px;height:30px;font-size:20px}" +
+    "html.fa-bp .block-actions>.ba-trigger .ba-n{top:-5px;right:-8px;font-size:12px;padding:0 4px}html.fa-bp .main-content .block-actions>.ba-lean,html.fa-bp .main-content .block-actions>.ba-refs,html.fa-bp .main-content .block-actions>.ba-work{height:22px;line-height:22px;font-size:16px}html.fa-bp .block-actions>.ba-work{width:auto;min-width:30px}}" +
     "html.fa-bp .main-content .fa-hot>.anchor-heading svg,html.fa-bp .main-content :hover>.anchor-heading svg,html.fa-bp .main-content .anchor-heading:focus svg" + ON +
+    ".fa-block-panel a[data-fa-link][hidden]{display:none}" +
     ".fa-block-panel .bp-copy{font:inherit;font-size:.82rem;margin:.1rem .35rem .3rem 0;padding:.3rem .6rem;border:1px solid #8886;border-radius:6px;background:none;color:inherit;cursor:pointer}" +
     ".fa-block-panel .bp-copy.ba-copied,.fa-block-panel .bp-bookmark[aria-pressed=true]{border-color:#2e7d32;background:#2e7d32;color:#fff}" +
     ".fa-block-panel .bp-pane{margin-top:1rem}.fa-block-panel .bp-pane>h4{margin:0 0 .3rem;font-size:.9rem}" +
@@ -1279,7 +1613,7 @@ function markRealisedRows(doc, rowId){
   // to the whole window and ⤡ brings it back. The ∀ no longer opens its own
   // panel: it is the Lean pane, and the 🔖 and 🔗 are tray buttons.
   // Panes after "edit", in this order, when the block has them.
-  const TAIL = ["refs", "languages", "qa", "lean"];
+  const TAIL = ["refs", "work", "languages", "qa", "lean"];
   let panel = null, home = null, moved = null, state = null, full = false;
   const titleOf = (box) => {
     if (box.dataset.sec) return box.dataset.sec;
@@ -1325,7 +1659,7 @@ function markRealisedRows(doc, rowId){
     const t = [];
     if (box.querySelector(":scope > a[data-fa-link]")) t.push("edit");
     for (const k of TAIL) if (panes[k] && panes[k].render && (!panes[k].has || panes[k].has(box))) t.push(k);
-    for (const b of box.querySelectorAll(":scope > .ba-ic:not(.ba-link):not(.ba-bookmark):not(.ba-lean)")) {
+    for (const b of box.querySelectorAll(":scope > .ba-ic:not(.ba-link):not(.ba-bookmark):not(.ba-lean):not(.ba-refs):not(.ba-work)")) {
       const k = b.dataset.pane;
       if (k && k !== "edit" && panes[k] && panes[k].render && !t.includes(k)) t.push(k);
     }
@@ -1336,14 +1670,20 @@ function markRealisedRows(doc, rowId){
   const renderEdit = (box, body) => {
     fill(box);
     ready(box);
+    const kinds = (config() || {}).feedbackKinds || [];
+    const kindOf = (id) => kinds.find((k) => "kind:" + k.name === id);
     for (const a of box.querySelectorAll(":scope > a[data-fa-link]")) {
-      const e = EXPLAIN[a.dataset.faLink];
+      const k = kindOf(a.dataset.faLink);
+      const e = k ? [k.heading, k.explain] : EXPLAIN[a.dataset.faLink];
       if (!e || a.dataset.bpDone) continue;
       a.dataset.bpDone = "1";
       a.replaceChildren(el("b", { textContent: e[0] }), el("small", { textContent: e[1] }));
     }
     const links = Array.from(box.querySelectorAll(":scope > a[data-fa-link]"));
-    links.sort((a, b) => ORDER.indexOf(a.dataset.faLink) - ORDER.indexOf(b.dataset.faLink)).forEach((a) => box.append(a));
+    // The ✍ editor first, then each feedback kind in the folio's order, then
+    // the generic 📣 (hidden when there are kinds), then ✎ edit for editors.
+    const rank = (a) => { const i = kinds.findIndex((k) => "kind:" + k.name === a.dataset.faLink); return i >= 0 ? 1 + i / 100 : ORDER.indexOf(a.dataset.faLink); };
+    links.sort((a, b) => rank(a) - rank(b)).forEach((a) => box.append(a));
     box.querySelectorAll(":scope > .ba-existing, :scope > .fa-sec-qa").forEach((s) => box.append(s));
     home = el("span", { hidden: true });
     box.parentNode.insertBefore(home, box);
@@ -1374,7 +1714,7 @@ function markRealisedRows(doc, rowId){
     x.setAttribute("aria-label", "Close");
     x.onclick = close;
     const head = el("div", { className: "bp-head" }, [
-      el("div", { className: "bp-tt" }, [el("h3", { textContent: titleOf(box) || label }), el("div", { className: "bp-sub", textContent: box.classList.contains("fa-page-actions") ? "This page" : label })]), exp, x]);
+      el("div", { className: "bp-tt" }, [el("h3", { textContent: titleOf(box) || label }), el("div", { className: "bp-sub", textContent: label })]), exp, x]);
     const tray = el("div", { className: "bp-tray", role: "tablist" });
     tray.setAttribute("aria-label", "Actions on this block");
     for (const k of tabs) {
@@ -1484,7 +1824,7 @@ function markRealisedRows(doc, rowId){
   // The one icon a block shows: 📣 when it has links, else the first pane's
   // own icon. The 📣 carries the count of the other panes (public comments).
   const retrigger = (box) => {
-    const ics = Array.from(box.querySelectorAll(":scope > .ba-ic:not(.ba-link):not(.ba-bookmark):not(.ba-lean)"));
+    const ics = Array.from(box.querySelectorAll(":scope > .ba-ic:not(.ba-link):not(.ba-bookmark):not(.ba-lean):not(.ba-refs):not(.ba-work)"));
     // Owner, 2026-12-04: "all RHS icons going into single icon w/ complex
     // panel ... should be condensed". The ∀ and 🔖 no longer show beside the
     // block; the one trigger opens a panel holding them. A block with a Lean
@@ -1509,6 +1849,7 @@ function markRealisedRows(doc, rowId){
       if (!bn) { bn = el("b", { className: "ba-n" }); t.append(bn); }
       bn.textContent = String(n);
       t.title = panes.edit.title + " (" + n + " comment" + (n === 1 ? "" : "s") + ")";
+      bn.title = n + " public comment" + (n === 1 ? "" : "s") + " on this block";
     } else if (bn) bn.remove();
   };
   // 🔗 Link (owner, 2026-11-02: "should be an anchor link (on right icon
@@ -1539,6 +1880,49 @@ function markRealisedRows(doc, rowId){
     b.append(el("span", { textContent: "∀" }));
     box.insertBefore(b, box.querySelector(":scope > .ba-bookmark"));
     retrigger(box);
+  };
+  // 📖 References badge (owner, 2026-12-15: "biblio does not look like a
+  // book"): under the ⋮ for a block that cites a source, drawn as a book
+  // outline in the text colour so it reads at gutter size in either scheme.
+  // It opens the References pane, as the tab of that name does.
+  const BOOK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3.6C6.6 2.6 4.6 2.3 2 2.5v10c2.6-.2 4.6.1 6 1.1 1.4-1 3.4-1.3 6-1.1v-10c-2.6-.2-4.6.1-6 1.1zM8 3.6v10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  const refsIcon = (box) => {
+    if (box.querySelector(":scope > .ba-refs")) return;
+    const n = refsOf(box).length;
+    if (!n) return;
+    const t = n === 1 ? "References: the source this block cites" : "References: the " + n + " sources this block cites";
+    const b = el("button", { className: "ba-ic ba-refs", type: "button", title: t });
+    b.dataset.pane = "refs";
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-label", t);
+    const g = el("span", {});
+    g.innerHTML = BOOK_SVG;
+    b.append(g);
+    box.insertBefore(b, box.querySelector(":scope > .ba-bookmark"));
+  };
+  // 🐞 badge under the ⋮ (owner, 2026-12-27: "badging for the number of
+  // bugs"): the number of open work items about the block, red when any is a
+  // bug. Placed after the 📖 and before the 🔖; it opens the Bugs pane.
+  const workIcon = (box) => {
+    const items = workOf(box.dataset.block);
+    if (!items.length || box.querySelector(":scope > .ba-work")) return;
+    const nb = workBugs(items);
+    const t = "Work items: " + items.length + " open" + (nb ? " (" + nb + (nb === 1 ? " bug" : " bugs") + ")" : "");
+    const b = el("button", { className: "ba-ic ba-work", type: "button", title: t });
+    b.dataset.pane = "work";
+    if (nb) b.dataset.bugs = String(nb);
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-label", t);
+    b.append(el("span", { textContent: "🐞" }), el("b", { className: "ba-wn", textContent: String(items.length) }));
+    box.insertBefore(b, box.querySelector(":scope > .ba-bookmark"));
+    if (!box.querySelector(":scope > .ba-trigger")) icon(box, "menu");
+  };
+  const workIcons = (root) => {
+    if (!workSrc() || !(root || document).querySelector(".block-actions[data-block]")) return;
+    workLoad().then(() => {
+      if (!workData) return;
+      for (const box of (root || document).querySelectorAll(".block-actions[data-block]")) if (!box.closest(".fa-block-panel")) workIcon(box);
+    });
   };
   const copyLink = (b) => {
     const url = location.href.replace(/#.*$/, "") + "#" + encodeURIComponent(b.dataset.anchor).replace(/%3A/g, ":").replace(/%2F/g, "/");
@@ -1626,42 +2010,9 @@ function markRealisedRows(doc, rowId){
     try { const m = JSON.parse(d.textContent); return m && m.blob ? m : null; } catch { return null; }
   };
   const norm = (s) => String(s).toLowerCase().replace(/&[a-z]+;/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
-  // A block page brings the panel's styles with its blocks; a plain page
-  // brings none, so the panel would render unstyled at the page's foot.
-  const panelCss = () => {
-    if (!document.getElementById("fa-bp-panel-css"))
-      // Before this runtime's own rules, which refine these and must win.
-      (document.head || document.documentElement).insertBefore(el("style", { id: "fa-bp-panel-css", textContent: "\nhtml.fa-bp .block-actions { display:flex; flex-direction:column; gap:4px; align-items:flex-end; font-size:.8rem; opacity:.3; }\nhtml.fa-bp .block-actions:hover, html.fa-bp .block-actions:focus-within, html.fa-bp *:hover > .block-actions, html.fa-bp p:hover + .block-actions { opacity:1; }\nhtml.fa-bp .block-actions > a, html.fa-bp .block-actions > .ba-existing { display:none; }\n.ba-ic { position:relative; width:28px; height:28px; padding:0; border:1px solid #8885; border-radius:7px; background:color-mix(in srgb, currentColor 5%, transparent); color:inherit; font-size:14px; line-height:1; cursor:pointer; }\n.ba-ic:hover, .ba-ic:focus-visible, .ba-ic[aria-expanded=\"true\"] { border-color:var(--link,#0b5cad); }\n.ba-ic[aria-expanded=\"true\"] { background:var(--link,#0b5cad); color:#fff; }\n.ba-ic .ba-n { position:absolute; top:-6px; right:-8px; min-width:1.1em; padding:1px 4px; border-radius:8px; background:#b35900; color:#fff; font:700 10px/1.2 sans-serif; }\n.fa-block-panel { position:fixed; top:var(--fa-staging-offset,0px); right:0; bottom:0; z-index:2147482000; width:min(380px,92vw); overflow-y:auto; box-sizing:border-box; padding:14px 18px;\n  background:var(--body-background-color,Canvas); color:var(--body-text-color,CanvasText); border-left:1px solid #8886; box-shadow:-8px 0 24px #0003;\n  font-size:.88rem; line-height:1.45; transform:translateX(105%); transition:transform .16s ease; }\n.fa-block-panel.open { transform:none; }\n@media (prefers-reduced-motion:reduce) { .fa-block-panel { transition:none; } }\n.fa-block-panel .bp-tabs { display:flex; gap:6px; margin:0 2rem .6rem 0; }\n.fa-block-panel .bp-x { position:absolute; top:10px; right:12px; border:0; background:none; color:inherit; font-size:18px; cursor:pointer; opacity:.7; }\n.fa-block-panel h3 { margin:.2rem 0 .1rem; font-size:1rem; }\n.fa-block-panel .bp-sub { opacity:.7; font-size:.8rem; margin-bottom:.6rem; }\nhtml.fa-bp .fa-block-panel .block-actions { float:none; display:block; opacity:1; white-space:normal; font-size:inherit; margin:0; }\nhtml.fa-bp .fa-block-panel .block-actions > a { display:block; margin:.5rem 0; padding:.55rem .7rem; border:1px solid #8885; border-radius:8px; text-decoration:none; }\n.fa-block-panel .block-actions > a:hover { border-color:var(--link,#0b5cad); }\n.fa-block-panel .block-actions > a small { display:block; margin-top:.15rem; color:var(--body-text-color,#555); opacity:.85; font-size:.8rem; }\n.fa-block-panel .block-actions > .ba-existing { display:block; margin:.5rem 0; }\nhtml.fa-bp .fa-block-panel .block-actions > .ba-existing { display:block; }\n.fa-block-panel .block-actions > .ba-ic { display:none; }\n" }), document.getElementById("fa-bp-link-css"));
-  };
-  // ── THE PAGE'S OWN BOX, ON ITS TITLE ────────────────────────────────────
-  // Owner, 2026-12-05 (bean qou-ufju): the row under a page's title (its
-  // languages, translation QA and details) and the page's "✎ Edit · Source ·
-  // 📣 Feedback" line "can all be in right panel". So a page that has either
-  // gets one box on its h1, in the gutter like a section's: the line's links
-  // become the panel's Improve pane, the badges its Languages pane, and
-  // neither stays in the text. A block page (.fa-doc) has its own boxes.
-  const pageBox = () => {
-    const main = document.querySelector(".main-content");
-    if (!main || main.querySelector(".fa-doc, .fa-page-actions")) return;
-    const h = main.querySelector("h1");
-    const chrome = main.querySelector("p.block-actions.fa-source-chrome");
-    if (!h || h.closest(".fa-block-panel, nav") || (!chrome && !pageBadges())) return;
-    if (!h.id) h.id = "fa-page-top";
-    const box = el("span", { className: "block-actions fa-sec-actions fa-page-actions" });
-    box.dataset.block = h.id;
-    box.dataset.sec = h.textContent.trim();
-    if (chrome) {
-      for (const a of chrome.querySelectorAll("a[data-fa-link], a.ba-suggest")) box.append(a);
-      chrome.remove();
-    }
-    h.classList.add("fa-sec-h");
-    h.after(box);
-    document.documentElement.classList.add("fa-bp-pagebox");
-    panelCss();
-  };
   const sectionBoxes = () => {
     const main = document.querySelector(".main-content");
-    if (!main || main.querySelector(".fa-doc, .block-actions:not(.fa-page-actions)")) return;
+    if (!main || main.querySelector(".fa-doc, .block-actions")) return;
     const ig = igLines();
     const own = ig ? null : pageLines();
     const ghRepo = ig ? (/^https:\/\/github\.com\/([^/]+\/[^/]+)/.exec(ig.blob) || [])[1] || "" : "";
@@ -1669,7 +2020,7 @@ function markRealisedRows(doc, rowId){
     const used = {};
     let made = false;
     for (const h of main.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]")) {
-      if (h.closest(".fa-block-panel, nav") || h.classList.contains("fa-sec-h")) continue;
+      if (h.closest(".fa-block-panel, nav")) continue;
       if (ig ? !/^H[1-6]$/.test(h.tagName) : (!h.querySelector(":scope > .anchor-heading") || /^H[56]$/.test(h.tagName))) continue;
       const sec = h.textContent.trim();
       const box = el("span", { className: "block-actions fa-sec-actions" });
@@ -1736,7 +2087,9 @@ function markRealisedRows(doc, rowId){
     }
     // A block page brings the panel's styles with its blocks; a plain page
     // brings none, so the panel would render unstyled at the page's foot.
-    if (made) panelCss();
+    if (made && !document.getElementById("fa-bp-panel-css"))
+      // Before this runtime's own rules, which refine these and must win.
+      (document.head || document.documentElement).insertBefore(el("style", { id: "fa-bp-panel-css", textContent: "\nhtml.fa-bp .block-actions { display:flex; flex-direction:column; gap:4px; align-items:flex-end; font-size:.8rem; opacity:.3; }\nhtml.fa-bp .block-actions:hover, html.fa-bp .block-actions:focus-within, html.fa-bp *:hover > .block-actions, html.fa-bp p:hover + .block-actions { opacity:1; }\nhtml.fa-bp .block-actions > a, html.fa-bp .block-actions > .ba-existing { display:none; }\n.ba-ic { position:relative; width:28px; height:28px; padding:0; border:1px solid #8885; border-radius:7px; background:color-mix(in srgb, currentColor 5%, transparent); color:inherit; font-size:14px; line-height:1; cursor:pointer; }\n.ba-ic:hover, .ba-ic:focus-visible, .ba-ic[aria-expanded=\"true\"] { border-color:var(--link,#0b5cad); }\n.ba-ic[aria-expanded=\"true\"] { background:var(--link,#0b5cad); color:#fff; }\n.ba-ic .ba-n { position:absolute; top:-6px; right:-8px; min-width:1.1em; padding:1px 4px; border-radius:8px; background:#b35900; color:#fff; font:700 10px/1.2 sans-serif; }\n.fa-block-panel { position:fixed; top:var(--fa-staging-offset,0px); right:0; bottom:0; z-index:2147482000; width:min(380px,92vw); overflow-y:auto; box-sizing:border-box; padding:14px 18px;\n  background:var(--body-background-color,Canvas); color:var(--body-text-color,CanvasText); border-left:1px solid #8886; box-shadow:-8px 0 24px #0003;\n  font-size:.88rem; line-height:1.45; transform:translateX(105%); transition:transform .16s ease; }\n.fa-block-panel.open { transform:none; }\n@media (prefers-reduced-motion:reduce) { .fa-block-panel { transition:none; } }\n.fa-block-panel .bp-tabs { display:flex; gap:6px; margin:0 2rem .6rem 0; }\n.fa-block-panel .bp-x { position:absolute; top:10px; right:12px; border:0; background:none; color:inherit; font-size:18px; cursor:pointer; opacity:.7; }\n.fa-block-panel h3 { margin:.2rem 0 .1rem; font-size:1rem; }\n.fa-block-panel .bp-sub { opacity:.7; font-size:.8rem; margin-bottom:.6rem; }\nhtml.fa-bp .fa-block-panel .block-actions { float:none; display:block; opacity:1; white-space:normal; font-size:inherit; margin:0; }\nhtml.fa-bp .fa-block-panel .block-actions > a { display:block; margin:.5rem 0; padding:.55rem .7rem; border:1px solid #8885; border-radius:8px; text-decoration:none; }\n.fa-block-panel .block-actions > a:hover { border-color:var(--link,#0b5cad); }\n.fa-block-panel .block-actions > a small { display:block; margin-top:.15rem; color:var(--body-text-color,#555); opacity:.85; font-size:.8rem; }\n.fa-block-panel .block-actions > .ba-existing { display:block; margin:.5rem 0; }\nhtml.fa-bp .fa-block-panel .block-actions > .ba-existing { display:block; }\n.fa-block-panel .block-actions > .ba-ic { display:none; }\n" }), document.getElementById("fa-bp-link-css"));
   };
   const icons = (root) => {
     const r = root || document;
@@ -1754,11 +2107,13 @@ function markRealisedRows(doc, rowId){
       }
       if (label) bookmarkIcon(box, label);
       leanIcon(box);
+      refsIcon(box);
       // A block with no links and no layer pane still gets its one icon when
       // it has a Lean declaration or quality checks to show.
       if (!box.querySelector(":scope > .ba-trigger") && (box.dataset.lean || (label && qaBase()))) icon(box, "menu");
     }
     qaDots(r);
+    workIcons(r);
   };
   // The heading whose section the pointer is in: walk up to the document's
   // top level, then back to the nearest heading before it.
@@ -1878,14 +2233,51 @@ function markRealisedRows(doc, rowId){
     e.preventDefault();
     state.step(e.key === "ArrowLeft" ? -1 : 1);
   });
+  // ── THE PAGE'S OWN ⋮, AT ITS TITLE ────────────────────────────────────
+  // Owner, 2026-12-15: "triple dots to hard to see. also not on the top of
+  // the paper. I also don't want this translation detail in paper title area
+  // b/c should be under [...]". Every ⋮ is drawn at full strength in the text
+  // colour, heavier and larger; the document's title gets a ⋮ of its own,
+  // which opens the panel on the page's languages and translation QA; and
+  // once that ⋮ is there the page's translation badges are no longer drawn
+  // under the title: the Languages pane is where they are read (it moves them
+  // in, `panes.languages`).
+  const PAGE_MENU_CSS =
+    "html.fa-bp .block-actions>.ba-trigger{opacity:1;font-weight:900;font-size:17px;color:var(--body-heading-color,currentColor)}" +
+    "html.fa-bp .fa-title-menu{float:right;margin:.1em 0 0 .5rem;width:32px;height:32px;padding:0;border:0;border-radius:5px;background:none;color:inherit;font:900 22px/1 system-ui,sans-serif;cursor:pointer}" +
+    "html.fa-bp .fa-title-menu:hover{background:color-mix(in srgb,var(--link,#0b5cad) 18%,transparent)}" +
+    "html.fa-bp .fa-title-menu:focus-visible{outline:2px solid var(--link,#0b5cad);outline-offset:1px}" +
+    "html.fa-bp.fa-bp-title-menu .fa-translation-badges:not(.bp-body .fa-translation-badges){display:none}";
+  const firstBox = () => Array.from(document.querySelectorAll(".block-actions[data-block]")).find((b) => !b.closest(".fa-block-panel, nav, .side-bar") && tabsOf(b).length);
+  const titleMenu = () => {
+    const h = document.querySelector(".main-content h1, .fa-doc h1, main h1");
+    if (!h || h.querySelector(".fa-title-menu") || h.closest(".fa-block-panel, nav, .side-bar") || !firstBox()) return;
+    const name = (h.textContent || "").replace(/\s+/g, " ").trim();
+    const b = el("button", { className: "fa-title-menu", type: "button", textContent: "⋮", title: "This page: its languages and translation QA" });
+    b.setAttribute("aria-label", "Actions on this page: languages and translation QA");
+    b.setAttribute("aria-haspopup", "dialog");
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const box = firstBox();
+      if (!box) return;
+      open(box, tabsOf(box).includes("languages") ? "languages" : "edit", b);
+      if (!panel) return;
+      // The panel speaks for the page here, not for the block it borrowed.
+      const t = panel.querySelector(".bp-head h3"), sub = panel.querySelector(".bp-head .bp-sub");
+      if (t && name) t.textContent = name;
+      if (sub) sub.textContent = "This page";
+    };
+    h.prepend(b);
+    document.documentElement.classList.add("fa-bp-title-menu");
+  };
   if (typeof document.documentElement === "object" && document.documentElement && document.documentElement.classList) {
     document.documentElement.classList.add("fa-bp");
     if (!document.getElementById("fa-bp-link-css")) {
-      const st = el("style", { id: "fa-bp-link-css", textContent: LINK_CSS + TITLE_CSS });
+      const st = el("style", { id: "fa-bp-link-css", textContent: LINK_CSS + TITLE_CSS + PAGE_MENU_CSS });
       (document.head || document.documentElement).append(st);
     }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { pageBox(); sectionBoxes(); icons(); });
-    else { pageBox(); sectionBoxes(); icons(); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { sectionBoxes(); icons(); titleMenu(); });
+    else { sectionBoxes(); icons(); titleMenu(); }
     // A lazy page fills its blocks after load, so a page with none yet looks again.
     let dockTries = 0;
     const dock = () => {

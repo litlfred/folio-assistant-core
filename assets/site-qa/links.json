@@ -1,6 +1,6 @@
 {
  "$schema": "site-link-report/v1",
- "pages": 3064,
+ "pages": 3159,
  "unresolved": [
   {
    "page": "en/cat-harness/processes/authoring-a-document.html",
@@ -251,6 +251,14 @@
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent"
   },
   {
+   "page": "en/cat-harness/processes/ingest-classification-scheme.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent"
+  },
+  {
+   "page": "en/cat-harness/processes/ingest-classification-scheme.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-reviewer"
+  },
+  {
    "page": "en/cat-harness/processes/ingest-derive-content.html",
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent"
   },
@@ -377,6 +385,6 @@
  ],
  "selfAddress": [],
  "content": [],
- "diagrams": 41,
+ "diagrams": 42,
  "inDiagrams": []
 }

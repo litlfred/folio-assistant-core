@@ -1,6 +1,6 @@
 {
   "$schema": "folio-translation-status/v1",
-  "changedAt": "2026-12-27",
+  "changedAt": "2026-12-29",
   "scope": "cat-harness/translations",
   "tile": {
     "folio-assistant-core-translations": {

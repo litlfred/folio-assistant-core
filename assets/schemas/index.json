@@ -833,6 +833,14 @@
       "isTest": true
     },
     {
+      "module": "cat-harness-tools/schemas/formal-ref.test.ts",
+      "instance": "cat-harness-tools",
+      "name": "formal-ref.test",
+      "graphNode": "undeclared",
+      "summary": "formal-ref: a content layer hands a folio's source packages to whichever",
+      "isTest": true
+    },
+    {
       "module": "cat-harness-tools/schemas/formal-ref.ts",
       "instance": "cat-harness-tools",
       "name": "formal-ref",
@@ -1699,14 +1707,6 @@
       "isTest": true
     },
     {
-      "module": "cat-harness-tools/schemas/lean-packages.ts",
-      "instance": "cat-harness-tools",
-      "name": "lean-packages",
-      "graphNode": "schema",
-      "summary": "The `lean.ref` grammar and the package registry it resolves against.",
-      "isTest": false
-    },
-    {
       "module": "cat-harness-tools/schemas/library-structure-families.test.ts",
       "instance": "cat-harness-tools",
       "name": "library-structure-families.test",
@@ -1753,6 +1753,14 @@
       "name": "entry-extraction",
       "graphNode": "schema",
       "summary": "`<library>/<slug>/extraction.json` — which extractors ran over an entry, and",
+      "isTest": false
+    },
+    {
+      "module": "cat-harness-tools/schemas/library/entry-section-map.ts",
+      "instance": "cat-harness-tools",
+      "name": "entry-section-map",
+      "graphNode": "schema",
+      "summary": "`<library>/<slug>/section-map.json` — where an entry's OLD page sections are",
       "isTest": false
     },
     {
@@ -1848,6 +1856,14 @@
       "name": "referenced-source",
       "graphNode": "schema",
       "summary": "`referenced.json`: a library entry that RECORDS a source and holds none of",
+      "isTest": false
+    },
+    {
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "instance": "cat-harness-tools",
+      "name": "remote-data-access",
+      "graphNode": "schema",
+      "summary": "A remote data access, as one record: where a dataset came from, how it was",
       "isTest": false
     },
     {
@@ -2213,6 +2229,13 @@
       "graphNode": "none",
       "reason": "a test",
       "summary": "What a file has to SAY to be read as generator output — bean `ws99`.",
+      "isTest": true
+    },
+    {
+      "module": "cat-harness-tools/schemas/remote-data-access.test.ts",
+      "instance": "cat-harness-tools",
+      "name": "remote-data-access.test",
+      "graphNode": "undeclared",
       "isTest": true
     },
     {
@@ -3603,6 +3626,23 @@
       "isTest": false
     },
     {
+      "module": "schemas/classification-scheme.test.ts",
+      "instance": "folio-assistant-core",
+      "name": "classification-scheme.test",
+      "graphNode": "undeclared",
+      "summary": "The classification-scheme shape, and the LCC Class Q entry held in the",
+      "isTest": true
+    },
+    {
+      "module": "schemas/classification-scheme.ts",
+      "instance": "folio-assistant-core",
+      "name": "classification-scheme",
+      "graphNode": "none",
+      "reason": "the node shape; the nodes are `linked-data/<authority>/<scheme>/classification-scheme.json`",
+      "summary": "A classification scheme: a published, hierarchical subject classification",
+      "isTest": false
+    },
+    {
       "module": "schemas/dublin-core-render.test.ts",
       "instance": "folio-assistant-core",
       "name": "dublin-core-render.test",
@@ -3752,6 +3792,23 @@
       "name": "library-ref",
       "graphNode": "schema",
       "summary": "A reference to an L1 source — in this layer, or in another one.",
+      "isTest": false
+    },
+    {
+      "module": "schemas/linked-classification.test.ts",
+      "instance": "folio-assistant-core",
+      "name": "linked-classification.test",
+      "graphNode": "undeclared",
+      "summary": "The linked-classification shape, and the LCC Class Q graph read from",
+      "isTest": true
+    },
+    {
+      "module": "schemas/linked-classification.ts",
+      "instance": "folio-assistant-core",
+      "name": "linked-classification",
+      "graphNode": "none",
+      "reason": "the node shape; the nodes are `linked-data/<scheme>/<id>.linked-classification.json`",
+      "summary": "A linked classification: a published classification read from its",
       "isTest": false
     },
     {
@@ -14897,6 +14954,18 @@
           }
         },
         {
+          "name": "tracking",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Work items on this block — see `BlockBase.tracking` in `schemas/types.ts`."
+        },
+        {
           "name": "cites",
           "type": "z.array(z.string()).optional()",
           "optional": true,
@@ -15071,6 +15140,17 @@
         },
         {
           "name": "partTitle",
+          "type": "z.string().trim().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "partSummary",
           "type": "z.string().trim().min(1).optional()",
           "optional": true,
           "array": false,
@@ -15325,6 +15405,17 @@
         {
           "name": "requires",
           "type": "z.array(z.string()).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "consumers",
+          "type": "z.array(z.string().min(1)).optional()",
           "optional": true,
           "array": true,
           "card": "0..*",
@@ -16800,6 +16891,17 @@
           "array": false,
           "card": "0..1",
           "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "renamedFrom",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
           "links": {
             "string": "https://zod.dev/api#strings"
           }
@@ -30104,6 +30206,14 @@
             "string": "https://zod.dev/api#strings"
           },
           "doc": "Failure message for {@link refPattern}, in the layer's own vocabulary."
+        },
+        {
+          "name": "packages",
+          "type": "{ /** Take the folio's list, replacing any earlier one. */ configure(list: readonly unknown[]): void; /** Whether a fol…",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "doc": "The source packages a folio declares to this formalism (for the Lean"
         }
       ],
       "extendsNames": [],
@@ -54772,121 +54882,6 @@
       "exported": true
     },
     {
-      "id": "cat-harness-tools/schemas/lean-packages.ts#LeanPackage",
-      "name": "LeanPackage",
-      "module": "cat-harness-tools/schemas/lean-packages.ts",
-      "kind": "interface",
-      "doc": "The `lean.ref` grammar and the package registry it resolves against.",
-      "fields": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          },
-          "doc": "Short-form package name used in `lean.ref` URI prefixes."
-        },
-        {
-          "name": "paperDir",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          },
-          "doc": "Paper directory under `folio/` (where the `.ts`/`.md` siblings live)."
-        },
-        {
-          "name": "lakeRoot",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          },
-          "doc": "Path to the paper's Lake package root, relative to repo root."
-        },
-        {
-          "name": "lib",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          },
-          "doc": "Default `[[lean_lib]]` name (module root, e.g. \"MyPaper\")."
-        }
-      ],
-      "extendsNames": [],
-      "values": [],
-      "refs": [],
-      "unresolved": [],
-      "external": [],
-      "source": "typescript",
-      "exported": true
-    },
-    {
-      "id": "cat-harness-tools/schemas/lean-packages.ts#ParsedLeanRef",
-      "name": "ParsedLeanRef",
-      "module": "cat-harness-tools/schemas/lean-packages.ts",
-      "kind": "interface",
-      "fields": [
-        {
-          "name": "package",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          }
-        },
-        {
-          "name": "decl",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          }
-        },
-        {
-          "name": "module",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          }
-        },
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "array": false,
-          "card": "1..1",
-          "links": {
-            "string": "https://zod.dev/api#strings"
-          }
-        }
-      ],
-      "extendsNames": [],
-      "values": [],
-      "refs": [],
-      "unresolved": [],
-      "external": [],
-      "source": "typescript",
-      "exported": true
-    },
-    {
       "id": "cat-harness-tools/schemas/library/archive-contents.ts#ArchiveContents",
       "name": "ArchiveContents",
       "module": "cat-harness-tools/schemas/library/archive-contents.ts",
@@ -56563,6 +56558,221 @@
       "exported": true
     },
     {
+      "id": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMap",
+      "name": "SectionMap",
+      "module": "cat-harness-tools/schemas/library/entry-section-map.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapPageSchema",
+      "name": "SectionMapPageSchema",
+      "module": "cat-harness-tools/schemas/library/entry-section-map.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "page",
+          "type": "z.number().int().positive()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "The PDF page, 1-based."
+        },
+        {
+          "name": "sections",
+          "type": "z.array(z.string().min(1))",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The new sections covering the page, in reading order. Empty when none does (a page no section holds)."
+        },
+        {
+          "name": "blocks",
+          "type": "z.array(z.string().min(1))",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Their prose blocks, `library/<slug>/blocks/prose-…`, in the same order."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapSchema",
+      "name": "SectionMapSchema",
+      "module": "cat-harness-tools/schemas/library/entry-section-map.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(SECTION_MAP_SCHEMA_ID)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "SECTION_MAP_SCHEMA_ID"
+        },
+        {
+          "name": "doc_id",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "at",
+          "type": "z.string().regex(/^\\d{4}-\\d{2}-\\d{2}/)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "ISO date the map was built."
+        },
+        {
+          "name": "from",
+          "type": "z .object({ granularity: z.literal(\"page\"), /** Old page sections read. */ sections: z.number().int().nonnegative(), /*…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "z .object({ granularity: literal(\"page\"), /** Old page sections read. */ sections: number().int().nonnegative(), /*…",
+          "doc": "The split the old citations were made against."
+        },
+        {
+          "name": "pages",
+          "type": "z.record(z.string().regex(OLD_PAGE_ID), SectionMapPageSchema)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "record",
+          "links": {
+            "record": "https://zod.dev/api#records"
+          },
+          "doc": "Keyed by the old section id (`page-012`)."
+        },
+        {
+          "name": "sentences",
+          "type": "z.record(z.string().regex(SENTENCE_LOCATION), SectionMapSentenceSchema)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "record",
+          "links": {
+            "record": "https://zod.dev/api#records"
+          },
+          "doc": "Keyed by the old location (`p12:s3`)."
+        },
+        {
+          "name": "unmatched",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "Old sentences with no matching new sentence."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapPageSchema",
+        "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapSentenceSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "OLD_PAGE_ID",
+        "SECTION_MAP_SCHEMA_ID",
+        "SENTENCE_LOCATION",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapSentenceSchema",
+      "name": "SectionMapSentenceSchema",
+      "module": "cat-harness-tools/schemas/library/entry-section-map.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "section",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "sentence",
+          "type": "z.number().int().positive()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "1-based, as `sentencesOf` numbers the section's text."
+        },
+        {
+          "name": "match",
+          "type": "z.literal(\"part\").optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "\"part\"",
+          "doc": "Absent: the same sentence. `part`: one holds the other, at least 20"
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
       "id": "cat-harness-tools/schemas/library/glossary-ledger.ts#LedgerEntrySchema",
       "name": "LedgerEntrySchema",
       "module": "cat-harness-tools/schemas/library/glossary-ledger.ts",
@@ -58115,11 +58325,20 @@
           "array": true,
           "card": "0..*",
           "utype": "RealisedStatementSchema[]"
+        },
+        {
+          "name": "overview",
+          "type": "RealisationOverviewSchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "RealisationOverviewSchema"
         }
       ],
       "extendsNames": [],
       "values": [],
       "refs": [
+        "cat-harness-tools/schemas/library/library-realisation.ts#RealisationOverviewSchema",
         "cat-harness-tools/schemas/library/library-realisation.ts#RealisedStatementSchema"
       ],
       "unresolved": [],
@@ -58127,6 +58346,111 @@
         "LIBRARY_REALISATION_SCHEMA_ID",
         "z"
       ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/library-realisation.ts#OverviewRowSchema",
+      "name": "OverviewRowSchema",
+      "module": "cat-harness-tools/schemas/library/library-realisation.ts",
+      "kind": "zod-object",
+      "doc": "One numbered statement of the entry: its number, kind and pages, never its text.",
+      "fields": [
+        {
+          "name": "claim",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "kind",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "number",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "pages",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "block",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "status",
+          "type": "OverviewStatusSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "lean",
+          "type": "z .array(z.object({ name: z.string().min(1), status: z.string().optional(), href: z.string().optional() }).passthrough(…",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "z .array(object({ name: string().min(1), status: string().optional(), href: string().optional() }).passthrough(…",
+          "doc": "The forms that name it: linked when the producer knows their page; `unconfirmed` for an ingest-time match."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "cat-harness-tools/schemas/library/library-realisation.ts#OverviewStatusSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/library-realisation.ts#OverviewStatusSchema",
+      "name": "OverviewStatusSchema",
+      "module": "cat-harness-tools/schemas/library/library-realisation.ts",
+      "kind": "zod-enum",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
       "source": "zod",
       "exported": true
     },
@@ -58159,6 +58483,79 @@
       "refs": [],
       "unresolved": [],
       "external": [],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/library-realisation.ts#RealisationOverview",
+      "name": "RealisationOverview",
+      "module": "cat-harness-tools/schemas/library/library-realisation.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/library-realisation.ts#RealisationOverviewSchema",
+      "name": "RealisationOverviewSchema",
+      "module": "cat-harness-tools/schemas/library/library-realisation.ts",
+      "kind": "zod-object",
+      "doc": "Every statement of the entry with how far it has got, not only the realised",
+      "fields": [
+        {
+          "name": "results",
+          "type": "z.array(OverviewRowSchema)",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "utype": "OverviewRowSchema[]"
+        },
+        {
+          "name": "tally",
+          "type": "z.partialRecord(OverviewStatusSchema, z.number().int().positive()).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "partialRecord(OverviewStatusSchema, number().int().positive())",
+          "doc": "Rows by status; a status with none is left out."
+        },
+        {
+          "name": "notListed",
+          "type": "z.record(z.string(), z.number().int().nonnegative()).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "record",
+          "links": {
+            "record": "https://zod.dev/api#records"
+          },
+          "doc": "Kinds counted but not listed (remarks), by kind."
+        },
+        {
+          "name": "citedBy",
+          "type": "z .object({ files: z.number().int().nonnegative(), places: z.array(z.object({ path: z.string().min(1), files: z.number(…",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "z .object({ files: number().int().nonnegative(), places: array(object({ path: string().min(1), files: number(…",
+          "doc": "Where the folio cites the entry: files, grouped by directory."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "cat-harness-tools/schemas/library/library-realisation.ts#OverviewRowSchema",
+        "cat-harness-tools/schemas/library/library-realisation.ts#OverviewStatusSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
       "source": "zod",
       "exported": true
     },
@@ -59516,6 +59913,637 @@
       "unresolved": [],
       "external": [
         "REFERENCED_SOURCE_SCHEMA_ID",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#CheckSchema",
+      "name": "CheckSchema",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.enum([ \"hash-matches-source\", \"rerun-reproduces-record\", \"row-count-matches-selection\", \"terms-recorded\", \"record-sch…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "ran",
+          "type": "z.boolean()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "boolean",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          }
+        },
+        {
+          "name": "result",
+          "type": "z.enum([\"pass\", \"fail\", \"n/a\"]).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "on",
+          "type": "IsoDate.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "IsoDate"
+        },
+        {
+          "name": "evidence",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The report the check wrote, or why it was not run."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "cat-harness-tools/schemas/library/remote-data-access.ts#IsoDate"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#DelimitedFormat",
+      "name": "DelimitedFormat",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.literal(\"delimited\")",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "\"delimited\""
+        },
+        {
+          "name": "delimiter",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "headerRow",
+          "type": "z.number().int().positive().nullable()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#FixedWidthFormat",
+      "name": "FixedWidthFormat",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.literal(\"fixed-width\")",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "\"fixed-width\""
+        },
+        {
+          "name": "layout",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The authority's own layout statement (a Fortran format, or a column table), verbatim."
+        },
+        {
+          "name": "layoutKind",
+          "type": "z.enum([\"fortran-format\", \"column-slices\", \"prose\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "headerLines",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#IsoDate",
+      "name": "IsoDate",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-scalar",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": false
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccess",
+      "name": "RemoteAccess",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "name": "RemoteAccessSchema",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(REMOTE_ACCESS_SCHEMA_ID)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "REMOTE_ACCESS_SCHEMA_ID"
+        },
+        {
+          "name": "authority",
+          "type": "z.object({ name: z.string().min(1), /** `dcat:landingPage` */ homepage: z.string().url().optional(), })",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "edition",
+          "type": "z.object({ label: z.string().min(1), /** `dcterms:issued`, when the authority states it. */ issued: IsoDate.optional(),…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "locator",
+          "type": "z.object({ /** The authority's canonical address for the data (`dcat:downloadURL`). */ primaryUrl: z.string().url(), tr…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "retrieval",
+          "type": "z .object({ retrievedAt: IsoDate.nullable(), /** Required when `retrievedAt` is null: nobody recorded it, and that is t…",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "integrity",
+          "type": "z.object({ sha256: Sha256, bytes: z.number().int().positive() })",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "terms",
+          "type": "z.object({ /** The entry's licence record, `source-licence.ts` shape. */ file: z.string().min(1), status: z.enum([\"stat…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "format",
+          "type": "SourceFormatSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "selection",
+          "type": "SelectionSchema",
+          "optional": false,
+          "array": false,
+          "card": "1..1"
+        },
+        {
+          "name": "transform",
+          "type": "z.object({ tool: z.string().min(1), /** Values are kept as decimal strings; a float anywhere in a value is a defect. */…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "output",
+          "type": "z.object({ values: z.string().min(1), tabular: z.string().min(1), rows: z.number().int().nonnegative(), })",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "checks",
+          "type": "z.array(CheckSchema)",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "utype": "CheckSchema[]"
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "cat-harness-tools/schemas/library/remote-data-access.ts#CheckSchema",
+        "cat-harness-tools/schemas/library/remote-data-access.ts#IsoDate",
+        "cat-harness-tools/schemas/library/remote-data-access.ts#SelectionSchema",
+        "cat-harness-tools/schemas/library/remote-data-access.ts#Sha256",
+        "cat-harness-tools/schemas/library/remote-data-access.ts#SourceFormatSchema",
+        "cat-harness-tools/schemas/library/remote-data-access.ts#ViaSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "REMOTE_ACCESS_SCHEMA_ID",
+        "TRANSPORTS",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#SelectionSchema",
+      "name": "SelectionSchema",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "doc": "The rows taken from the source.",
+      "fields": [
+        {
+          "name": "language",
+          "type": "z.enum([\"sql\", \"row-filter\", \"all\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "statement",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The statement or predicate itself. Absent only for `all`."
+        },
+        {
+          "name": "expectedRows",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "rationale",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Why these rows and not others. A selection nobody can justify is a fit."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#Sha256",
+      "name": "Sha256",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-scalar",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": false
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#SourceFormatSchema",
+      "name": "SourceFormatSchema",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-union",
+      "fields": [],
+      "extendsNames": [],
+      "values": [
+        "id"
+      ],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#SqliteFormat",
+      "name": "SqliteFormat",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.literal(\"sqlite\")",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "\"sqlite\""
+        },
+        {
+          "name": "tables",
+          "type": "z.array(z.string().min(1)).min(1)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The tables read; the rest of the database is not part of the record."
+        },
+        {
+          "name": "valueColumn",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The column whose text is the published value, when REAL columns are not to be trusted."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#ViaSchema",
+      "name": "ViaSchema",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "doc": "The route, when it is not the authority itself.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "z.enum([\"pypi\", \"npm\", \"crates\", \"git\", \"mirror\", \"other\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "name",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "version",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "path",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The file inside the distribution, e.g. `scipy/constants/_codata.py` or `pdg/pdg.sqlite`."
+        },
+        {
+          "name": "distributionSha256",
+          "type": "Sha256.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "Sha256",
+          "doc": "sha256 of the distribution archive (wheel, sdist) the file was read from, when it was obtained as one."
+        },
+        {
+          "name": "fileSha256",
+          "type": "Sha256.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "Sha256",
+          "doc": "sha256 of the file inside the distribution, when that file is not the data itself (an embed)."
+        },
+        {
+          "name": "reason",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Why the authority was not used, in the words of the environment that refused it."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "cat-harness-tools/schemas/library/remote-data-access.ts#Sha256"
+      ],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "cat-harness-tools/schemas/library/remote-data-access.ts#WorkbookFormat",
+      "name": "WorkbookFormat",
+      "module": "cat-harness-tools/schemas/library/remote-data-access.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.literal(\"workbook\")",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "\"workbook\""
+        },
+        {
+          "name": "family",
+          "type": "z.enum([\"xlsx\", \"ods\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "sheets",
+          "type": "z.array(z.string().min(1)).min(1)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
         "z"
       ],
       "source": "zod",
@@ -60888,7 +61916,7 @@
         },
         {
           "name": "format",
-          "type": "z.enum([\"xlsx\", \"ods\", \"csv\", \"fixed-width\"])",
+          "type": "z.enum([\"xlsx\", \"ods\", \"csv\", \"fixed-width\", \"sqlite\"])",
           "optional": false,
           "array": false,
           "card": "1..1",
@@ -95251,6 +96279,17 @@
           "doc": "Freeform metadata (chapter assignment, tags, etc.)."
         },
         {
+          "name": "tracking",
+          "type": "string[]",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Ids of the work items (beans, issues) that track open work on this block."
+        },
+        {
           "name": "authorNotes",
           "type": "AuthorNote[]",
           "optional": true,
@@ -95449,6 +96488,17 @@
           "doc": "Optional Part banner emitted before this chapter in the rendered"
         },
         {
+          "name": "partSummary",
+          "type": "string",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "One paragraph saying what the Part opened by this chapter covers: its"
+        },
+        {
           "name": "audience",
           "type": "string[]",
           "optional": true,
@@ -95610,6 +96660,17 @@
             "string": "https://zod.dev/api#strings"
           },
           "doc": "Python package dependencies (e.g. [\"snappy>=3.3\", \"mpmath\"])."
+        },
+        {
+          "name": "consumers",
+          "type": "string[]",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Scripts that read this computation's witness, relative to the repo root,"
         }
       ],
       "extendsNames": [],
@@ -97208,6 +98269,17 @@
           "links": {
             "string": "https://zod.dev/api#strings"
           }
+        },
+        {
+          "name": "renamedFrom",
+          "type": "string[]",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Former labels of this section, as {@link BlockBase.renamedFrom} for a block."
         },
         {
           "name": "lead",
@@ -130394,6 +131466,345 @@
       "exported": false
     },
     {
+      "id": "schemas/classification-scheme.ts#ClassificationScheme",
+      "name": "ClassificationScheme",
+      "module": "schemas/classification-scheme.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/classification-scheme.ts#ClassificationSchemeSchema",
+      "name": "ClassificationSchemeSchema",
+      "module": "schemas/classification-scheme.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(CLASSIFICATION_SCHEME_SCHEMA)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "CLASSIFICATION_SCHEME_SCHEMA"
+        },
+        {
+          "name": "id",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "title",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "publisher",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "edition",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "source",
+          "type": "z .object({ href: z.string().url(), file: z.string().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/), pages: z.numbe…",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "z .object({ href: string().url(), file: string().min(1), sha256: string().regex(/^[0-9a-f]{64}$/), pages: numbe…"
+        },
+        {
+          "name": "subclasses",
+          "type": "z.array(z.string().min(1)).min(1)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The subclasses read (`QA`, `QB`, `QC`); one root concept each."
+        },
+        {
+          "name": "concepts",
+          "type": "z.array(ConceptSchema).min(1)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "ConceptSchema[]"
+        },
+        {
+          "name": "stats",
+          "type": "z.record(z.string(), z.unknown())",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "record",
+          "links": {
+            "record": "https://zod.dev/api#records"
+          },
+          "doc": "The producer's own accounting: words read, words placed, lines left unplaced."
+        },
+        {
+          "name": "producedBy",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/classification-scheme.ts#ConceptSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "CLASSIFICATION_SCHEME_SCHEMA",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/classification-scheme.ts#Concept",
+      "name": "Concept",
+      "module": "schemas/classification-scheme.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/classification-scheme.ts#ConceptNoteSchema",
+      "name": "ConceptNoteSchema",
+      "module": "schemas/classification-scheme.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "z.enum(NOTE_KINDS)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "text",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The note as printed."
+        },
+        {
+          "name": "refs",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The class numbers the note names, as full notations (`QA76.9.A43`, `T50.5`)."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "NOTE_KINDS",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/classification-scheme.ts#ConceptSchema",
+      "name": "ConceptSchema",
+      "module": "schemas/classification-scheme.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Stable id: the notation for a numbered concept; `<subclass>-h<NNNN>` for a heading."
+        },
+        {
+          "name": "notation",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The class number with its subclass letters (`QA611.35`). Absent on a heading."
+        },
+        {
+          "name": "kind",
+          "type": "z.enum(CONCEPT_KINDS)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "caption",
+          "type": "z.string()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The caption as printed (`skos:prefLabel`)."
+        },
+        {
+          "name": "broader",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The parent concept's id; absent only on a subclass root."
+        },
+        {
+          "name": "span",
+          "type": "z.object({ from: z.string().min(1), to: z.string().min(1) }).strict().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          },
+          "doc": "First and last class number below this concept, in shelf order. Computed."
+        },
+        {
+          "name": "status",
+          "type": "z.enum([\"current\", \"bracketed\"]).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          },
+          "doc": "`bracketed`: a number printed in parentheses, no longer used."
+        },
+        {
+          "name": "see",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "For a `see-reference`: where the topic is classed instead."
+        },
+        {
+          "name": "notes",
+          "type": "z.array(ConceptNoteSchema).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "ConceptNoteSchema[]"
+        },
+        {
+          "name": "page",
+          "type": "z.number().int().positive()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "The page of the source it is printed on."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/classification-scheme.ts#ConceptNoteSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "CONCEPT_KINDS",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
       "id": "schemas/dublin-core-render.ts#DcSubject",
       "name": "DcSubject",
       "module": "schemas/dublin-core-render.ts",
@@ -134508,6 +135919,485 @@
       "unresolved": [],
       "external": [],
       "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/linked-classification.ts#LinkedClassification",
+      "name": "LinkedClassification",
+      "module": "schemas/linked-classification.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/linked-classification.ts#LinkedClassificationCrossCheckSchema",
+      "name": "LinkedClassificationCrossCheckSchema",
+      "module": "schemas/linked-classification.ts",
+      "kind": "zod-object",
+      "doc": "The report comparing a linked classification with the same scheme read from",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(LINKED_CLASSIFICATION_CROSS_CHECK_SCHEMA)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "LINKED_CLASSIFICATION_CROSS_CHECK_SCHEMA"
+        },
+        {
+          "name": "graph",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "printed",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "numbersInBoth",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "captionsAgree",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "onlyInLinkedData",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "onlyInPrinted",
+          "type": "z.number().int().nonnegative()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          }
+        },
+        {
+          "name": "captionsDiffer",
+          "type": "z.array(z.object({ notation: z.string(), linkedData: z.string(), printed: z.string() }).strict())",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "utype": "object[]",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          }
+        },
+        {
+          "name": "onlyInPrintedSample",
+          "type": "z.array(z.string())",
+          "optional": false,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "note",
+          "type": "z.string()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "LINKED_CLASSIFICATION_CROSS_CHECK_SCHEMA",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/linked-classification.ts#LinkedClassificationSchema",
+      "name": "LinkedClassificationSchema",
+      "module": "schemas/linked-classification.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "$schema",
+          "type": "z.literal(LINKED_CLASSIFICATION_SCHEMA)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "LINKED_CLASSIFICATION_SCHEMA"
+        },
+        {
+          "name": "@context",
+          "type": "z.record(z.string(), z.unknown())",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "record",
+          "links": {
+            "record": "https://zod.dev/api#records"
+          }
+        },
+        {
+          "name": "id",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "title",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "publisher",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "scheme",
+          "type": "z.string().url()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The scheme's IRI at its authority."
+        },
+        {
+          "name": "classScheme",
+          "type": "z.string().url().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "source",
+          "type": "z .object({ route: z.string().min(1), roots: z.array(z.string().min(1)).min(1), retrievedAt: z.string().min(1), store: …",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "z .object({ route: string().min(1), roots: array(string().min(1)).min(1), retrievedAt: string().min(1), store: …"
+        },
+        {
+          "name": "stats",
+          "type": "z.record(z.string(), z.number())",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "record",
+          "links": {
+            "record": "https://zod.dev/api#records"
+          }
+        },
+        {
+          "name": "producedBy",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "concepts",
+          "type": "z.array(LinkedConceptSchema).min(1)",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "LinkedConceptSchema[]"
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [
+        "schemas/linked-classification.ts#LinkedConceptSchema"
+      ],
+      "unresolved": [],
+      "external": [
+        "LINKED_CLASSIFICATION_SCHEMA",
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/linked-classification.ts#LinkedConcept",
+      "name": "LinkedConcept",
+      "module": "schemas/linked-classification.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/linked-classification.ts#LinkedConceptSchema",
+      "name": "LinkedConceptSchema",
+      "module": "schemas/linked-classification.ts",
+      "kind": "zod-object",
+      "fields": [
+        {
+          "name": "iri",
+          "type": "z.string().url()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The authority's IRI for the concept; the key every citation uses."
+        },
+        {
+          "name": "notation",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "The class number as the authority writes it (`skos:notation`)."
+        },
+        {
+          "name": "label",
+          "type": "z.string()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "`madsrdf:authoritativeLabel`, or the authority's caption."
+        },
+        {
+          "name": "types",
+          "type": "z.array(z.string().min(1))",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "RDF types as CURIEs (`lcc:ClassNumber`, `lcc:Range`, `madsrdf:Topic`, `skos:Concept`)."
+        },
+        {
+          "name": "broader",
+          "type": "z.array(z.string().min(1))",
+          "optional": false,
+          "array": true,
+          "card": "1..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Codes of the broader concepts, in the authority's own spelling. Empty at a root."
+        },
+        {
+          "name": "status",
+          "type": "z.enum([\"current\", \"deprecated\", \"withdrawn\"])",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "enum",
+          "links": {
+            "enum": "https://zod.dev/api#enums"
+          }
+        },
+        {
+          "name": "record",
+          "type": "z.object({ file: z.string().min(1), sha256: z.string().regex(/^([0-9a-f]{64})?$/) }).strict()",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          },
+          "doc": "The record the concept was read from: its path in the record store, and its SHA-256."
+        },
+        {
+          "name": "range",
+          "type": "z.object({ start: z.string().min(1), end: z.string().min(1) }).strict().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "object",
+          "links": {
+            "object": "https://zod.dev/api#objects"
+          },
+          "doc": "For a range: first and last number (`madsrdf:codeStart`, `madsrdf:codeEnd`)."
+        },
+        {
+          "name": "see",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "related",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "scopeNotes",
+          "type": "z.array(z.string()).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "created",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "First and last change-set dates in the record (YYYY-MM-DD)."
+        },
+        {
+          "name": "modified",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "lastSeen",
+          "type": "z.string().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "For a `withdrawn` concept: the last date the authority served it."
+        },
+        {
+          "name": "upstreamNotes",
+          "type": "z.array(z.string()).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Defects found in the authority's record, kept visible rather than repaired."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
       "exported": true
     },
     {
@@ -147571,6 +149461,22 @@
       "array": false
     },
     {
+      "from": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapSchema",
+      "to": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapPageSchema",
+      "via": "pages",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapSchema",
+      "to": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapSentenceSchema",
+      "via": "sentences",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
       "from": "cat-harness-tools/schemas/library/glossary-ledger.ts#LedgerSchema",
       "to": "cat-harness-tools/schemas/library/glossary-ledger.ts#LedgerEntrySchema",
       "via": "concepts",
@@ -147764,11 +149670,43 @@
     },
     {
       "from": "cat-harness-tools/schemas/library/library-realisation.ts#LibraryRealisationSchema",
+      "to": "cat-harness-tools/schemas/library/library-realisation.ts#RealisationOverviewSchema",
+      "via": "overview",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/library-realisation.ts#LibraryRealisationSchema",
       "to": "cat-harness-tools/schemas/library/library-realisation.ts#RealisedStatementSchema",
       "via": "statements",
       "kind": "field",
       "optional": false,
       "array": true
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/library-realisation.ts#OverviewRowSchema",
+      "to": "cat-harness-tools/schemas/library/library-realisation.ts#OverviewStatusSchema",
+      "via": "status",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/library-realisation.ts#RealisationOverviewSchema",
+      "to": "cat-harness-tools/schemas/library/library-realisation.ts#OverviewRowSchema",
+      "via": "results",
+      "kind": "field",
+      "optional": false,
+      "array": true
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/library-realisation.ts#RealisationOverviewSchema",
+      "to": "cat-harness-tools/schemas/library/library-realisation.ts#OverviewStatusSchema",
+      "via": "tally",
+      "kind": "field",
+      "optional": true,
+      "array": false
     },
     {
       "from": "cat-harness-tools/schemas/library/library-realisation.ts#RealisationSchema",
@@ -147921,6 +149859,86 @@
       "kind": "field",
       "optional": true,
       "array": true
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#CheckSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#IsoDate",
+      "via": "on",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#CheckSchema",
+      "via": "checks",
+      "kind": "field",
+      "optional": false,
+      "array": true
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#IsoDate",
+      "via": "edition",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#IsoDate",
+      "via": "retrieval",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#SelectionSchema",
+      "via": "selection",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#Sha256",
+      "via": "integrity",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#SourceFormatSchema",
+      "via": "format",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#RemoteAccessSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#ViaSchema",
+      "via": "locator",
+      "kind": "field",
+      "optional": false,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#ViaSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#Sha256",
+      "via": "distributionSha256",
+      "kind": "field",
+      "optional": true,
+      "array": false
+    },
+    {
+      "from": "cat-harness-tools/schemas/library/remote-data-access.ts#ViaSchema",
+      "to": "cat-harness-tools/schemas/library/remote-data-access.ts#Sha256",
+      "via": "fileSha256",
+      "kind": "field",
+      "optional": true,
+      "array": false
     },
     {
       "from": "cat-harness-tools/schemas/library/software-library.ts#SoftwareLibrarySchema",
@@ -163451,6 +165469,22 @@
       "array": false
     },
     {
+      "from": "schemas/classification-scheme.ts#ClassificationSchemeSchema",
+      "to": "schemas/classification-scheme.ts#ConceptSchema",
+      "via": "concepts",
+      "kind": "field",
+      "optional": false,
+      "array": true
+    },
+    {
+      "from": "schemas/classification-scheme.ts#ConceptSchema",
+      "to": "schemas/classification-scheme.ts#ConceptNoteSchema",
+      "via": "notes",
+      "kind": "field",
+      "optional": true,
+      "array": true
+    },
+    {
       "from": "schemas/dublin-core.ts#DcFieldSchema",
       "to": "schemas/dublin-core.ts#DcValueSchema",
       "via": "values",
@@ -164169,6 +166203,14 @@
       "kind": "field",
       "optional": false,
       "array": false
+    },
+    {
+      "from": "schemas/linked-classification.ts#LinkedClassificationSchema",
+      "to": "schemas/linked-classification.ts#LinkedConceptSchema",
+      "via": "concepts",
+      "kind": "field",
+      "optional": false,
+      "array": true
     },
     {
       "from": "schemas/materialization.ts#GatesSchema",
@@ -165123,6 +167165,18 @@
       ]
     },
     {
+      "id": "folio-classification-scheme",
+      "source": "node-kind",
+      "instance": "folio-assistant-core",
+      "parents": [],
+      "subclasses": [],
+      "typologies": [
+        "linked-classification"
+      ],
+      "page": "en/folio-assistant-core/folio-classification-scheme/",
+      "note": "schemas/classification-scheme.ts#ClassificationSchemeKind — an export this reader does not model as a declaration"
+    },
+    {
       "id": "folio-content-adapter/v1",
       "source": "family",
       "instance": "cat-harness",
@@ -165327,6 +167381,42 @@
       "typologies": [
         "docs"
       ]
+    },
+    {
+      "id": "folio-library-section-map/v1",
+      "source": "node-kind",
+      "instance": "cat-harness-tools",
+      "parents": [],
+      "subclasses": [],
+      "typologies": [
+        "library"
+      ],
+      "page": "en/cat-harness-tools/folio-library-section-map/v1/",
+      "note": "cat-harness-tools/schemas/library/entry-section-map.ts#SectionMapKind — an export this reader does not model as a declaration"
+    },
+    {
+      "id": "folio-linked-classification",
+      "source": "node-kind",
+      "instance": "folio-assistant-core",
+      "parents": [],
+      "subclasses": [],
+      "typologies": [
+        "linked-classification"
+      ],
+      "page": "en/folio-assistant-core/folio-linked-classification/",
+      "note": "schemas/linked-classification.ts#LinkedClassificationKind — an export this reader does not model as a declaration"
+    },
+    {
+      "id": "folio-linked-classification-cross-check",
+      "source": "node-kind",
+      "instance": "folio-assistant-core",
+      "parents": [],
+      "subclasses": [],
+      "typologies": [
+        "linked-classification"
+      ],
+      "page": "en/folio-assistant-core/folio-linked-classification-cross-check/",
+      "note": "schemas/linked-classification.ts#LinkedClassificationCrossCheckKind — an export this reader does not model as a declaration"
     },
     {
       "id": "folio-lsi-index/v1",

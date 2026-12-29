@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+
+  <link rel="stylesheet" href="../../../../assets/css/just-the-docs-default.css">
+
+  <link rel="stylesheet" href="../../../../assets/css/just-the-docs-head-nav.css" id="jtd-head-nav-stylesheet">
+
+  
+
+  
+
+  <script src="../../../../assets/js/just-the-docs.js"></script>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  
+
+
+
+  <!-- Begin Jekyll SEO tag v2.9.0 -->
+<title>publication-engine (skill) | Folio Assistant Core</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="publication-engine (skill)" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="What a folio IS — the content-object model, the block kinds, the adapters, and the folio graph typology itself." />
+<meta name="twitter:description" property="og:description" content="What a folio IS — the content-object model, the block kinds, the adapters, and the folio graph typology itself." />
+<link rel="canonical" href="https://litlfred.github.io/folio-assistant-core/en/cat-harness/processes/skills/publication-engine.html" />
+<meta property="og:url" content="https://litlfred.github.io/folio-assistant-core/en/cat-harness/processes/skills/publication-engine.html" />
+<meta property="og:site_name" content="Folio Assistant Core" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="publication-engine (skill)" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","description":"What a folio IS — the content-object model, the block kinds, the adapters, and the folio graph typology itself.","headline":"publication-engine (skill)","url":"https://litlfred.github.io/folio-assistant-core/en/cat-harness/processes/skills/publication-engine.html"}</script>
+<!-- End Jekyll SEO tag -->
+
+
+  <script type="application/json" id="fa-site-scheme">{"scheme": "dark"}</script><!-- fa-first-paint:begin -->
+<script>(function(){var d=document.documentElement,s=null,c="dark";try{s=localStorage.getItem("fa-color-scheme")}catch(e){}if(s!=="light"&&s!=="dark"){s="light";try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)s="dark"}catch(e){}}try{var n=document.getElementById("fa-site-scheme");if(n)c=JSON.parse(n.textContent).scheme==="light"?"light":"dark"}catch(e){}d.setAttribute("data-fa-scheme",s);var j=window.jtd;if(s!==c&&j&&typeof j.setTheme==="function"){try{j.setTheme(s)}catch(e){}}})();</script>
+<style>html{background-color:#27262b}html[data-fa-scheme="light"]{background-color:#ffffff}</style>
+<!-- fa-first-paint:end --><meta name="fa-render-regions" content="1">
+<script>document.documentElement.setAttribute("data-fa-render","pending");</script><style>
+  .bpmn-figure {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 6px;
+    margin: 1em 0 0.4em;
+  }
+  .bpmn-figure img {
+    display: block;
+    width: 100%;
+    min-width: 1200px;
+    max-width: none;
+  }
+  .bpmn-source {
+    margin-top: 0;
+    font-size: 0.75rem;
+  }
+</style><script type="application/json" id="fa-translation-meta">{
+  "lang": "en",
+  "translationStatus": "",
+  "translationSource": "",
+  "supportedLocales": ["ar","zh","en","fr","ru","es"],
+  "availableLocales": null,
+  "translationQa":{
+    "key": "page.translation",
+    "slug": "en-cat-harness-processes-skills-publication-engine",
+    "src": "../../../../assets/qa/en-cat-harness-processes-skills-publication-engine/page.translation.json",
+    "index": "../../../../assets/qa/en-cat-harness-processes-skills-publication-engine/qa-index.json",
+    "list": "../../../../assets/qa/translation-qa-pages.json"
+  },
+  "sweep":{
+    "absent": "folio-assistant-core publishes no translation QA sweep on this site",
+    "run": false,
+    "sweptAt": "",
+    "totalPages": 0,
+    "pagesWithTranslations": 0,
+    "complete": false
+  },
+  "statusSrc":"../../../../assets/translation-status/index.json",
+  "reviewSrc":"../../../../assets/translation-status/review.json"
+}</script><script type="application/json" id="fa-navbar-row" data-fa-row-src="harness-data"></script><script type="application/json" id="fa-site-links">{"kg":"https://litlfred.github.io/folio-assistant/folio-assistant-core/","jsonld":"https://litlfred.github.io/folio-assistant/folio-assistant-core/folio-assistant-core.jsonld","source":"https://github.com/litlfred/folio-assistant-core"}</script><meta name="fa-site-index-src" content="../../../../assets/harness/site.json">
+<meta name="fa-todo-src" content="../../../../assets/todos/index.json"><meta name="fa-todo-graph" content="../../../../todos.jsonld"><meta name="fa-block-work-src" content="../../../../assets/work-items/blocks.json"><meta name="fa-zoom-src" content="../../../../assets/semantic-zoom.json"><meta name="fa-tiles" content="" data-fa-src="harness-data">
+<meta name="fa-glass-strip" content="[&quot;glass-todos&quot;,&quot;glass-settings&quot;]"><meta name="fa-baseurl" content="../../../.."><meta name="fa-staging" content=""><meta name="fa-search-index" content="">
+
+<meta name="fa-beans-src" content="../../../../assets/beans/index.json"><meta name="fa-processes-src" content="../../../../subgraph/index.jsonld"><meta name="fa-build-src" content="../../../../build.json"><link rel="stylesheet" href="../../../../assets/css/navbar-row.css?v=b7ee519fdc92">
+<link rel="stylesheet" href="../../../../assets/css/docs-ui.css?v=605374b7c07e"><link rel="stylesheet" href="../../../../assets/css/narrow-viewport.css?v=41cf2a80e344"><link rel="stylesheet" href="../../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../../assets/css/avatars.css?v=8c0f0db8907b"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","linked-classification","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../../assets/js/harness-data.js" defer></script><script src="../../../../assets/js/kg-render.js" defer></script><script src="../../../../assets/js/navbar-row.js?v=b33363d36e84" defer></script>
+<script src="../../../../assets/js/docs-ui.js?v=cb36af6eb305" defer></script><script src="../../../../assets/js/edit-links.js?v=b6c35fbbb321" defer></script><script src="../../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
+  .folio-landing { position: relative; margin: 0 0 2rem; }
+
+  /* WHAT IS LEFT HERE, AND WHY IT IS SO LITTLE.
+     `landing.html` emits exactly one folio-landing class —
+     `folio-landing folio-landing--plain` — the no-stickies fallback, which
+     renders the description and no art. The art path moved to the sticky
+     board (`fa-sticky--backdrop` in docs-ui.css), which composites text into
+     the picture through a declared `textRegion` and a scrim.
+
+     So this block used to carry fourteen selectors of which ELEVEN matched
+     nothing: every rule reaching for `folio-landing__art`,
+     `folio-landing__text` or `folio-landing--no-region`. Measured before they
+     were cut — those three classes appear in no markup in this repository and
+     on none of the 331 published pages that were inlining the CSS for them.
+     CSS has no error for a selector that matches nothing, which is the same
+     silence that let `.fa-sticky--backdrop > .fa-sticky-art` ship wrong.
+
+     The reasoning did not go with them. The blend-direction argument for the
+     fade is now at `.fa-sticky--backdrop::before`, where a scrim replaces it;
+     the region, overflow and breakpoint-parity lessons were already
+     re-derived and better stated on `.fa-landing-sticky--fixed`. What is NOT
+     carried over is the `cqw` container-query sizing: the successor scales
+     through `--fa-text-scale` rather than container queries, so a note about
+     `container-type` not being its own query container would be advice about
+     a mechanism nothing here uses. Bean `alox`, issue #873. */
+  .folio-landing--plain {
+    position: static; width: auto; height: auto; color: inherit;
+  }
+  .folio-landing--plain p { font-size: inherit; font-weight: inherit; }
+</style>
+
+<link rel="stylesheet" href="../../../../assets/css/navbar.css"><script src="../../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../../assets/page-layout.css" data-fa-page-layout><script src="../../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../../.."></head>
+
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/publication-engine.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#who-holds-it","label":"Who holds it"},{"href":"#what-counts-as-a-publish-run","label":"What counts as a publish run"},{"href":"#the-siblings-side-a-publish-request","label":"The sibling’s side: a publish request"},{"href":"#the-queue-rules","label":"The queue rules"},{"href":"#what-it-reads-each-time-live-never-stored","label":"What it reads each time (live, never stored)"},{"href":"#what-it-reports","label":"What it reports"},{"href":"#safety-strict","label":"Safety (STRICT)"},{"href":"#what-this-does-not-do-yet","label":"What this does not do yet"},{"href":"#input-and-output-contracts","label":"Input and output contracts"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
+  <a class="skip-to-main" href="#main-content">Skip to main content</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+  <symbol id="svg-link" viewBox="0 0 24 24">
+  <title>Link</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-link">
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+  </svg>
+</symbol>
+
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+  <title>Menu</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-menu">
+    <line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+  </svg>
+</symbol>
+
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+  <title>Expand</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+    <polyline points="9 18 15 12 9 6"></polyline>
+  </svg>
+</symbol>
+
+  <!-- Feather. MIT License: https://github.com/feathericons/feather/blob/master/LICENSE -->
+<symbol id="svg-external-link" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-external-link">
+  <title id="svg-external-link-title">(external link)</title>
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line>
+</symbol>
+
+  
+    <symbol id="svg-doc" viewBox="0 0 24 24">
+  <title>Document</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-file">
+    <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline>
+  </svg>
+</symbol>
+
+    <symbol id="svg-search" viewBox="0 0 24 24">
+  <title>Search</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-search">
+    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+  </svg>
+</symbol>
+
+  
+  
+    <!-- Bootstrap Icons. MIT License: https://github.com/twbs/icons/blob/main/LICENSE.md -->
+<symbol id="svg-copy" viewBox="0 0 16 16">
+  <title>Copy</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard" viewBox="0 0 16 16">
+    <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+    <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+  </svg>
+</symbol>
+<symbol id="svg-copied" viewBox="0 0 16 16">
+  <title>Copied</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard-check-fill" viewBox="0 0 16 16">
+    <path d="M6.5 0A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3Zm3 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3Z"/>
+    <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1A2.5 2.5 0 0 1 9.5 5h-3A2.5 2.5 0 0 1 4 2.5v-1Zm6.854 7.354-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 0 1 .708-.708L7.5 10.793l2.646-2.647a.5.5 0 0 1 .708.708Z"/>
+  </svg>
+</symbol>
+
+  
+</svg>
+
+  
+    
+
+  
+  <div class="main" id="top">
+    <div id="main-header" class="main-header fa-site-bar fa-page-bar"><a class="fa-page-bar-home" href="../../../../">Folio Assistant Core</a>
+  
+    
+
+<div class="search" role="search">
+  <div class="search-input-wrap">
+    <input type="text" id="search-input" class="search-input" tabindex="0" placeholder="Search Folio Assistant Core" autocomplete="off">
+    <label for="search-input" class="search-label">
+      <span class="sr-only">Search Folio Assistant Core</span>
+      <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true"><use xlink:href="#svg-search"></use></svg>
+    </label>
+  </div>
+  <div id="search-results" class="search-results"></div>
+</div>
+
+  
+  
+  
+<span class="fa-page-bar-locale" data-fa-slot="locale"></span></div>
+
+    <div class="main-content-wrap">
+      
+      <div id="main-content" class="main-content">
+        <main>
+          
+            <blockquote class="note">
+  <p>The skill <code class="language-plaintext highlighter-rouge">publication-engine</code> as its source file <a href="https://github.com/litlfred/cat-harness/blob/main/sdlc/skills/sdlc-core/publication-engine.md"><code class="language-plaintext highlighter-rouge">cat-harness/sdlc/skills/sdlc-core/publication-engine.md</code></a> writes it, rendered by <code class="language-plaintext highlighter-rouge">gen-processes-viz.ts</code> because it has no instruction page on this site — do not edit here. <a href="../index.html">All processes</a></p>
+</blockquote>
+
+<h1 id="publication-engine--a-sub-lane-of-the-merge-manager">
+  
+  
+    <a href="#publication-engine--a-sub-lane-of-the-merge-manager" class="anchor-heading" aria-labelledby="publication-engine--a-sub-lane-of-the-merge-manager"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Publication engine — a sub-lane of the merge manager
+  
+  
+</h1>
+    
+
+<p><strong>Skill <code class="language-plaintext highlighter-rouge">publication-engine</code>:</strong> The merge manager’s publication sub-lane: while a swarm runs, the members never dispatch a site-publish, preview or paper build themselves; they send a publish request, and this lane dispatches the runs one at a time so no run cancels another, with main’s publish always first. Says who holds the lane, what a request carries, the queue rules, what it reads, and what it reports. Use for “build a preview of my branch”, “publish the site”, “a preview cancelled main”, “who dispatches site-publish”, and before any dispatch of a workflow that writes the publish branch.</p>
+
+<p><strong>Named by:</strong> <a href="../guideline-updates.html">Guideline Updates</a></p>
+
+<p>The publication engine is the session that holds the merge-steward lane
+(<a href="merge-manager-watcher.html"><code class="language-plaintext highlighter-rouge">merge-manager-watcher</code></a>) acting on one more
+watched ref: the <strong>publish branch</strong> (<code class="language-plaintext highlighter-rouge">gh-pages</code>, or the layer’s declared
+publish target) and the workflow runs that write it. It is a sub-lane, not
+a new role. The <code class="language-plaintext highlighter-rouge">merge-steward</code> role already names the publish branch as a
+ref it can steward, and on a ref that several writers share and one consumer
+reads serially, stewarding means <strong>coalescing</strong>: take the writes that arrive,
+and run them one at a time in an order the steward decides. Like
+<a href="lean-cache-manager.html"><code class="language-plaintext highlighter-rouge">lean-cache-manager</code></a> and
+<a href="repo-cache-manager.html"><code class="language-plaintext highlighter-rouge">repo-cache-manager</code></a>, it merges nothing.</p>
+
+<p><strong>Not the publication manager.</strong> The <code class="language-plaintext highlighter-rouge">publication-manager</code> role is a
+person, accountable for what is live: it authorises a release and owns
+<a href="publish-verification.html"><code class="language-plaintext highlighter-rouge">publish-verification</code></a>. The publication engine
+is an agent that only sequences workflow runs. It decides nothing about
+what is published, and a publish-verification alert still goes to the
+publication manager.</p>
+
+<p>Why it exists (owner, 2026-12-15: “if there is a swarm, then swarm members
+pass to publication/merge manager … to handle preview builds so no
+conflict”). A site-publish workflow that puts main and every branch preview
+in one concurrency group keeps one run going and <strong>one</strong> waiting. Every new
+dispatch replaces the waiting run, and GitHub cancels it. A publish takes
+about an hour, so with several sessions dispatching previews, the main
+publish was cancelled twice in one afternoon and the previews cancelled each
+other. Each dispatcher was right on its own; only one dispatcher can see the
+whole queue.</p>
+<h2 id="who-holds-it">
+  
+  
+    <a href="#who-holds-it" class="anchor-heading" aria-labelledby="who-holds-it"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Who holds it
+  
+  
+</h2>
+    
+
+<div class="table-wrapper"><table>
+  <thead>
+    <tr>
+      <th>Situation</th>
+      <th>Who dispatches publish runs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A swarm is running on the repository: a merge manager is announced for it (<a href="merge-manager-watcher.html"><code class="language-plaintext highlighter-rouge">merge-manager-watcher</code></a> §”Am I the active merge manager?”)</td>
+      <td><strong>Only the publication engine.</strong> By default the merge manager holds it</td>
+    </tr>
+    <tr>
+      <td>The merge manager hands the lane on, because the publish queue is busy or its own sweep is long</td>
+      <td>The session it names. It announces <code class="language-plaintext highlighter-rouge">publication engine: &lt;session id&gt;</code> to every sibling and the owner, and notes it on the coordination work item beside the <code class="language-plaintext highlighter-rouge">merge manager:</code> note</td>
+    </tr>
+    <tr>
+      <td>The publication engine stalls (no acknowledgement in about 30 minutes, or its session is inactive)</td>
+      <td>The lane falls back to the merge manager. It is not elected separately</td>
+    </tr>
+    <tr>
+      <td>One session alone on the repository, no swarm</td>
+      <td>That session, by the same rules: it looks before it dispatches (§”The queue rules”, rule 2)</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p>A session started later finds the holder from the note, not from anybody’s
+memory.</p>
+<h2 id="what-counts-as-a-publish-run">
+  
+  
+    <a href="#what-counts-as-a-publish-run" class="anchor-heading" aria-labelledby="what-counts-as-a-publish-run"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> What counts as a publish run
+  
+  
+</h2>
+    
+
+<p>A run of any workflow that writes the publish branch, or that shares a
+concurrency group with one that does. Find them; never assume them. Read
+each workflow under <code class="language-plaintext highlighter-rouge">.github/workflows/</code> (and the reusable workflow it
+calls) for a <code class="language-plaintext highlighter-rouge">concurrency.group</code> and for a write to the publish branch. In a
+harnessed repository these are at least:</p>
+
+<ul>
+  <li>the site-publish caller (<code class="language-plaintext highlighter-rouge">site-publish.yml</code>, calling the tools layer’s
+<code class="language-plaintext highlighter-rouge">folio-site-publish.yml</code>): main’s publish on a push or dispatch, and a
+branch preview at <code class="language-plaintext highlighter-rouge">branches/&lt;branch&gt;/</code> on a dispatch from that branch;</li>
+  <li>the feature-staging workflow, when it is dispatched by hand
+(<a href="https://github.com/litlfred/cat-harness/blob/main/skills/ui/ui-core/feature-staging.md"><code class="language-plaintext highlighter-rouge">feature-staging</code></a>
+§”Agent-built previews”: <code class="language-plaintext highlighter-rouge">verify_pr</code>, <code class="language-plaintext highlighter-rouge">build_type: full</code>, a cleanup);</li>
+  <li>a paper or document PDF build that deploys to the publish branch.</li>
+</ul>
+
+<p>A run that GitHub starts by itself, a push to main or a schedule, is not
+dispatched by anyone. The lane still counts it, because it occupies the same
+slots.</p>
+<h2 id="the-siblings-side-a-publish-request">
+  
+  
+    <a href="#the-siblings-side-a-publish-request" class="anchor-heading" aria-labelledby="the-siblings-side-a-publish-request"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> The sibling’s side: a publish request
+  
+  
+</h2>
+    
+
+<p>A swarm member <strong>never dispatches a publish run and never cancels one</strong>. It
+sends the publication engine a request instead, opening with the handoff
+envelope of <a href="https://github.com/litlfred/cat-harness/blob/main/sdlc/skills/sdlc-core/agent-handoff.md"><code class="language-plaintext highlighter-rouge">agent-handoff</code></a> §0:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>publish: &lt;owner/repo&gt; &lt;branch&gt; &lt;full head sha&gt;
+kind: preview | main | pdf
+session: &lt;claude.ai session URL&gt;
+build: preview | full
+why: &lt;one line: the PR, and what a reviewer looks at&gt;
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">kind: main</code> asks for main’s publish after a merge, and only the merge
+manager or the publication engine sends it in a swarm. A request for a
+head that has moved since is replaced by the newer one; a sibling never
+sends two requests for one branch.</p>
+
+<p>While the request waits, the sibling’s merge request reads, on line 4,
+<code class="language-plaintext highlighter-rouge">preview queued: &lt;time of the request&gt;</code>
+(<a href="merge-manager-watcher.html"><code class="language-plaintext highlighter-rouge">merge-manager-watcher</code></a> §”The merge request: six
+lines”). The merge manager does not send that request back for its missing
+preview: the preview is its own lane’s work.</p>
+<h2 id="the-queue-rules">
+  
+  
+    <a href="#the-queue-rules" class="anchor-heading" aria-labelledby="the-queue-rules"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> The queue rules
+  
+  
+</h2>
+    
+
+<ol>
+  <li><strong>Main first.</strong> Main’s publish, after a landing or when main has not
+published since its last merge, goes ahead of every preview. Never
+dispatch a preview while a main run is waiting in a group it shares.</li>
+  <li><strong>One waiting run per concurrency group.</strong> Dispatch into a group only when
+nothing in it is waiting. A running run is fine; a waiting one is what a
+new dispatch cancels. Read the group live before each dispatch.</li>
+  <li><strong>One request per branch, at its newest head.</strong> Several requests for one
+branch become one dispatch at the newest SHA asked for.</li>
+  <li><strong>A merged branch needs no preview.</strong> When a PR lands, drop its queued
+preview: main’s publish shows the change. Previews of the PRs in a batch
+that is about to land wait for main’s publish rather than run before it.</li>
+  <li><strong>Never cancel a run that has started</strong>, main’s or a preview’s. Never
+cancel main’s publish at all, waiting or running. A preview that has not
+started may be cancelled only to make room for main, and is re-queued at
+the front of the previews.</li>
+  <li><strong>Order among previews</strong>: the request whose merge request is already
+with the owner first, then P0 before the rest, then oldest request first.</li>
+  <li><strong>Watch for starvation.</strong> A scheduled main publish that skips itself
+while a preview waits can leave main unpublished for hours. If main has
+not published since its last merge and the group is free, dispatch main
+now; do not wait for the schedule.</li>
+</ol>
+
+<p>When the workflow gives main a concurrency group of its own, or gives each
+branch its own preview group, rule 2 applies per group, and the lane may run
+main and a preview side by side. The other rules stay.</p>
+<h2 id="what-it-reads-each-time-live-never-stored">
+  
+  
+    <a href="#what-it-reads-each-time-live-never-stored" class="anchor-heading" aria-labelledby="what-it-reads-each-time-live-never-stored"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> What it reads each time (live, never stored)
+  
+  
+</h2>
+    
+
+<ol>
+  <li>Each publish workflow’s runs: queued, waiting, in progress, with branch,
+head SHA and the group they share. A waiting run is one that is
+<code class="language-plaintext highlighter-rouge">pending</code> or <code class="language-plaintext highlighter-rouge">waiting</code> behind a running one.</li>
+  <li>Main’s last successful publish, and main’s head: has every landing been
+published?</li>
+  <li>The open publish requests, from the lane’s queue note on the coordination
+work item.</li>
+</ol>
+
+<p>These readings are taken on the merge manager’s sweep
+(<a href="merge-manager-watcher.html"><code class="language-plaintext highlighter-rouge">merge-manager-watcher</code></a> §”The sweep”), on a
+publish request, and when a publish run finishes.</p>
+<h2 id="what-it-reports">
+  
+  
+    <a href="#what-it-reports" class="anchor-heading" aria-labelledby="what-it-reports"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> What it reports
+  
+  
+</h2>
+    
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">queued: &lt;repo&gt; &lt;branch&gt; &lt;sha&gt;, position &lt;n&gt;</code>, within about 10 minutes of
+a request;</li>
+  <li><code class="language-plaintext highlighter-rouge">dispatched: &lt;repo&gt; &lt;branch&gt; &lt;sha&gt;, run &lt;id&gt;</code> when the run starts;</li>
+  <li><code class="language-plaintext highlighter-rouge">live: &lt;URL&gt;</code> when the run has succeeded and the page is rendered for that
+SHA (<a href="publish-verification.html"><code class="language-plaintext highlighter-rouge">publish-verification</code></a>), or
+<code class="language-plaintext highlighter-rouge">back: &lt;branch&gt; &lt;reason&gt;</code> when it failed or was dropped (rule 4 gives
+<code class="language-plaintext highlighter-rouge">back: merged, main's publish shows it</code>).</li>
+</ul>
+
+<p>After a main publish, the owner gets one line in the merge manager’s landing
+report: what is live, and at which SHA.</p>
+<h2 id="safety-strict">
+  
+  
+    <a href="#safety-strict" class="anchor-heading" aria-labelledby="safety-strict"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Safety (STRICT)
+  
+  
+</h2>
+    
+
+<ul>
+  <li>A swarm member never dispatches or cancels a publish run. This includes a
+“quick” re-run of its own preview.</li>
+  <li>Never cancel a run that has started; never cancel main’s publish.</li>
+  <li>Never delete or force-push the publish branch, and never remove a preview
+except as <a href="https://github.com/litlfred/cat-harness/blob/main/skills/conduct/conduct-core/deletion-requires-confirmation.md"><code class="language-plaintext highlighter-rouge">deletion-requires-confirmation</code></a>
+allows.</li>
+  <li>No repository secrets are added or used.</li>
+  <li>Never merge; merges follow <a href="merge-manager-watcher.html"><code class="language-plaintext highlighter-rouge">merge-manager-watcher</code></a>.</li>
+</ul>
+<h2 id="what-this-does-not-do-yet">
+  
+  
+    <a href="#what-this-does-not-do-yet" class="anchor-heading" aria-labelledby="what-this-does-not-do-yet"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> What this does not do yet
+  
+  
+</h2>
+    
+
+<ul>
+  <li>No tool reads the publish queue. <code class="language-plaintext highlighter-rouge">merge:watch</code> should list each publish
+workflow’s waiting and running runs by group, and main’s last published
+SHA, so the sweep reads them in one call.</li>
+  <li>Nothing stops a dispatch at the source. A guard in the site-publish
+caller that refuses a preview dispatch while main is waiting would make
+rule 1 hold even for an agent that never read this skill.</li>
+  <li>The shared concurrency group is the root cause. A separate group for main,
+and per-branch groups for previews, live in the tools layer’s
+<code class="language-plaintext highlighter-rouge">folio-site-publish.yml</code>; until they land, the queue rules carry the whole
+load.</li>
+</ul>
+<h2 id="input-and-output-contracts">
+  
+  
+    <a href="#input-and-output-contracts" class="anchor-heading" aria-labelledby="input-and-output-contracts"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Input and output contracts
+  
+  
+</h2>
+    
+
+<p>What this skill takes and gives, as a class diagram drawn from its JSON Schema contracts by the schemas viewer’s own renderer. Each box links to its definition; each type to its specification.</p>
+<style>.cd { max-width: none; height: auto; display: block; } .cd-box { fill: var(--fa-uml-schema, #e9edf3); stroke: var(--fa-uml-edge, #1b2432); stroke-width: 1; } .cd-box.cd-skill { fill: var(--fa-uml-scenario, #e8f0ee); } .cd-box.cd-sel { stroke: #2f5d9e; stroke-width: 2.2; } .cd-box.cd-ext { fill: var(--fa-uml-other, #f4f4f1); stroke-dasharray: 2 3; } .cd-box.cd-und { fill: var(--fa-uml-other, #f4f4f1); stroke-dasharray: 5 4; } .cd-t { fill: var(--fa-uml-edge, #1b2432); font: 600 12px ui-monospace, Menlo, Consolas, monospace; } .cd-st { fill: #4a5568; font: 10px ui-monospace, Menlo, Consolas, monospace; } .cd-f { fill: var(--fa-uml-edge, #1b2432); font: 11px ui-monospace, Menlo, Consolas, monospace; } .cd-c { fill: #4a5568; } .cd-k { fill: #7a3e9d; font-style: italic; } .cd-n-note { fill: #8a4b00; font: italic 11px ui-sans-serif, system-ui, sans-serif; } .cd-e { stroke: var(--fa-uml-edge, #1b2432); fill: none; stroke-width: 1.2; } .cd-e.cd-id { stroke-dasharray: 5 4; } .cd-l { fill: var(--fa-uml-edge, #1b2432); font: 10.5px ui-monospace, Menlo, Consolas, monospace; } .cd-lb { fill: #fbfcfd; } .cd-genhead { fill: #fbfcfd; stroke: var(--fa-uml-edge, #1b2432); stroke-width: 1.2; } .cd-tiphead { fill: none; stroke: var(--fa-uml-edge, #1b2432); stroke-width: 1.3; } .cd-diahead { fill: var(--fa-uml-edge, #1b2432); } .cd-a { cursor: pointer; } .cd-a .cd-ty { fill: #2f5d9e; text-decoration: underline; } .cd-a:hover .cd-t, .cd-a:focus-visible .cd-t { fill: #2f5d9e; text-decoration: underline; } .cd-wrap { overflow-x: auto; background: #fbfcfd; border: 1px solid #d5dbe3; border-radius: 6px; padding: 8px; margin: 8px 0 16px; }</style>
+
+<div class="cd-wrap"><svg class="cd" viewBox="-2 0 436 270" width="436" height="270" role="img" aria-label="publication-engine: change-set, target"><defs><marker id="cd1ugkoej-gen" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 L13 7 L1 13 z" class="cd-genhead" /></marker><marker id="cd1ugkoej-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" class="cd-tiphead" /></marker><marker id="cd1ugkoej-dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 z" class="cd-diahead" /></marker></defs><path class="cd-e" d="M173.24999999999997 80 V117 H100.45 V154" marker-end="url(#cd1ugkoej-tip)" /><rect class="cd-lb" x="103.45" y="132" width="116.80000000000001" height="14" rx="2" /><text class="cd-l" x="106.45" y="142">change-set [1..1]</text><path class="cd-e" d="M249.14999999999998 80 V125 H328.65 V154" marker-end="url(#cd1ugkoej-tip)" /><rect class="cd-lb" x="331.65" y="132" width="91.2" height="14" rx="2" /><text class="cd-l" x="334.65" y="142">target [1..1]</text><g class="cd-n" data-id="owner:publication-engine"><title>publication-engine</title><rect class="cd-box cd-skill cd-sel" x="97.34999999999997" y="8" width="227.70000000000002" height="72" rx="4" /><text class="cd-st" x="319.04999999999995" y="20" text-anchor="end">«skill»</text><text class="cd-t" x="211.2" y="35" text-anchor="middle">publication-engine</text><line class="cd-e" x1="97.34999999999997" y1="42" x2="325.04999999999995" y2="42" /><text class="cd-f" x="107.34999999999997" y="57">change-set : <a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/change-set.schema.json"><tspan class="cd-ty">ChangeSet</tspan></a><tspan class="cd-c"> [1..1]</tspan></text><text class="cd-f" x="107.34999999999997" y="72">target : <a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/target.schema.json"><tspan class="cd-ty">TargetedMessage</tspan></a><tspan class="cd-c"> [1..1]</tspan></text></g><g class="cd-n" data-id="cat-harness/schemas/skills/shared/change-set.schema.json#ChangeSet"><title>ChangeSet</title><rect class="cd-box" x="0" y="154" width="200.9" height="102" rx="4" /><text class="cd-st" x="194.9" y="166" text-anchor="end">«json-schema»</text><a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/change-set.schema.json"><text class="cd-t" x="100.45" y="181" text-anchor="middle">ChangeSet</text></a><line class="cd-e" x1="0" y1="188" x2="200.9" y2="188" /><text class="cd-f" x="10" y="203">changed : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string[]</tspan></a><tspan class="cd-c"> [0..*]</tspan></text><text class="cd-f" x="10" y="218">branch : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string</tspan></a><tspan class="cd-c"> [0..1]</tspan></text><text class="cd-f" x="10" y="233">pullRequest : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string</tspan></a><tspan class="cd-c"> [0..1]</tspan></text><text class="cd-f" x="10" y="248">commits : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string[]</tspan></a><tspan class="cd-c"> [0..*]</tspan></text></g><g class="cd-n" data-id="cat-harness/schemas/skills/shared/target.schema.json#TargetedMessage"><title>TargetedMessage</title><rect class="cd-box" x="234.9" y="154" width="187.5" height="57" rx="4" /><text class="cd-st" x="416.4" y="166" text-anchor="end">«json-schema»</text><a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/target.schema.json"><text class="cd-t" x="328.65" y="181" text-anchor="middle">TargetedMessage</text></a><line class="cd-e" x1="234.9" y1="188" x2="422.4" y2="188" /><text class="cd-f" x="244.9" y="203">targets : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string[]</tspan></a><tspan class="cd-c"> [1..*]</tspan></text></g></svg></div>
+
+<ul>
+  <li><strong>change-set</strong>: <a href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/change-set.schema.json"><code class="language-plaintext highlighter-rouge">cat-harness/schemas/skills/shared/change-set.schema.json</code></a></li>
+  <li><strong>target</strong>: <a href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/target.schema.json"><code class="language-plaintext highlighter-rouge">cat-harness/schemas/skills/shared/target.schema.json</code></a></li>
+</ul>
+
+
+          
+
+          
+            
+          
+        </main>
+        
+<hr>
+<footer>
+  
+
+  <p class="text-small mb-0">Folio Assistant Core — built with <a href="https://litlfred.github.io/folio-assistant/">folio-assistant</a>.</p><p class="text-small mb-0 fa-build-stamp">
+  deployed
+  <a href="https://github.com/litlfred/folio-assistant/actions"><code>dev</code></a></p>
+
+
+  
+</footer>
+
+      </div>
+    </div>
+    
+      
+
+<div class="search-overlay"></div>
+
+    
+  </div>
+
+  
+    
+  
+</body>
+</html>

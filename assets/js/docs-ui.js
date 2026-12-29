@@ -675,6 +675,19 @@
       container.setAttribute("data-open", open ? "true" : "false");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
       glassBandActive("locale", open);
+      if (slot && open) keepLangListOnScreen();
+    }
+    /* ON SCREEN, WHEREVER THE BUTTON IS. The dropdown hangs from the button's
+     * inline-end edge, which is right when the button ends the bar. On a
+     * phone with a short title the button sits near the start, and the list
+     * opened off the left edge, over the contents (mathlib4 preview,
+     * 2026-12-07). Measured on each open and slid back inside the viewport. */
+    function keepLangListOnScreen() {
+      list.style.transform = "";
+      var r = list.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth;
+      var dx = r.left < 8 ? 8 - r.left : r.right > vw - 8 ? vw - 8 - r.right : 0;
+      if (dx) list.style.transform = "translateX(" + Math.round(dx) + "px)";
     }
     toggle.addEventListener("click", function () {
       paintLangOpen(container.getAttribute("data-open") !== "true");
@@ -13687,7 +13700,8 @@
    * then link to main asset").
    *
    * The live site's facts are in `<base>/build.json`, which `docs-site.yml`
-   * writes for client-side readers. A preview's are in `staging.json`, and
+   * and every `site.build` root publish (cat-harness-tools `stage-local.ts`)
+   * write for client-side readers. A preview's are in `staging.json`, and
    * the staging banner's own script fills the stamp from it, so this leaves a
    * preview alone. A failed fetch leaves "dev" and says the details are
    * unavailable: it never shows a stamp it could not read.
@@ -13696,22 +13710,92 @@
     if (isStagingPreview()) return;
     var p = document.querySelector(".fa-build-stamp");
     if (!p || typeof fetch !== "function") return;
+    var shaRe = /^[0-9a-f]{7,40}$/;
+    var repoRe = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+    var commitLink = function (repo, sha) {
+      var code = document.createElement("code");
+      code.textContent = sha.slice(0, 7);
+      if (!repoRe.test(repo || "")) return code;
+      var a = document.createElement("a");
+      a.href = "https://github.com/" + repo + "/commit/" + sha;
+      a.appendChild(code);
+      return a;
+    };
     fetch(withBase("/build.json"), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then(function (b) {
         var sha = typeof b.sha === "string" ? b.sha : "";
-        if (!/^[0-9a-f]{7,40}$/.test(sha)) return;
+        if (!shaRe.test(sha)) return;
+        var repo = typeof b.repository === "string" ? b.repository : "";
         while (p.firstChild) p.removeChild(p.firstChild);
         p.appendChild(document.createTextNode("deployed "));
         var a = document.createElement("a");
-        a.href = (/^https:\/\//.test(b.runUrl || "") && safeHref(b.runUrl)) || "https://github.com/litlfred/folio-assistant/actions";
+        a.href = (/^https:\/\//.test(b.runUrl || "") && safeHref(b.runUrl)) ||
+          (repoRe.test(repo) ? "https://github.com/" + repo + "/commit/" + sha : "https://github.com/litlfred/folio-assistant/actions");
         var code = document.createElement("code");
         code.textContent = sha.slice(0, 7);
         a.appendChild(code);
         p.appendChild(a);
         if (typeof b.built === "string" && b.built) p.appendChild(document.createTextNode(" \u00b7 " + b.built));
+        fillPdfStamp(p, repo, shaRe, commitLink);
       })
       .catch(function () { p.setAttribute("title", "build details unavailable"); });
+  }
+
+  /* ── The paper PDF's state, beside the build stamp ────────────────────
+   *
+   * A paper folio builds its PDF in a run of its own, and a failed build
+   * keeps the last good PDF published. Without a word on the page a reader
+   * cannot tell that the PDF is older than the site (qou bean `qou-uist`,
+   * 2026-12-11: the main PDF failed for hours and nothing said so). So when
+   * the site publishes `<base>/papers/status.json`
+   * (`folio-paper-pdf-status/v1`: `papers[]` of `{paper, state, attemptedCommit,
+   * lastGood: {commit, commitDate}}`), the footer says which commit the PDF
+   * is from and, when the latest build failed, which commit failed and which
+   * commit the linked PDF still comes from. No file, no line: a site that
+   * builds no PDF says nothing about one.
+   */
+  function fillPdfStamp(after, repo, shaRe, commitLink) {
+    fetch(withBase("/papers/status.json"), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (st) {
+        var papers = st && Array.isArray(st.papers) ? st.papers : [];
+        if (!papers.length) return;
+        var line = document.createElement("p");
+        line.className = "text-small mb-0 fa-pdf-stamp";
+        var text = function (t) { line.appendChild(document.createTextNode(t)); };
+        var good = function (x) { return x && x.lastGood && shaRe.test(x.lastGood.commit || "") ? x.lastGood.commit : ""; };
+        var failed = papers.filter(function (x) { return x && x.state !== "published"; });
+        if (!failed.length) {
+          var g = good(papers[0]);
+          text(papers.length > 1 ? "PDFs built" : "PDF built");
+          if (g) { text(" from "); line.appendChild(commitLink(repo, g)); }
+        } else {
+          var tried = typeof failed[0].attemptedCommit === "string" && shaRe.test(failed[0].attemptedCommit) ? failed[0].attemptedCommit : "";
+          text("\u26a0 PDF build failed");
+          if (tried) { text(" at "); line.appendChild(commitLink(repo, tried)); }
+          if (papers.length === 1) {
+            var g1 = good(failed[0]);
+            text(g1 ? "; the linked PDF is from " : "; no PDF published yet");
+            if (g1) line.appendChild(commitLink(repo, g1));
+          } else {
+            text(" for " + failed.length + " of " + papers.length + " papers (");
+            failed.forEach(function (x, i) {
+              var g = good(x);
+              text((i ? "; " : "") + String(x.paper || "") + (g ? ": last good PDF from " : ": no PDF published yet"));
+              if (g) line.appendChild(commitLink(repo, g));
+            });
+            text(")");
+          }
+        }
+        text(" \u00b7 ");
+        var a = document.createElement("a");
+        a.href = withBase("/papers/status.html");
+        a.textContent = "PDF status";
+        line.appendChild(a);
+        after.parentNode.insertBefore(line, after.nextSibling);
+      })
+      .catch(function () { /* no PDF status published: nothing to say */ });
   }
 
   /*

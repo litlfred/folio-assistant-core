@@ -85,12 +85,12 @@
   "statusSrc":"../../../../assets/translation-status/index.json",
   "reviewSrc":"../../../../assets/translation-status/review.json"
 }</script><script type="application/json" id="fa-navbar-row" data-fa-row-src="harness-data"></script><script type="application/json" id="fa-site-links">{"kg":"https://litlfred.github.io/folio-assistant/folio-assistant-core/","jsonld":"https://litlfred.github.io/folio-assistant/folio-assistant-core/folio-assistant-core.jsonld","source":"https://github.com/litlfred/folio-assistant-core"}</script><meta name="fa-site-index-src" content="../../../../assets/harness/site.json">
-<meta name="fa-todo-src" content="../../../../assets/todos/index.json"><meta name="fa-todo-graph" content="../../../../todos.jsonld"><meta name="fa-zoom-src" content="../../../../assets/semantic-zoom.json"><meta name="fa-tiles" content="" data-fa-src="harness-data">
+<meta name="fa-todo-src" content="../../../../assets/todos/index.json"><meta name="fa-todo-graph" content="../../../../todos.jsonld"><meta name="fa-block-work-src" content="../../../../assets/work-items/blocks.json"><meta name="fa-zoom-src" content="../../../../assets/semantic-zoom.json"><meta name="fa-tiles" content="" data-fa-src="harness-data">
 <meta name="fa-glass-strip" content="[&quot;glass-todos&quot;,&quot;glass-settings&quot;]"><meta name="fa-baseurl" content="../../../.."><meta name="fa-staging" content=""><meta name="fa-search-index" content="">
 
 <meta name="fa-beans-src" content="../../../../assets/beans/index.json"><meta name="fa-processes-src" content="../../../../subgraph/index.jsonld"><meta name="fa-build-src" content="../../../../build.json"><link rel="stylesheet" href="../../../../assets/css/navbar-row.css?v=b7ee519fdc92">
-<link rel="stylesheet" href="../../../../assets/css/docs-ui.css?v=277f34f85c34"><link rel="stylesheet" href="../../../../assets/css/narrow-viewport.css?v=173ef819dbf2"><link rel="stylesheet" href="../../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../../assets/css/avatars.css?v=94b8d118c4cb"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../../assets/js/harness-data.js" defer></script><script src="../../../../assets/js/kg-render.js" defer></script><script src="../../../../assets/js/navbar-row.js?v=b33363d36e84" defer></script>
-<script src="../../../../assets/js/docs-ui.js?v=4d2945856c11" defer></script><script src="../../../../assets/js/edit-links.js?v=5a22322d02a4" defer></script><script src="../../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
+<link rel="stylesheet" href="../../../../assets/css/docs-ui.css?v=605374b7c07e"><link rel="stylesheet" href="../../../../assets/css/narrow-viewport.css?v=41cf2a80e344"><link rel="stylesheet" href="../../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../../assets/css/avatars.css?v=8c0f0db8907b"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","linked-classification","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../../assets/js/harness-data.js" defer></script><script src="../../../../assets/js/kg-render.js" defer></script><script src="../../../../assets/js/navbar-row.js?v=b33363d36e84" defer></script>
+<script src="../../../../assets/js/docs-ui.js?v=cb36af6eb305" defer></script><script src="../../../../assets/js/edit-links.js?v=b6c35fbbb321" defer></script><script src="../../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
   .folio-landing { position: relative; margin: 0 0 2rem; }
 
   /* WHAT IS LEFT HERE, AND WHY IT IS SO LITTLE.
@@ -567,6 +567,8 @@ chat then ask to merge by card”. A sibling’s <code class="language-plaintext
   <li>an explanation of the changes, in 1-3 sentences;</li>
   <li>the rendered preview URL for that head (feature-staging’s <code class="language-plaintext highlighter-rouge">branches/</code>
 preview, or the layer’s equivalent), confirmed rendered, or
+<code class="language-plaintext highlighter-rouge">preview queued: &lt;time&gt;</code> when the publication engine holds the request
+(<a href="publication-engine.html"><code class="language-plaintext highlighter-rouge">publication-engine</code></a>), or
 <code class="language-plaintext highlighter-rouge">no preview: &lt;reason&gt;</code>;</li>
   <li>what to look for in the preview;</li>
   <li>the CI verdict on that head: the KG JSON-LD publication check’s result,
@@ -592,7 +594,14 @@ recipient’s role, and the sender’s role with its session id.</p>
 
 <p>The merge manager posts all six lines in its chat, then asks the owner by
 card. A request with no rendered preview and no reason goes back to the
-sibling.</p>
+sibling. A request whose preview is queued with the publication engine
+does not go back: it waits for the <code class="language-plaintext highlighter-rouge">live:</code> line, or goes on the card with
+the preview still pending if the owner asks to see it now.</p>
+
+<p><strong>Previews in a swarm come from the publication engine.</strong> A sibling
+never dispatches a site-publish or preview run itself. It sends a
+<code class="language-plaintext highlighter-rouge">publish:</code> request (<a href="publication-engine.html"><code class="language-plaintext highlighter-rouge">publication-engine</code></a>
+§”The sibling’s side”), and quotes the lane’s <code class="language-plaintext highlighter-rouge">live:</code> URL on line 4.</p>
 <h2 id="what-wakes-it">
   
   
@@ -633,6 +642,10 @@ age of the oldest queued run.</li>
   <li>The owners of the PRs: the last push or comment by each owning session.</li>
   <li>Every harness repository’s open <code class="language-plaintext highlighter-rouge">main-red</code> issue and its newest failed
 runs on <code class="language-plaintext highlighter-rouge">main</code> and <code class="language-plaintext highlighter-rouge">gh-pages</code> (§”Red mains and failing runs”).</li>
+  <li>The publish queue: each publish workflow’s waiting and running runs by
+concurrency group, main’s last published SHA, and the open <code class="language-plaintext highlighter-rouge">publish:</code>
+requests (<a href="publication-engine.html"><code class="language-plaintext highlighter-rouge">publication-engine</code></a> §”What it reads
+each time”).</li>
 </ol>
 <h2 id="red-mains-and-failing-runs-dispatch-a-fixer">
   
@@ -779,7 +792,13 @@ lines in this chat.</li>
 Leave off any PR in the pre-approval ledger (below).</li>
   <li>Land what is approved (<code class="language-plaintext highlighter-rouge">Gw_Train</code> in <a href="https://github.com/litlfred/cat-harness/blob/main/sdlc/processes/merge-manager-watch.bpmn"><code class="language-plaintext highlighter-rouge">merge-manager-watch.bpmn</code></a>). Whenever <strong>two or more non-content ready PRs</strong> are queued in <strong>any</strong> repository (excluding <code class="language-plaintext highlighter-rouge">.github/workflows/</code> unless <code class="language-plaintext highlighter-rouge">MERGE_TRAIN_CARRIES_WORKFLOWS</code> is <code class="language-plaintext highlighter-rouge">true</code>, and <code class="language-plaintext highlighter-rouge">subscriptions/</code>), route them through <code class="language-plaintext highlighter-rouge">Process_MergeTrain</code> (<a href="merge-queue.html"><code class="language-plaintext highlighter-rouge">merge-queue</code></a>, rule 8 below): in a CI-runner repository apply the <code class="language-plaintext highlighter-rouge">merge-train</code> label (or <code class="language-plaintext highlighter-rouge">bun run cat merge:train</code>) so CI judges the batch once; in a local-gate or dispatch-only repository (<code class="language-plaintext highlighter-rouge">ciState: none</code>) run <code class="language-plaintext highlighter-rouge">merge:overlap</code> on <code class="language-plaintext highlighter-rouge">authoredPaths</code>, compose <code class="language-plaintext highlighter-rouge">4–8</code> mutually independent PRs onto a clean local <code class="language-plaintext highlighter-rouge">merge-train/&lt;base&gt;-&lt;n&gt;</code> branch regenerating declared additive/generated regions once, run the combined <code class="language-plaintext highlighter-rouge">Task_LocalGates</code> suite once on the train, bisect and eject <strong>only</strong> any red culprit via <code class="language-plaintext highlighter-rouge">Process_MergeRefusal</code>, and land each surviving member in train order through <a href="merge-to-main.html"><code class="language-plaintext highlighter-rouge">merge-to-main</code></a> followed by <code class="language-plaintext highlighter-rouge">verify-merge-replay</code>. A lone ready PR (queue depth <code class="language-plaintext highlighter-rouge">1</code>), a workflow PR, or a <code class="language-plaintext highlighter-rouge">subscriptions/</code> PR lands individually through <code class="language-plaintext highlighter-rouge">Process_MergeToMain</code> (<code class="language-plaintext highlighter-rouge">merge:guard</code> where present, or head-SHA-pinned merge after <code class="language-plaintext highlighter-rouge">Task_LocalGates</code>).</li>
   <li>Send <code class="language-plaintext highlighter-rouge">landed: &lt;repo&gt;#&lt;n&gt; &lt;sha&gt;</code> to each session that was waiting, or
-<code class="language-plaintext highlighter-rouge">back: &lt;repo&gt;#&lt;n&gt; &lt;reason&gt;</code> for a PR that cannot land.</li>
+<code class="language-plaintext highlighter-rouge">back: &lt;repo&gt;#&lt;n&gt; &lt;reason&gt;</code> for a PR that cannot land. Put main’s
+publish at the front of the publish queue and drop the queued previews of
+what landed (<a href="publication-engine.html"><code class="language-plaintext highlighter-rouge">publication-engine</code></a> §”The queue
+rules”, rules 1 and 4).
+5a. Work the publish queue: dispatch the next publish run if its group has
+nothing waiting, and send <code class="language-plaintext highlighter-rouge">queued:</code>, <code class="language-plaintext highlighter-rouge">dispatched:</code>, <code class="language-plaintext highlighter-rouge">live:</code> or <code class="language-plaintext highlighter-rouge">back:</code>
+to each requester.</li>
   <li>Post the heartbeat, and re-arm the timer at the cadence above.</li>
 </ol>
 
@@ -1078,6 +1097,31 @@ with the re-pin, where neither passes alone, may share the PR when its
 body says why (as a content layer’s re-pin did on 2026-11-07). The
 merge manager checks the reason; a change that only needs the new pins
 still stacks.</li>
+  <li><strong>Owner-promoted Ready PR discovery, <code class="language-plaintext highlighter-rouge">429</code>/<code class="language-plaintext highlighter-rouge">404</code> subagent revival, shallow-worktree hygiene, and <code class="language-plaintext highlighter-rouge">beans</code> pushes.</strong>
+    <ul>
+      <li><strong>Discover UI-promoted Ready PRs without GraphQL <code class="language-plaintext highlighter-rouge">502</code>s:</strong> on each sweep,
+scan open non-draft PRs via paginated (<code class="language-plaintext highlighter-rouge">first: 40</code>, omitting
+<code class="language-plaintext highlighter-rouge">statusCheckRollup</code> so GitHub GraphQL does not return <code class="language-plaintext highlighter-rouge">HTTP 502</code> on
+100-node queries) <code class="language-plaintext highlighter-rouge">timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT])</code>
+(<a href="github-state-inspection.html"><code class="language-plaintext highlighter-rouge">github-state-inspection</code></a>), so draft PRs
+where the owner clicked <strong>Ready for review</strong> in GitHub without adding
+<code class="language-plaintext highlighter-rouge">ready-to-merge</code> are always picked up.</li>
+      <li><strong>Revive <code class="language-plaintext highlighter-rouge">429</code> / <code class="language-plaintext highlighter-rouge">404</code> subagents in watch loops:</strong> when a sibling or
+helper worker drops on <code class="language-plaintext highlighter-rouge">HTTP 429</code> (<code class="language-plaintext highlighter-rouge">RESOURCE_EXHAUSTED</code>) or a <code class="language-plaintext highlighter-rouge">404</code>
+expired subagent handle, record the pause, wait for quota availability
+on <code class="language-plaintext highlighter-rouge">429</code>, and revive or re-dispatch the worker against its preserved
+worktree and branch rather than abandoning in-flight work.</li>
+      <li><strong>Shallow refspecs, worktrees, <code class="language-plaintext highlighter-rouge">EXIT</code> traps, and <code class="language-plaintext highlighter-rouge">beans</code> pushes:</strong>
+enforce <code class="language-plaintext highlighter-rouge">req:agent-workflow#shallow-refspec-and-scratch-hygiene</code>
+(<code class="language-plaintext highlighter-rouge">git fetch -q --no-tags</code> with braced <code class="language-plaintext highlighter-rouge">"${branch}:refs/..."</code> in <code class="language-plaintext highlighter-rouge">zsh</code>,
+<code class="language-plaintext highlighter-rouge">git worktree add</code> instead of <code class="language-plaintext highlighter-rouge">git clone --shared</code> which drops
+<code class="language-plaintext highlighter-rouge">.git/shallow</code>, and <code class="language-plaintext highlighter-rouge">EXIT</code>-trapped <code class="language-plaintext highlighter-rouge">/tmp</code> scratch cleanup +
+<code class="language-plaintext highlighter-rouge">git worktree prune</code>) and push <code class="language-plaintext highlighter-rouge">beans</code> state-branch worktree updates
+with <code class="language-plaintext highlighter-rouge">-c core.quotePath=false</code>, <code class="language-plaintext highlighter-rouge">git -C "$WT" add -u</code>, and
+<code class="language-plaintext highlighter-rouge">git push origin HEAD:refs/heads/cat/cat-harness/beans</code>
+(<a href="repo-cache-manager.html"><code class="language-plaintext highlighter-rouge">repo-cache-manager</code></a>).</li>
+    </ul>
+  </li>
 </ol>
 <h2 id="runner-relief">
   
@@ -1112,7 +1156,9 @@ that has started;</li>
 <ul>
   <li><strong>Hold.</strong> Before any batch landing (a train or a meta-merge), message every
 sibling that pushes to the repositories involved: what is about to land,
-and “hold pushes, merges and run cancels here until done”.</li>
+and “hold pushes, merges, run cancels and publish requests here until
+done”. Main’s publish after the landing is the publication engine’s first
+dispatch.</li>
   <li><strong>Done.</strong> After the landing, post “done” with what landed and what is still
 open. Post it even when the owner chose not to go ahead. A hold with no
 “done” is an outage.</li>
@@ -1149,6 +1195,9 @@ to the owner one by one, on its documented review
 <code class="language-plaintext highlighter-rouge">subscriptions/</code> trees. Never touch WHO or <code class="language-plaintext highlighter-rouge">smart-*</code> upstream repositories.</li>
   <li>Never push <code class="language-plaintext highlighter-rouge">.github/workflows/</code> changes without the workflows permission.</li>
   <li>Never cancel a main push run that has already started.</li>
+  <li>In a swarm, only the publication engine dispatches a publish or preview
+run, and nobody cancels main’s publish
+(<a href="publication-engine.html"><code class="language-plaintext highlighter-rouge">publication-engine</code></a> §”Safety”).</li>
   <li>Never skip, disable or quarantine a test to get to green.</li>
 </ul>
 <h2 id="what-this-does-not-do-yet">
@@ -1202,10 +1251,10 @@ merge manager yet.</li>
 <p>What this skill takes and gives, as a class diagram drawn from its JSON Schema contracts by the schemas viewer’s own renderer. Each box links to its definition; each type to its specification.</p>
 <style>.cd { max-width: none; height: auto; display: block; } .cd-box { fill: var(--fa-uml-schema, #e9edf3); stroke: var(--fa-uml-edge, #1b2432); stroke-width: 1; } .cd-box.cd-skill { fill: var(--fa-uml-scenario, #e8f0ee); } .cd-box.cd-sel { stroke: #2f5d9e; stroke-width: 2.2; } .cd-box.cd-ext { fill: var(--fa-uml-other, #f4f4f1); stroke-dasharray: 2 3; } .cd-box.cd-und { fill: var(--fa-uml-other, #f4f4f1); stroke-dasharray: 5 4; } .cd-t { fill: var(--fa-uml-edge, #1b2432); font: 600 12px ui-monospace, Menlo, Consolas, monospace; } .cd-st { fill: #4a5568; font: 10px ui-monospace, Menlo, Consolas, monospace; } .cd-f { fill: var(--fa-uml-edge, #1b2432); font: 11px ui-monospace, Menlo, Consolas, monospace; } .cd-c { fill: #4a5568; } .cd-k { fill: #7a3e9d; font-style: italic; } .cd-n-note { fill: #8a4b00; font: italic 11px ui-sans-serif, system-ui, sans-serif; } .cd-e { stroke: var(--fa-uml-edge, #1b2432); fill: none; stroke-width: 1.2; } .cd-e.cd-id { stroke-dasharray: 5 4; } .cd-l { fill: var(--fa-uml-edge, #1b2432); font: 10.5px ui-monospace, Menlo, Consolas, monospace; } .cd-lb { fill: #fbfcfd; } .cd-genhead { fill: #fbfcfd; stroke: var(--fa-uml-edge, #1b2432); stroke-width: 1.2; } .cd-tiphead { fill: none; stroke: var(--fa-uml-edge, #1b2432); stroke-width: 1.3; } .cd-diahead { fill: var(--fa-uml-edge, #1b2432); } .cd-a { cursor: pointer; } .cd-a .cd-ty { fill: #2f5d9e; text-decoration: underline; } .cd-a:hover .cd-t, .cd-a:focus-visible .cd-t { fill: #2f5d9e; text-decoration: underline; } .cd-wrap { overflow-x: auto; background: #fbfcfd; border: 1px solid #d5dbe3; border-radius: 6px; padding: 8px; margin: 8px 0 16px; }</style>
 
-<div class="cd-wrap"><svg class="cd" viewBox="-2 0 238 210" width="238" height="210" role="img" aria-label="merge-manager-watcher: target"><defs><marker id="cd1a9xl2v-gen" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 L13 7 L1 13 z" class="cd-genhead" /></marker><marker id="cd1a9xl2v-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" class="cd-tiphead" /></marker><marker id="cd1a9xl2v-dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 z" class="cd-diahead" /></marker></defs><path class="cd-e" d="M113.85000000000001 65 V102 H113.85000000000002 V139" marker-end="url(#cd1a9xl2v-tip)" /><rect class="cd-lb" x="116.85000000000002" y="117" width="91.2" height="14" rx="2" /><text class="cd-l" x="119.85000000000002" y="127">target [1..1]</text><g class="cd-n" data-id="owner:merge-manager-watcher"><title>merge-manager-watcher</title><rect class="cd-box cd-skill cd-sel" x="0" y="8" width="227.70000000000002" height="57" rx="4" /><text class="cd-st" x="221.70000000000002" y="20" text-anchor="end">«skill»</text><text class="cd-t" x="113.85000000000001" y="35" text-anchor="middle">merge-manager-watcher</text><line class="cd-e" x1="0" y1="42" x2="227.70000000000002" y2="42" /><text class="cd-f" x="10" y="57">target : <a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/b9963783c9f7bf17e505d56237062ae2097fd1b8/schemas/skills/shared/target.schema.json"><tspan class="cd-ty">TargetedMessage</tspan></a><tspan class="cd-c"> [1..1]</tspan></text></g><g class="cd-n" data-id="cat-harness/schemas/skills/shared/target.schema.json#TargetedMessage"><title>TargetedMessage</title><rect class="cd-box" x="20.100000000000023" y="139" width="187.5" height="57" rx="4" /><text class="cd-st" x="201.60000000000002" y="151" text-anchor="end">«json-schema»</text><a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/b9963783c9f7bf17e505d56237062ae2097fd1b8/schemas/skills/shared/target.schema.json"><text class="cd-t" x="113.85000000000002" y="166" text-anchor="middle">TargetedMessage</text></a><line class="cd-e" x1="20.100000000000023" y1="173" x2="207.60000000000002" y2="173" /><text class="cd-f" x="30.100000000000023" y="188">targets : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string[]</tspan></a><tspan class="cd-c"> [1..*]</tspan></text></g></svg></div>
+<div class="cd-wrap"><svg class="cd" viewBox="-2 0 238 210" width="238" height="210" role="img" aria-label="merge-manager-watcher: target"><defs><marker id="cd1a9xl2v-gen" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 L13 7 L1 13 z" class="cd-genhead" /></marker><marker id="cd1a9xl2v-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" class="cd-tiphead" /></marker><marker id="cd1a9xl2v-dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 z" class="cd-diahead" /></marker></defs><path class="cd-e" d="M113.85000000000001 65 V102 H113.85000000000002 V139" marker-end="url(#cd1a9xl2v-tip)" /><rect class="cd-lb" x="116.85000000000002" y="117" width="91.2" height="14" rx="2" /><text class="cd-l" x="119.85000000000002" y="127">target [1..1]</text><g class="cd-n" data-id="owner:merge-manager-watcher"><title>merge-manager-watcher</title><rect class="cd-box cd-skill cd-sel" x="0" y="8" width="227.70000000000002" height="57" rx="4" /><text class="cd-st" x="221.70000000000002" y="20" text-anchor="end">«skill»</text><text class="cd-t" x="113.85000000000001" y="35" text-anchor="middle">merge-manager-watcher</text><line class="cd-e" x1="0" y1="42" x2="227.70000000000002" y2="42" /><text class="cd-f" x="10" y="57">target : <a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/target.schema.json"><tspan class="cd-ty">TargetedMessage</tspan></a><tspan class="cd-c"> [1..1]</tspan></text></g><g class="cd-n" data-id="cat-harness/schemas/skills/shared/target.schema.json#TargetedMessage"><title>TargetedMessage</title><rect class="cd-box" x="20.100000000000023" y="139" width="187.5" height="57" rx="4" /><text class="cd-st" x="201.60000000000002" y="151" text-anchor="end">«json-schema»</text><a class="cd-a" href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/target.schema.json"><text class="cd-t" x="113.85000000000002" y="166" text-anchor="middle">TargetedMessage</text></a><line class="cd-e" x1="20.100000000000023" y1="173" x2="207.60000000000002" y2="173" /><text class="cd-f" x="30.100000000000023" y="188">targets : <a class="cd-a" href="https://json-schema.org/understanding-json-schema/reference/string"><tspan class="cd-ty">string[]</tspan></a><tspan class="cd-c"> [1..*]</tspan></text></g></svg></div>
 
 <ul>
-  <li><strong>target</strong>: <a href="https://github.com/litlfred/cat-harness/blob/b9963783c9f7bf17e505d56237062ae2097fd1b8/schemas/skills/shared/target.schema.json"><code class="language-plaintext highlighter-rouge">cat-harness/schemas/skills/shared/target.schema.json</code></a></li>
+  <li><strong>target</strong>: <a href="https://github.com/litlfred/cat-harness/blob/d508e8f9b74628924b5b0aa921500adf943ed57d/schemas/skills/shared/target.schema.json"><code class="language-plaintext highlighter-rouge">cat-harness/schemas/skills/shared/target.schema.json</code></a></li>
 </ul>
 
 

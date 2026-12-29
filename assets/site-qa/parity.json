@@ -1,9 +1,7 @@
 {
  "$schema": "site-parity-report/v1",
- "outcome": "published-with-shortfall",
- "shortfall": [
-  "directories the current root serves and the candidate does not: ar/, es/, folio-assistant-core/, fr/, ru/, zh/ (against the last clean publish, 0616abffb3d1)"
- ],
+ "outcome": "carries-everything",
+ "shortfall": [],
  "droppedByRuling": [],
  "current": {
   "pages": 3064,
@@ -30,21 +28,27 @@
   ]
  },
  "candidate": {
-  "pages": 3064,
+  "pages": 3137,
   "counts": {
    "siteNav": 1,
-   "search": 1172,
-   "navbarRow": 1172,
-   "rail": 1900,
-   "translationMeta": 1164
+   "search": 1203,
+   "navbarRow": 1203,
+   "rail": 1947,
+   "translationMeta": 1195
   },
   "dirs": [
+   "ar",
    "assets",
    "cat-harness",
    "en",
+   "es",
+   "folio-assistant-core",
+   "fr",
    "id-lookup",
    "payload",
-   "slices"
+   "ru",
+   "slices",
+   "zh"
   ],
   "index": [
    "search",
@@ -55,13 +59,13 @@
  },
  "baseline": {
   "features": {
-   "pages": 3103,
+   "pages": 3137,
    "counts": {
     "siteNav": 1,
-    "search": 1194,
-    "navbarRow": 1194,
-    "rail": 1922,
-    "translationMeta": 1186
+    "search": 1203,
+    "navbarRow": 1203,
+    "rail": 1947,
+    "translationMeta": 1195
    },
    "dirs": [
     "ar",
@@ -84,6 +88,6 @@
     "translationMeta"
    ]
   },
-  "from": "0616abffb3d1"
+  "from": "b937f197767a"
  }
 }

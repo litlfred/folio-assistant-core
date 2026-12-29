@@ -85,12 +85,12 @@
   "statusSrc":"../../../../assets/translation-status/index.json",
   "reviewSrc":"../../../../assets/translation-status/review.json"
 }</script><script type="application/json" id="fa-navbar-row" data-fa-row-src="harness-data"></script><script type="application/json" id="fa-site-links">{"kg":"https://litlfred.github.io/folio-assistant/folio-assistant-core/","jsonld":"https://litlfred.github.io/folio-assistant/folio-assistant-core/folio-assistant-core.jsonld","source":"https://github.com/litlfred/folio-assistant-core"}</script><meta name="fa-site-index-src" content="../../../../assets/harness/site.json">
-<meta name="fa-todo-src" content="../../../../assets/todos/index.json"><meta name="fa-todo-graph" content="../../../../todos.jsonld"><meta name="fa-zoom-src" content="../../../../assets/semantic-zoom.json"><meta name="fa-tiles" content="" data-fa-src="harness-data">
+<meta name="fa-todo-src" content="../../../../assets/todos/index.json"><meta name="fa-todo-graph" content="../../../../todos.jsonld"><meta name="fa-block-work-src" content="../../../../assets/work-items/blocks.json"><meta name="fa-zoom-src" content="../../../../assets/semantic-zoom.json"><meta name="fa-tiles" content="" data-fa-src="harness-data">
 <meta name="fa-glass-strip" content="[&quot;glass-todos&quot;,&quot;glass-settings&quot;]"><meta name="fa-baseurl" content="../../../.."><meta name="fa-staging" content=""><meta name="fa-search-index" content="">
 
 <meta name="fa-beans-src" content="../../../../assets/beans/index.json"><meta name="fa-processes-src" content="../../../../subgraph/index.jsonld"><meta name="fa-build-src" content="../../../../build.json"><link rel="stylesheet" href="../../../../assets/css/navbar-row.css?v=b7ee519fdc92">
-<link rel="stylesheet" href="../../../../assets/css/docs-ui.css?v=277f34f85c34"><link rel="stylesheet" href="../../../../assets/css/narrow-viewport.css?v=173ef819dbf2"><link rel="stylesheet" href="../../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../../assets/css/avatars.css?v=94b8d118c4cb"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../../assets/js/harness-data.js" defer></script><script src="../../../../assets/js/kg-render.js" defer></script><script src="../../../../assets/js/navbar-row.js?v=b33363d36e84" defer></script>
-<script src="../../../../assets/js/docs-ui.js?v=4d2945856c11" defer></script><script src="../../../../assets/js/edit-links.js?v=5a22322d02a4" defer></script><script src="../../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
+<link rel="stylesheet" href="../../../../assets/css/docs-ui.css?v=605374b7c07e"><link rel="stylesheet" href="../../../../assets/css/narrow-viewport.css?v=41cf2a80e344"><link rel="stylesheet" href="../../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../../assets/css/avatars.css?v=8c0f0db8907b"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","linked-classification","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../../assets/js/harness-data.js" defer></script><script src="../../../../assets/js/kg-render.js" defer></script><script src="../../../../assets/js/navbar-row.js?v=b33363d36e84" defer></script>
+<script src="../../../../assets/js/docs-ui.js?v=cb36af6eb305" defer></script><script src="../../../../assets/js/edit-links.js?v=b6c35fbbb321" defer></script><script src="../../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
   .folio-landing { position: relative; margin: 0 0 2rem; }
 
   /* WHAT IS LEFT HERE, AND WHY IT IS SO LITTLE.
@@ -234,7 +234,7 @@
 
 <p><strong>Skill <code class="language-plaintext highlighter-rouge">l1-document-ingestion</code>:</strong> The detailed method for turning a DOCUMENT in <code class="language-plaintext highlighter-rouge">uploads/</code> into a complete L1 entry in <code class="language-plaintext highlighter-rouge">library/&lt;bib-slug&gt;/</code> — which rung reads it and why, what a complete L1 entry holds, why an inferred structure is refused rather than guessed, and the archive, dataset, narrative, image and vector-label arms. Refines the harness’s basic <code class="language-plaintext highlighter-rouge">library-ingestion</code> flow; one entry point: <code class="language-plaintext highlighter-rouge">bun run cat ingest</code>.</p>
 
-<p><strong>Named by:</strong> <a href="../l1-document-ingestion.html">L1 document ingestion — a document to the L1 source knowledge graph</a>, <a href="../ingest-build-l1-kg.html">Ingestion subprocess — build the L1 knowledge graph</a>, <a href="../ingest-derive-content.html">Ingestion subprocess — derive content from the assets</a>, <a href="../ingest-extract-structure.html">Ingestion subprocess — extract structure</a>, <a href="../private-document-store.html">Private document store</a></p>
+<p><strong>Named by:</strong> <a href="../l1-document-ingestion.html">L1 document ingestion — a document to the L1 source knowledge graph</a>, <a href="../ingest-build-l1-kg.html">Ingestion subprocess — build the L1 knowledge graph</a>, <a href="../ingest-classification-scheme.html">Ingestion subprocess — a classification schedule</a>, <a href="../ingest-derive-content.html">Ingestion subprocess — derive content from the assets</a>, <a href="../ingest-extract-structure.html">Ingestion subprocess — extract structure</a>, <a href="../private-document-store.html">Private document store</a></p>
 
 <p><strong>This is a refinement, not the entry point.</strong> The harness’s
 <a href="https://github.com/litlfred/folio-assistant-core/blob/cat-harness/library/skills/library-core/library-ingestion.md"><code class="language-plaintext highlighter-rouge">library-ingestion</code></a>
@@ -1019,6 +1019,11 @@ another entry, or points at a block the entry does not have.</p>
                      step found (see "Every kind says what was extracted")
   ocr/               page-NNN.txt, only where the source was scanned
 </code></pre></div></div>
+
+<p>A complete entry is also <strong>classified</strong>: its Dublin Core record carries one
+or more class numbers per held scheme (<code class="language-plaintext highlighter-rouge">dc.subject.lcc</code> for LCC), the first
+being where it shelves. See
+<a href="classification-scheme-ingestion.html"><code class="language-plaintext highlighter-rouge">classification-scheme-ingestion</code></a> §6.</p>
 <h3 id="every-kind-says-what-was-extracted">
   
   

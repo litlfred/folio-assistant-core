@@ -626,6 +626,13 @@
   mask-image: var(--fa-avatar-glyph);
 }
 
+.fa-avatar[data-fa-kind="linked-classification"] {
+  /* two catalogue cards linked across — a classification read from its authority */
+  --fa-avatar-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 4h6v6H5zM13 14h6v6h-6zM8 10v7h5M16 14V7h-5' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  -webkit-mask-image: var(--fa-avatar-glyph);
+  mask-image: var(--fa-avatar-glyph);
+}
+
 .fa-avatar[data-fa-kind="observatory-datasets"] {
   /* a calibrated data ledger — exact observatory series with provenance and fixity */
   --fa-avatar-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6h16v4H4zM4 10v8h16v-8M8 14h2M12 14h6' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -782,6 +789,7 @@
   .fa-avatar[data-fa-kind="dsa"] { background-color: hsl(205 46% 34%); }
   .fa-avatar[data-fa-kind="empirical-results"] { background-color: hsl(148 46% 34%); }
   .fa-avatar[data-fa-kind="glossary"] { background-color: hsl(84 46% 34%); }
+  .fa-avatar[data-fa-kind="linked-classification"] { background-color: hsl(32 46% 34%); }
   .fa-avatar[data-fa-kind="observatory-datasets"] { background-color: hsl(196 46% 34%); }
   .fa-avatar[data-fa-kind="public-comments"] { background-color: hsl(30 46% 34%); }
   .fa-avatar[data-fa-kind="references"] { background-color: hsl(32 46% 34%); }
@@ -880,6 +888,7 @@
     .fa-avatar[data-fa-kind="dsa"] { background-color: hsl(205 46% 34%); }
     .fa-avatar[data-fa-kind="empirical-results"] { background-color: hsl(148 46% 34%); }
     .fa-avatar[data-fa-kind="glossary"] { background-color: hsl(84 46% 34%); }
+    .fa-avatar[data-fa-kind="linked-classification"] { background-color: hsl(32 46% 34%); }
     .fa-avatar[data-fa-kind="observatory-datasets"] { background-color: hsl(196 46% 34%); }
     .fa-avatar[data-fa-kind="public-comments"] { background-color: hsl(30 46% 34%); }
     .fa-avatar[data-fa-kind="references"] { background-color: hsl(32 46% 34%); }
@@ -979,6 +988,7 @@
   .fa-avatar[data-fa-kind="dsa"] { background-color: hsl(205 42% 72%); }
   .fa-avatar[data-fa-kind="empirical-results"] { background-color: hsl(148 42% 72%); }
   .fa-avatar[data-fa-kind="glossary"] { background-color: hsl(84 42% 72%); }
+  .fa-avatar[data-fa-kind="linked-classification"] { background-color: hsl(32 42% 72%); }
   .fa-avatar[data-fa-kind="observatory-datasets"] { background-color: hsl(196 42% 72%); }
   .fa-avatar[data-fa-kind="public-comments"] { background-color: hsl(30 42% 72%); }
   .fa-avatar[data-fa-kind="references"] { background-color: hsl(32 42% 72%); }
@@ -1077,6 +1087,7 @@
     .fa-avatar[data-fa-kind="dsa"] { background-color: hsl(205 42% 72%); }
     .fa-avatar[data-fa-kind="empirical-results"] { background-color: hsl(148 42% 72%); }
     .fa-avatar[data-fa-kind="glossary"] { background-color: hsl(84 42% 72%); }
+    .fa-avatar[data-fa-kind="linked-classification"] { background-color: hsl(32 42% 72%); }
     .fa-avatar[data-fa-kind="observatory-datasets"] { background-color: hsl(196 42% 72%); }
     .fa-avatar[data-fa-kind="public-comments"] { background-color: hsl(30 42% 72%); }
     .fa-avatar[data-fa-kind="references"] { background-color: hsl(32 42% 72%); }
@@ -1178,6 +1189,7 @@
   .fa-avatar[data-fa-kind="dsa"][data-fa-trash="true"] { background-color: hsl(205 16% 52%); }
   .fa-avatar[data-fa-kind="empirical-results"][data-fa-trash="true"] { background-color: hsl(148 16% 52%); }
   .fa-avatar[data-fa-kind="glossary"][data-fa-trash="true"] { background-color: hsl(84 16% 52%); }
+  .fa-avatar[data-fa-kind="linked-classification"][data-fa-trash="true"] { background-color: hsl(32 16% 52%); }
   .fa-avatar[data-fa-kind="observatory-datasets"][data-fa-trash="true"] { background-color: hsl(196 16% 52%); }
   .fa-avatar[data-fa-kind="public-comments"][data-fa-trash="true"] { background-color: hsl(30 16% 52%); }
   .fa-avatar[data-fa-kind="references"][data-fa-trash="true"] { background-color: hsl(32 16% 52%); }
@@ -1275,6 +1287,7 @@
     .fa-avatar[data-fa-kind="dsa"][data-fa-trash="true"] { background-color: hsl(205 16% 52%); }
     .fa-avatar[data-fa-kind="empirical-results"][data-fa-trash="true"] { background-color: hsl(148 16% 52%); }
     .fa-avatar[data-fa-kind="glossary"][data-fa-trash="true"] { background-color: hsl(84 16% 52%); }
+    .fa-avatar[data-fa-kind="linked-classification"][data-fa-trash="true"] { background-color: hsl(32 16% 52%); }
     .fa-avatar[data-fa-kind="observatory-datasets"][data-fa-trash="true"] { background-color: hsl(196 16% 52%); }
     .fa-avatar[data-fa-kind="public-comments"][data-fa-trash="true"] { background-color: hsl(30 16% 52%); }
     .fa-avatar[data-fa-kind="references"][data-fa-trash="true"] { background-color: hsl(32 16% 52%); }
@@ -1372,6 +1385,7 @@
   .fa-avatar[data-fa-kind="dsa"][data-fa-trash="true"] { background-color: hsl(205 14% 56%); }
   .fa-avatar[data-fa-kind="empirical-results"][data-fa-trash="true"] { background-color: hsl(148 14% 56%); }
   .fa-avatar[data-fa-kind="glossary"][data-fa-trash="true"] { background-color: hsl(84 14% 56%); }
+  .fa-avatar[data-fa-kind="linked-classification"][data-fa-trash="true"] { background-color: hsl(32 14% 56%); }
   .fa-avatar[data-fa-kind="observatory-datasets"][data-fa-trash="true"] { background-color: hsl(196 14% 56%); }
   .fa-avatar[data-fa-kind="public-comments"][data-fa-trash="true"] { background-color: hsl(30 14% 56%); }
   .fa-avatar[data-fa-kind="references"][data-fa-trash="true"] { background-color: hsl(32 14% 56%); }
@@ -1469,6 +1483,7 @@
     .fa-avatar[data-fa-kind="dsa"][data-fa-trash="true"] { background-color: hsl(205 14% 56%); }
     .fa-avatar[data-fa-kind="empirical-results"][data-fa-trash="true"] { background-color: hsl(148 14% 56%); }
     .fa-avatar[data-fa-kind="glossary"][data-fa-trash="true"] { background-color: hsl(84 14% 56%); }
+    .fa-avatar[data-fa-kind="linked-classification"][data-fa-trash="true"] { background-color: hsl(32 14% 56%); }
     .fa-avatar[data-fa-kind="observatory-datasets"][data-fa-trash="true"] { background-color: hsl(196 14% 56%); }
     .fa-avatar[data-fa-kind="public-comments"][data-fa-trash="true"] { background-color: hsl(30 14% 56%); }
     .fa-avatar[data-fa-kind="references"][data-fa-trash="true"] { background-color: hsl(32 14% 56%); }

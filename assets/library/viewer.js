@@ -652,7 +652,7 @@ function realisedStatementHtml(s, root, blockHref){
    how far each cited result has got (owner, 2026-12-04: fair use only, with
    links back to the source). Rungs come from cited-result-escalation. */
 var RUNG_WORDS = [["proved", "proved"], ["stated", "stated as a named hypothesis"], ["extracted", "claim node only"], ["defect", "defect (sorry or axiom)"]];
-function realisationHeadHtml(doc){
+function realisationHeadHtml(doc, noTally){
   var src = doc && doc.source, ss = (doc && doc.statements) || [];
   var card = "";
   if (src && src.title) {
@@ -664,19 +664,93 @@ function realisationHeadHtml(doc){
   }
   var counts = {};
   ss.forEach(function(s){ if (s.rung) counts[s.rung] = (counts[s.rung] || 0) + 1; });
-  var tally = RUNG_WORDS.filter(function(r){ return counts[r[0]]; }).map(function(r){
+  var tally = noTally ? "" : RUNG_WORDS.filter(function(r){ return counts[r[0]]; }).map(function(r){
     return '<span><b>' + counts[r[0]] + '</b> ' + esc(r[1]) + '</span>';
   }).join("");
   if (!card && !tally) return "";
   return '<div class="real-head">' + card + (tally ? '<p class="real-tally">' + tally + '</p>' : '') + '</div>';
 }
+/* THE OVERVIEW: every numbered statement of the entry with how far its
+   formal form has got, not only the realised ones (owner, 2026-12-04: a
+   per-paper overview for every ingested paper). Numbers, kinds and pages
+   only: it quotes nothing. The filter is radio buttons and CSS, so it works
+   inside innerHTML with no handler. */
+var OVERVIEW_WORDS = [
+  ["proved", "Proved", "a declaration names the result and proves it, with no sorry"],
+  ["stated", "Stated", "a named hypothesis states it; not yet proved"],
+  ["defect", "Defect", "a sorry or an axiom carries it"],
+  ["ingest-linked", "Unconfirmed match", "ingestion matched a declaration by name; nothing links it to the result, so it is not counted as proved"],
+  ["paper-cited", "Not in Lean yet", "the folio cites the paper, but no declaration names this result"],
+  ["none", "Not formalised", "neither cited nor formalised"]
+];
+function overviewLabel(r){
+  var l = [r.kind, r.number].filter(Boolean).join(" ");
+  return l ? l.charAt(0).toUpperCase() + l.slice(1) : r.claim;
+}
+function overviewHtml(doc, root, blockHref){
+  var ov = doc && doc.overview;
+  if (!ov || !ov.results) return "";
+  var rows = ov.results, n = rows.length, tally = ov.tally || {};
+  var realised = {};
+  ((doc && doc.statements) || []).forEach(function(s){ realised[s.claim] = true; });
+  var present = OVERVIEW_WORDS.filter(function(w){ return tally[w[0]]; });
+  var bar = n ? '<div class="ov-bar" role="img" aria-label="' + esc(present.map(function(w){ return tally[w[0]] + " " + w[1].toLowerCase(); }).join(", ")) + '">' +
+    present.map(function(w){ return '<span class="ov-' + w[0] + '" style="width:' + (100 * tally[w[0]] / n).toFixed(2) + '%"></span>'; }).join("") + '</div>' : '';
+  /* Divs, not a list: a theme's list bullets would sit beside the colour keys. */
+  var key = '<div class="ov-places">' + present.map(function(w){
+    return '<div title="' + esc(w[2]) + '"><span class="ov-key ov-' + w[0] + '" aria-hidden="true"></span>' + esc(w[1]) + ': <b>' + tally[w[0]] + '</b></div>';
+  }).join("") + '</div>';
+  var skipped = Object.keys(ov.notListed || {}).filter(function(k){ return ov.notListed[k]; }).map(function(k){ return ov.notListed[k] + " " + k + (ov.notListed[k] === 1 ? "" : "s"); });
+  var lead = '<p class="note">' + n + ' numbered result' + (n === 1 ? '' : 's') + (skipped.length ? ', plus ' + esc(skipped.join(", ")) + ' not listed' : '') +
+    '. Only numbers and pages are listed here; the statements are the authors\u2019.</p>';
+  var filter = n > 1 && present.length > 1 ? '<input type="radio" name="ovf" id="ovf-all" checked><label for="ovf-all"><span>All ' + n + '</span></label>' +
+    present.map(function(w){ return '<input type="radio" name="ovf" id="ovf-' + w[0] + '"><label for="ovf-' + w[0] + '"><span>' + esc(w[1]) + ' ' + tally[w[0]] + '</span></label>'; }).join("") : '';
+  var words = {}; OVERVIEW_WORDS.forEach(function(w){ words[w[0]] = w; });
+  var body = rows.map(function(r){
+    var w = words[r.status] || [r.status, r.status, ""];
+    var label = esc(overviewLabel(r));
+    var to = realised[r.claim] ? "#real-" + String(r.claim).replace(/[^A-Za-z0-9_-]+/g, "-") : (r.block && blockHref ? blockHref(r.block) : null);
+    var lean = (r.lean || []).map(function(f){
+      /* The last part of the name, in full on hover: the column stays narrow. */
+      var name = '<code title="' + esc(f.name) + '">' + esc(String(f.name).split(".").pop()) + '</code>';
+      return (f.href ? '<a href="' + esc(root + f.href) + '">' + name + '</a>' : name) + (f.status === "unconfirmed" ? ' <span class="note">(unconfirmed)</span>' : '');
+    }).join("<br>");
+    return '<tr data-s="' + esc(r.status) + '"><td>' + (to ? '<a href="' + esc(to) + '">' + label + '</a>' : label) + '</td>' +
+      '<td>' + (r.pages ? 'p. ' + esc(r.pages) : '') + '</td>' +
+      '<td><span class="ov-chip ov-' + esc(r.status) + '" title="' + esc(w[2]) + '">' + esc(w[1]) + '</span></td>' +
+      '<td>' + (lean || '<span class="note">\u2014</span>') + '</td></tr>';
+  }).join("");
+  var table = n ? '<div class="ov-table"><table><thead><tr><th scope="col">Result</th><th scope="col">Pages</th><th scope="col">Lean</th><th scope="col">Declaration</th></tr></thead><tbody>' + body + '</tbody></table></div>' : '';
+  var cb = ov.citedBy, places = (cb && cb.places) || [];
+  /* The directories' common leading part is said once, so each place reads short. */
+  var common = places.length > 1 ? places.map(function(p){ return p.path.split("/"); }).reduce(function(a, b){
+    var i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return a.slice(0, i);
+  }) : [];
+  var cut = common.length ? common.join("/") + "/" : "";
+  var cited = places.length ? '<h3>Where the folio cites this paper <span class="note">(' + cb.files + ' file' + (cb.files === 1 ? '' : 's') +
+      (cut ? ', under ' + esc(cut) : '') + ')</span></h3><div class="ov-places">' +
+    places.map(function(p){
+      var t = esc(p.path.slice(cut.length) || p.path) + ' <span class="note">' + p.files + '</span>';
+      return '<div>' + (p.href ? '<a href="' + esc(p.href) + '">' + t + '</a>' : t) + '</div>';
+    }).join("") + '</div>' : '';
+  /* The radios sit beside the table, so a checked one can hide the other rows (CSS ~). */
+  var list = table ? '<div class="ov-filter"' + (filter ? ' role="group" aria-label="Show results by Lean status"' : '') + '>' + filter + table + '</div>' : '';
+  return '<div class="ov">' + bar + key + lead + list + cited + '</div>';
+}
 function realisationsHtml(doc, root, blockHref, heading){
   var ss = (doc && doc.statements) || [];
-  if (!ss.length) return "";
-  return (heading === false ? '' : '<h2>This paper\u2019s Lean <span class="note">(' + ss.length + ' cited result' + (ss.length === 1 ? '' : 's') + ')</span></h2>' +
-    realisationHeadHtml(doc) +
-    '<p class="note">Each result as the source gives it (L1), its reading in words (L2) and its executable form (L3).</p>') +
-    ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("");
+  var ov = heading === false ? "" : overviewHtml(doc, root, blockHref);
+  if (!ss.length && !ov) return "";
+  if (heading === false) return ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("");
+  var detail = ss.length ? '<p class="note">Each result as the source gives it (L1), its reading in words (L2) and its executable form (L3).</p>' +
+    ss.map(function(s){ return realisedStatementHtml(s, root, blockHref); }).join("") : '';
+  if (ov) {
+    var n = doc.overview.results.length;
+    return '<h2>This paper\u2019s Lean <span class="note">(' + n + ' result' + (n === 1 ? '' : 's') + ')</span></h2>' + realisationHeadHtml(doc, true) + ov +
+      (detail ? '<h3>Cited results, as printed and formalised <span class="note">(' + ss.length + ')</span></h3>' + detail : '');
+  }
+  return '<h2>This paper\u2019s Lean <span class="note">(' + ss.length + ' cited result' + (ss.length === 1 ? '' : 's') + ')</span></h2>' +
+    realisationHeadHtml(doc) + detail;
 }
 /* A badge on the statement's own row in the block table, pointing up at it. */
 function markRealisedRows(doc, rowId){

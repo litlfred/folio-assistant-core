@@ -2,27 +2,27 @@
   "$schema": "folio-search-manifest/v1",
   "source": {
     "path": "assets/js/search-data.json",
-    "sha256": "102f0a84c627cf841f1822b8d82ae0149c7ef7a66ad5130e162212acf57a3ab5",
-    "entries": 7362,
-    "bytes": 13938230
+    "sha256": "ac3ec250cead137811d437970002d48e60ccce0712e207297ef7dd3096085c00",
+    "entries": 7471,
+    "bytes": 13770477
   },
   "scopes": [
     {
       "id": "_platform",
       "kind": "platform",
       "path": "assets/js/search/_platform.json",
-      "entries": 5,
-      "bytes": 5576
+      "entries": 67,
+      "bytes": 44874
     },
     {
       "id": "cat-harness",
       "kind": "instance",
       "path": "assets/js/search/cat-harness.json",
-      "entries": 7357,
-      "bytes": 13705737,
+      "entries": 7404,
+      "bytes": 13786702,
       "index": {
         "path": "assets/js/search/cat-harness.idx.json",
-        "bytes": 39112647
+        "bytes": 39405868
       }
     }
   ],
@@ -32,5 +32,14 @@
     "cat-harness",
     "cat-harness-tools"
   ],
-  "kgSearch": "slices/search.html?slice=kg"
+  "kgSearch": "slices/search.html?slice=kg",
+  "sourceLocale": "en",
+  "unindexedLocales": [
+    "ar",
+    "es",
+    "fr",
+    "ru",
+    "zh"
+  ],
+  "sourcePrefixed": true
 }

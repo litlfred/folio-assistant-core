@@ -1,0 +1,368 @@
+{
+ "$schema": "process-task-panel/v1",
+ "process": "Process_ClassificationScheme",
+ "markers": [
+  {
+   "id": "Task_IngestL1",
+   "name": "Ingest the schedule as an L1 entry",
+   "left": 25.77,
+   "top": 13.41,
+   "box": {
+    "left": 20.19,
+    "top": 36.59,
+    "width": 1.85,
+    "height": 5.85
+   }
+  },
+  {
+   "id": "Task_Parse",
+   "name": "Parse the schedule into concepts",
+   "left": 39.62,
+   "top": 13.41,
+   "box": {
+    "left": 34.04,
+    "top": 36.59,
+    "width": 1.85,
+    "height": 5.85
+   }
+  },
+  {
+   "id": "Task_Check",
+   "name": "Check the scheme against the source",
+   "left": 53.46,
+   "top": 13.41,
+   "box": {
+    "left": 47.88,
+    "top": 36.59,
+    "width": 1.85,
+    "height": 5.85
+   }
+  },
+  {
+   "id": "Task_Adjudicate",
+   "name": "Fix the parser or record the source defect",
+   "left": 64.62,
+   "top": 62.2,
+   "box": {
+    "left": 59.04,
+    "top": 85.37,
+    "width": 1.85,
+    "height": 5.85
+   }
+  },
+  {
+   "id": "Task_File",
+   "name": "Describe the entry and file it",
+   "left": 78.08,
+   "top": 13.41,
+   "box": {
+    "left": 72.5,
+    "top": 36.59,
+    "width": 1.85,
+    "height": 5.85
+   }
+  }
+ ],
+ "processHref": "ingest-classification-scheme.html",
+ "tasks": {
+  "Task_IngestL1": {
+   "id": "Task_IngestL1",
+   "name": "Ingest the schedule as an L1 entry",
+   "type": "bpmn:ServiceTask",
+   "stepHref": "ingest-classification-scheme.html#step-Task_IngestL1",
+   "lane": "Ingestion Engine (agent, runs unattended)",
+   "laneHref": "ingest-classification-scheme.html#lane-Lane_0",
+   "skills": [
+    {
+     "name": "l1-document-ingestion",
+     "href": "../../../en/cat-harness/processes/skills/l1-document-ingestion.html",
+     "methodologies": [
+      {
+       "name": "lsi",
+       "href": "../../../en/cat-harness/methodologies/cat-harness/lsi/"
+      },
+      {
+       "name": "correspondence-analysis",
+       "href": "../../../en/cat-harness/methodologies/cat-harness/correspondence-analysis/"
+      }
+     ]
+    }
+   ],
+   "role": {
+    "name": "ingestion-agent",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent",
+    "title": "Ingestion engine",
+    "skills": [
+     {
+      "name": "asset-extraction",
+      "href": "../../../en/cat-harness/processes/skills/asset-extraction.html"
+     },
+     {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
+      "name": "kg-subscription",
+      "href": "../../../en/cat-harness/processes/skills/kg-subscription.html"
+     },
+     {
+      "name": "library-ingestion",
+      "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
+     },
+     {
+      "name": "materialize-on-demand",
+      "href": "../../../en/cat-harness/processes/skills/materialize-on-demand.html"
+     },
+     {
+      "name": "materialize-remote",
+      "href": "../../../en/cat-harness/processes/skills/materialize-remote.html"
+     },
+     {
+      "name": "theme-art-intake",
+      "href": "../../../en/cat-harness/processes/skills/theme-art-intake.html"
+     },
+     {
+      "name": "theme-ui-review",
+      "href": "../../../en/cat-harness/processes/skills/theme-ui-review.html"
+     },
+     {
+      "name": "upload-naming",
+      "href": "../../../en/cat-harness/processes/skills/upload-naming.html"
+     }
+    ]
+   }
+  },
+  "Task_Parse": {
+   "id": "Task_Parse",
+   "name": "Parse the schedule into concepts",
+   "type": "bpmn:ServiceTask",
+   "stepHref": "ingest-classification-scheme.html#step-Task_Parse",
+   "lane": "Ingestion Engine (agent, runs unattended)",
+   "laneHref": "ingest-classification-scheme.html#lane-Lane_0",
+   "skills": [
+    {
+     "name": "classification-scheme-ingestion",
+     "href": "../../../en/cat-harness/processes/skills/classification-scheme-ingestion.html"
+    }
+   ],
+   "role": {
+    "name": "ingestion-agent",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent",
+    "title": "Ingestion engine",
+    "skills": [
+     {
+      "name": "asset-extraction",
+      "href": "../../../en/cat-harness/processes/skills/asset-extraction.html"
+     },
+     {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
+      "name": "kg-subscription",
+      "href": "../../../en/cat-harness/processes/skills/kg-subscription.html"
+     },
+     {
+      "name": "library-ingestion",
+      "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
+     },
+     {
+      "name": "materialize-on-demand",
+      "href": "../../../en/cat-harness/processes/skills/materialize-on-demand.html"
+     },
+     {
+      "name": "materialize-remote",
+      "href": "../../../en/cat-harness/processes/skills/materialize-remote.html"
+     },
+     {
+      "name": "theme-art-intake",
+      "href": "../../../en/cat-harness/processes/skills/theme-art-intake.html"
+     },
+     {
+      "name": "theme-ui-review",
+      "href": "../../../en/cat-harness/processes/skills/theme-ui-review.html"
+     },
+     {
+      "name": "upload-naming",
+      "href": "../../../en/cat-harness/processes/skills/upload-naming.html"
+     }
+    ]
+   }
+  },
+  "Task_Check": {
+   "id": "Task_Check",
+   "name": "Check the scheme against the source",
+   "type": "bpmn:ServiceTask",
+   "stepHref": "ingest-classification-scheme.html#step-Task_Check",
+   "lane": "Ingestion Engine (agent, runs unattended)",
+   "laneHref": "ingest-classification-scheme.html#lane-Lane_0",
+   "skills": [
+    {
+     "name": "classification-scheme-ingestion",
+     "href": "../../../en/cat-harness/processes/skills/classification-scheme-ingestion.html"
+    }
+   ],
+   "role": {
+    "name": "ingestion-agent",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent",
+    "title": "Ingestion engine",
+    "skills": [
+     {
+      "name": "asset-extraction",
+      "href": "../../../en/cat-harness/processes/skills/asset-extraction.html"
+     },
+     {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
+      "name": "kg-subscription",
+      "href": "../../../en/cat-harness/processes/skills/kg-subscription.html"
+     },
+     {
+      "name": "library-ingestion",
+      "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
+     },
+     {
+      "name": "materialize-on-demand",
+      "href": "../../../en/cat-harness/processes/skills/materialize-on-demand.html"
+     },
+     {
+      "name": "materialize-remote",
+      "href": "../../../en/cat-harness/processes/skills/materialize-remote.html"
+     },
+     {
+      "name": "theme-art-intake",
+      "href": "../../../en/cat-harness/processes/skills/theme-art-intake.html"
+     },
+     {
+      "name": "theme-ui-review",
+      "href": "../../../en/cat-harness/processes/skills/theme-ui-review.html"
+     },
+     {
+      "name": "upload-naming",
+      "href": "../../../en/cat-harness/processes/skills/upload-naming.html"
+     }
+    ]
+   }
+  },
+  "Task_Adjudicate": {
+   "id": "Task_Adjudicate",
+   "name": "Fix the parser or record the source defect",
+   "type": "bpmn:UserTask",
+   "stepHref": "ingest-classification-scheme.html#step-Task_Adjudicate",
+   "lane": "Reviewer (SME or editor)",
+   "laneHref": "ingest-classification-scheme.html#lane-Lane_1",
+   "skills": [
+    {
+     "name": "classification-scheme-ingestion",
+     "href": "../../../en/cat-harness/processes/skills/classification-scheme-ingestion.html"
+    }
+   ],
+   "role": {
+    "name": "reviewer",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-reviewer",
+    "title": "Reviewer / SME",
+    "skills": [
+     {
+      "name": "adjudication",
+      "href": "../../../en/cat-harness/processes/skills/adjudication.html"
+     },
+     {
+      "name": "content-feedback",
+      "href": "../../../en/cat-harness/processes/skills/content-feedback.html"
+     },
+     {
+      "name": "content-review",
+      "href": "../../../en/cat-harness/processes/skills/content-review.html"
+     },
+     {
+      "name": "decision-audit",
+      "href": "../../../en/cat-harness/processes/skills/decision-audit.html"
+     },
+     {
+      "name": "narrative-asserts-code",
+      "href": "../../../en/cat-harness/processes/skills/narrative-asserts-code.html"
+     },
+     {
+      "name": "rendered-impact",
+      "href": "../../../en/cat-harness/processes/skills/rendered-impact.html"
+     },
+     {
+      "name": "staging-review",
+      "href": "../../../en/cat-harness/processes/skills/staging-review.html"
+     },
+     {
+      "name": "translation-manager",
+      "href": "../../../en/cat-harness/processes/skills/translation-manager.html"
+     },
+     {
+      "name": "visual-diff",
+      "href": "../../../en/cat-harness/processes/skills/visual-diff.html"
+     },
+     {
+      "name": "voice-overlay-review",
+      "href": "../../../en/cat-harness/processes/skills/voice-overlay-review.html"
+     }
+    ]
+   }
+  },
+  "Task_File": {
+   "id": "Task_File",
+   "name": "Describe the entry and file it",
+   "type": "bpmn:ServiceTask",
+   "stepHref": "ingest-classification-scheme.html#step-Task_File",
+   "lane": "Ingestion Engine (agent, runs unattended)",
+   "laneHref": "ingest-classification-scheme.html#lane-Lane_0",
+   "skills": [
+    {
+     "name": "classification-scheme-ingestion",
+     "href": "../../../en/cat-harness/processes/skills/classification-scheme-ingestion.html"
+    }
+   ],
+   "role": {
+    "name": "ingestion-agent",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent",
+    "title": "Ingestion engine",
+    "skills": [
+     {
+      "name": "asset-extraction",
+      "href": "../../../en/cat-harness/processes/skills/asset-extraction.html"
+     },
+     {
+      "name": "evidence-gathering-and-provenance",
+      "href": "../../../en/cat-harness/processes/skills/evidence-gathering-and-provenance.html"
+     },
+     {
+      "name": "kg-subscription",
+      "href": "../../../en/cat-harness/processes/skills/kg-subscription.html"
+     },
+     {
+      "name": "library-ingestion",
+      "href": "../../../en/cat-harness/processes/skills/library-ingestion.html"
+     },
+     {
+      "name": "materialize-on-demand",
+      "href": "../../../en/cat-harness/processes/skills/materialize-on-demand.html"
+     },
+     {
+      "name": "materialize-remote",
+      "href": "../../../en/cat-harness/processes/skills/materialize-remote.html"
+     },
+     {
+      "name": "theme-art-intake",
+      "href": "../../../en/cat-harness/processes/skills/theme-art-intake.html"
+     },
+     {
+      "name": "theme-ui-review",
+      "href": "../../../en/cat-harness/processes/skills/theme-ui-review.html"
+     },
+     {
+      "name": "upload-naming",
+      "href": "../../../en/cat-harness/processes/skills/upload-naming.html"
+     }
+    ]
+   }
+  }
+ }
+}

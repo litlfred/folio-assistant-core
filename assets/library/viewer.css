@@ -272,4 +272,28 @@ html[data-fa-scheme="light"] .lib-page {
 .lib-page .real-head p { margin: .2rem 0; }
 .lib-page .real-tally { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
 .lib-page .real-tally b { font-size: 1.15rem; }
+.lib-page .ov { margin: .6rem 0 1.2rem; }
+.lib-page .ov-bar { display: flex; height: .7rem; border-radius: .35rem; overflow: hidden; background: rgba(127,127,127,.2); margin: .4rem 0 .6rem; }
+.lib-page .ov-bar span { display: block; height: 100%; }
+.lib-page .ov-key { display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .35em; vertical-align: baseline; }
+.lib-page .ov-proved { background: #15803d; } .ov-stated { background: #0e7490; } .ov-defect { background: #b91c1c; }
+.lib-page .ov-ingest-linked { background: #b45309; } .ov-paper-cited { background: #1d4ed8; } .ov-none { background: #9ca3af; }
+.lib-page .ov-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.lib-page .ov-filter input { position: absolute; opacity: 0; pointer-events: none; }
+.lib-page .ov-filter label { display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0 .75rem; border: 1px solid rgba(127,127,127,.5); border-radius: 1.1rem; cursor: pointer; font-size: .85rem; }
+.lib-page .ov-filter input:checked + label { background: var(--accent, #3b6ea5); border-color: var(--accent, #3b6ea5); }
+.lib-page .ov-filter input:checked + label span { color: #fff; font-weight: 600; }
+.lib-page .ov-filter input:focus-visible + label { outline: 2px solid var(--accent, #3b6ea5); outline-offset: 2px; }
+.lib-page .ov-table { overflow-x: auto; flex-basis: 100%; }
+.lib-page .ov-table table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.lib-page .ov-table th, .ov-table td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid rgba(127,127,127,.25); vertical-align: top; }
+.lib-page .ov-chip { display: inline-block; padding: 0 .5em; border-radius: .6em; font-size: .78rem; font-weight: 600; color: #fff; white-space: nowrap; }
+.lib-page .ov-chip.ov-none { color: #111; }
+#ovf-proved:checked ~ .ov-table tr[data-s]:not([data-s="proved"]),
+#ovf-stated:checked ~ .ov-table tr[data-s]:not([data-s="stated"]),
+#ovf-defect:checked ~ .ov-table tr[data-s]:not([data-s="defect"]),
+#ovf-ingest-linked:checked ~ .ov-table tr[data-s]:not([data-s="ingest-linked"]),
+#ovf-paper-cited:checked ~ .ov-table tr[data-s]:not([data-s="paper-cited"]),
+#ovf-none:checked ~ .ov-table tr[data-s]:not([data-s="none"]) { display: none; }
+.lib-page .ov-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .3rem .8rem; margin: .3rem 0; font-size: .9rem; }
 

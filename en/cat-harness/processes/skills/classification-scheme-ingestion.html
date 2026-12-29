@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+
+  <link rel="stylesheet" href="../../../../assets/css/just-the-docs-default.css">
+
+  <link rel="stylesheet" href="../../../../assets/css/just-the-docs-head-nav.css" id="jtd-head-nav-stylesheet">
+
+  
+
+  
+
+  <script src="../../../../assets/js/just-the-docs.js"></script>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  
+
+
+
+  <!-- Begin Jekyll SEO tag v2.9.0 -->
+<title>classification-scheme-ingestion (skill) | Folio Assistant Core</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="classification-scheme-ingestion (skill)" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="What a folio IS — the content-object model, the block kinds, the adapters, and the folio graph typology itself." />
+<meta name="twitter:description" property="og:description" content="What a folio IS — the content-object model, the block kinds, the adapters, and the folio graph typology itself." />
+<link rel="canonical" href="https://litlfred.github.io/folio-assistant-core/en/cat-harness/processes/skills/classification-scheme-ingestion.html" />
+<meta property="og:url" content="https://litlfred.github.io/folio-assistant-core/en/cat-harness/processes/skills/classification-scheme-ingestion.html" />
+<meta property="og:site_name" content="Folio Assistant Core" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="classification-scheme-ingestion (skill)" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","description":"What a folio IS — the content-object model, the block kinds, the adapters, and the folio graph typology itself.","headline":"classification-scheme-ingestion (skill)","url":"https://litlfred.github.io/folio-assistant-core/en/cat-harness/processes/skills/classification-scheme-ingestion.html"}</script>
+<!-- End Jekyll SEO tag -->
+
+
+  <script type="application/json" id="fa-site-scheme">{"scheme": "dark"}</script><!-- fa-first-paint:begin -->
+<script>(function(){var d=document.documentElement,s=null,c="dark";try{s=localStorage.getItem("fa-color-scheme")}catch(e){}if(s!=="light"&&s!=="dark"){s="light";try{if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)s="dark"}catch(e){}}try{var n=document.getElementById("fa-site-scheme");if(n)c=JSON.parse(n.textContent).scheme==="light"?"light":"dark"}catch(e){}d.setAttribute("data-fa-scheme",s);var j=window.jtd;if(s!==c&&j&&typeof j.setTheme==="function"){try{j.setTheme(s)}catch(e){}}})();</script>
+<style>html{background-color:#27262b}html[data-fa-scheme="light"]{background-color:#ffffff}</style>
+<!-- fa-first-paint:end --><meta name="fa-render-regions" content="1">
+<script>document.documentElement.setAttribute("data-fa-render","pending");</script><style>
+  .bpmn-figure {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 6px;
+    margin: 1em 0 0.4em;
+  }
+  .bpmn-figure img {
+    display: block;
+    width: 100%;
+    min-width: 1200px;
+    max-width: none;
+  }
+  .bpmn-source {
+    margin-top: 0;
+    font-size: 0.75rem;
+  }
+</style><script type="application/json" id="fa-translation-meta">{
+  "lang": "en",
+  "translationStatus": "",
+  "translationSource": "",
+  "supportedLocales": ["ar","zh","en","fr","ru","es"],
+  "availableLocales": null,
+  "translationQa":{
+    "key": "page.translation",
+    "slug": "en-cat-harness-processes-skills-classification-scheme-ingestion",
+    "src": "../../../../assets/qa/en-cat-harness-processes-skills-classification-scheme-ingestion/page.translation.json",
+    "index": "../../../../assets/qa/en-cat-harness-processes-skills-classification-scheme-ingestion/qa-index.json",
+    "list": "../../../../assets/qa/translation-qa-pages.json"
+  },
+  "sweep":{
+    "absent": "folio-assistant-core publishes no translation QA sweep on this site",
+    "run": false,
+    "sweptAt": "",
+    "totalPages": 0,
+    "pagesWithTranslations": 0,
+    "complete": false
+  },
+  "statusSrc":"../../../../assets/translation-status/index.json",
+  "reviewSrc":"../../../../assets/translation-status/review.json"
+}</script><script type="application/json" id="fa-navbar-row" data-fa-row-src="harness-data"></script><script type="application/json" id="fa-site-links">{"kg":"https://litlfred.github.io/folio-assistant/folio-assistant-core/","jsonld":"https://litlfred.github.io/folio-assistant/folio-assistant-core/folio-assistant-core.jsonld","source":"https://github.com/litlfred/folio-assistant-core"}</script><meta name="fa-site-index-src" content="../../../../assets/harness/site.json">
+<meta name="fa-todo-src" content="../../../../assets/todos/index.json"><meta name="fa-todo-graph" content="../../../../todos.jsonld"><meta name="fa-block-work-src" content="../../../../assets/work-items/blocks.json"><meta name="fa-zoom-src" content="../../../../assets/semantic-zoom.json"><meta name="fa-tiles" content="" data-fa-src="harness-data">
+<meta name="fa-glass-strip" content="[&quot;glass-todos&quot;,&quot;glass-settings&quot;]"><meta name="fa-baseurl" content="../../../.."><meta name="fa-staging" content=""><meta name="fa-search-index" content="">
+
+<meta name="fa-beans-src" content="../../../../assets/beans/index.json"><meta name="fa-processes-src" content="../../../../subgraph/index.jsonld"><meta name="fa-build-src" content="../../../../build.json"><link rel="stylesheet" href="../../../../assets/css/navbar-row.css?v=b7ee519fdc92">
+<link rel="stylesheet" href="../../../../assets/css/docs-ui.css?v=605374b7c07e"><link rel="stylesheet" href="../../../../assets/css/narrow-viewport.css?v=41cf2a80e344"><link rel="stylesheet" href="../../../../assets/css/themes.css?v=5c199f8420d3"><link rel="stylesheet" href="../../../../assets/css/uml.css?v=e677f91cbf66"><link rel="stylesheet" href="../../../../assets/css/avatars.css?v=8c0f0db8907b"><script type="application/json" id="fa-declared-kinds">["beans","block-kinds","cat-harness","code","code-list","content-adapters","docs","folio","glossary","health","linked-classification","memory","methodology","pipeline-plugins","processes","qa","qa-checkers","scenarios","schemas","skills","software-library","tools","translation-sources","typologies","validators"]</script><script src="../../../../assets/js/harness-data.js" defer></script><script src="../../../../assets/js/kg-render.js" defer></script><script src="../../../../assets/js/navbar-row.js?v=b33363d36e84" defer></script>
+<script src="../../../../assets/js/docs-ui.js?v=cb36af6eb305" defer></script><script src="../../../../assets/js/edit-links.js?v=b6c35fbbb321" defer></script><script src="../../../../assets/js/translation-review.js?v=3ab638979d22" defer></script><script src="../../../../assets/js/code-highlight.js?v=0f94772226c3" defer></script><style>
+  .folio-landing { position: relative; margin: 0 0 2rem; }
+
+  /* WHAT IS LEFT HERE, AND WHY IT IS SO LITTLE.
+     `landing.html` emits exactly one folio-landing class —
+     `folio-landing folio-landing--plain` — the no-stickies fallback, which
+     renders the description and no art. The art path moved to the sticky
+     board (`fa-sticky--backdrop` in docs-ui.css), which composites text into
+     the picture through a declared `textRegion` and a scrim.
+
+     So this block used to carry fourteen selectors of which ELEVEN matched
+     nothing: every rule reaching for `folio-landing__art`,
+     `folio-landing__text` or `folio-landing--no-region`. Measured before they
+     were cut — those three classes appear in no markup in this repository and
+     on none of the 331 published pages that were inlining the CSS for them.
+     CSS has no error for a selector that matches nothing, which is the same
+     silence that let `.fa-sticky--backdrop > .fa-sticky-art` ship wrong.
+
+     The reasoning did not go with them. The blend-direction argument for the
+     fade is now at `.fa-sticky--backdrop::before`, where a scrim replaces it;
+     the region, overflow and breakpoint-parity lessons were already
+     re-derived and better stated on `.fa-landing-sticky--fixed`. What is NOT
+     carried over is the `cqw` container-query sizing: the successor scales
+     through `--fa-text-scale` rather than container queries, so a note about
+     `container-type` not being its own query container would be advice about
+     a mechanism nothing here uses. Bean `alox`, issue #873. */
+  .folio-landing--plain {
+    position: static; width: auto; height: auto; color: inherit;
+  }
+  .folio-landing--plain p { font-size: inherit; font-weight: inherit; }
+</style>
+
+<link rel="stylesheet" href="../../../../assets/css/navbar.css"><script src="../../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../../assets/page-layout.css" data-fa-page-layout><script src="../../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../../.."></head>
+
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/classification-scheme-ingestion.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#1-when-to-use-it","label":"When to use it","icon":"1"},{"href":"#2-what-it-produces","label":"What it produces","icon":"2"},{"href":"#3-how","label":"How","icon":"3"},{"href":"#4-what-each-check-catches","label":"What each check catches","icon":"4"},{"href":"#5-traps","label":"Traps","icon":"5"},{"href":"#6-classifying-with-a-held-scheme","label":"Classifying with a held scheme","icon":"6"},{"href":"#7-when-the-authority-publishes-linked-data-harness-it-keep-it-in-sync","label":"When the authority publishes linked data: harness it, keep it in sync","icon":"7"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
+  <a class="skip-to-main" href="#main-content">Skip to main content</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+  <symbol id="svg-link" viewBox="0 0 24 24">
+  <title>Link</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-link">
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+  </svg>
+</symbol>
+
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+  <title>Menu</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-menu">
+    <line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+  </svg>
+</symbol>
+
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+  <title>Expand</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+    <polyline points="9 18 15 12 9 6"></polyline>
+  </svg>
+</symbol>
+
+  <!-- Feather. MIT License: https://github.com/feathericons/feather/blob/master/LICENSE -->
+<symbol id="svg-external-link" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-external-link">
+  <title id="svg-external-link-title">(external link)</title>
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line>
+</symbol>
+
+  
+    <symbol id="svg-doc" viewBox="0 0 24 24">
+  <title>Document</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-file">
+    <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline>
+  </svg>
+</symbol>
+
+    <symbol id="svg-search" viewBox="0 0 24 24">
+  <title>Search</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-search">
+    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+  </svg>
+</symbol>
+
+  
+  
+    <!-- Bootstrap Icons. MIT License: https://github.com/twbs/icons/blob/main/LICENSE.md -->
+<symbol id="svg-copy" viewBox="0 0 16 16">
+  <title>Copy</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard" viewBox="0 0 16 16">
+    <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+    <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+  </svg>
+</symbol>
+<symbol id="svg-copied" viewBox="0 0 16 16">
+  <title>Copied</title>
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard-check-fill" viewBox="0 0 16 16">
+    <path d="M6.5 0A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3Zm3 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3Z"/>
+    <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1A2.5 2.5 0 0 1 9.5 5h-3A2.5 2.5 0 0 1 4 2.5v-1Zm6.854 7.354-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 0 1 .708-.708L7.5 10.793l2.646-2.647a.5.5 0 0 1 .708.708Z"/>
+  </svg>
+</symbol>
+
+  
+</svg>
+
+  
+    
+
+  
+  <div class="main" id="top">
+    <div id="main-header" class="main-header fa-site-bar fa-page-bar"><a class="fa-page-bar-home" href="../../../../">Folio Assistant Core</a>
+  
+    
+
+<div class="search" role="search">
+  <div class="search-input-wrap">
+    <input type="text" id="search-input" class="search-input" tabindex="0" placeholder="Search Folio Assistant Core" autocomplete="off">
+    <label for="search-input" class="search-label">
+      <span class="sr-only">Search Folio Assistant Core</span>
+      <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true"><use xlink:href="#svg-search"></use></svg>
+    </label>
+  </div>
+  <div id="search-results" class="search-results"></div>
+</div>
+
+  
+  
+  
+<span class="fa-page-bar-locale" data-fa-slot="locale"></span></div>
+
+    <div class="main-content-wrap">
+      
+      <div id="main-content" class="main-content">
+        <main>
+          
+            <blockquote class="note">
+  <p>The skill <code class="language-plaintext highlighter-rouge">classification-scheme-ingestion</code> as its source file <a href="https://github.com/litlfred/folio-assistant-core/blob/main/skills/library/ingestion/classification-scheme-ingestion.md"><code class="language-plaintext highlighter-rouge">skills/library/ingestion/classification-scheme-ingestion.md</code></a> writes it, rendered by <code class="language-plaintext highlighter-rouge">gen-processes-viz.ts</code> because it has no instruction page on this site — do not edit here. <a href="../index.html">All processes</a></p>
+</blockquote>
+<h1 id="classification-scheme-ingestion">
+  
+  
+    <a href="#classification-scheme-ingestion" class="anchor-heading" aria-labelledby="classification-scheme-ingestion"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Classification-scheme ingestion
+  
+  
+</h1>
+    
+
+<p><strong>Skill <code class="language-plaintext highlighter-rouge">classification-scheme-ingestion</code>:</strong> Read a printed classification schedule (a Library of Congress Classification class, and by the same method MSC or Dewey) into a <code class="language-plaintext highlighter-rouge">folio-classification-scheme/v1</code> concept scheme: every class number, heading and note with its place in the tree, checked word for word against the PDF. Read before ingesting a schedule, before classifying a document, paper or Lean library by one (one or more numbers per scheme), and before trusting a hierarchy read from indentation.</p>
+
+<p><strong>Named by:</strong> <a href="../ingest-classification-scheme.html">Ingestion subprocess — a classification schedule</a></p>
+
+<p>Process: <a href="https://github.com/litlfred/folio-assistant-core/blob/main/processes/library/ingest-classification-scheme.bpmn"><code class="language-plaintext highlighter-rouge">processes/library/ingest-classification-scheme.bpmn</code></a>.
+Worked example: <a href="https://github.com/litlfred/folio-assistant-core/blob/main/linked-data/lcc/printed-class-q-2024/classification-scheme.json"><code class="language-plaintext highlighter-rouge">linked-data/lcc/printed-class-q-2024/</code></a>,
+read from the L1 entry <code class="language-plaintext highlighter-rouge">library/corpus/lcc-class-q-2024/</code> (LCC Class Q 2024,
+subclasses QA, QB, QC: 5,802 concepts, every check passing).</p>
+<h2 id="1-when-to-use-it">
+  
+  
+    <a href="#1-when-to-use-it" class="anchor-heading" aria-labelledby="1-when-to-use-it"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 1. When to use it
+  
+  
+</h2>
+    
+
+<p>A folio files things by a published scheme: Lean modules by LCC Subclass QA,
+papers by MSC, a health library by NLM. The ordinary L1 ingest gives you the
+schedule’s pages as text, but not its tree, because a schedule draws its
+hierarchy with indentation, not with markup. This skill adds the tree.</p>
+<h2 id="2-what-it-produces">
+  
+  
+    <a href="#2-what-it-produces" class="anchor-heading" aria-labelledby="2-what-it-produces"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 2. What it produces
+  
+  
+</h2>
+    
+
+<p><code class="language-plaintext highlighter-rouge">classification-scheme.json</code> in its own directory under
+<code class="language-plaintext highlighter-rouge">linked-data/&lt;authority&gt;/</code>, never inside the L1 entry: an L1 entry holds only
+its extraction files, and <code class="language-plaintext highlighter-rouge">check:l1-complete</code> reports any other child. It is typed by
+<a href="https://github.com/litlfred/folio-assistant-core/blob/main/schemas/classification-scheme.ts"><code class="language-plaintext highlighter-rouge">schemas/classification-scheme.ts</code></a>:</p>
+
+<div class="table-wrapper"><table>
+  <thead>
+    <tr>
+      <th>field</th>
+      <th>meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">concepts[].notation</code></td>
+      <td>the class number as printed (<code class="language-plaintext highlighter-rouge">QA612.2</code>, <code class="language-plaintext highlighter-rouge">QC793.5.Q252-.Q2529</code>); absent for a heading</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">concepts[].kind</code></td>
+      <td><code class="language-plaintext highlighter-rouge">subclass</code>, <code class="language-plaintext highlighter-rouge">class</code>, <code class="language-plaintext highlighter-rouge">heading</code> (an unnumbered caption that groups classes) or <code class="language-plaintext highlighter-rouge">see-reference</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">concepts[].broader</code></td>
+      <td>the parent concept’s id (SKOS <code class="language-plaintext highlighter-rouge">broader</code>)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">concepts[].span</code></td>
+      <td>the range of class numbers under the concept, <strong>computed from the tree</strong>, never read from the page</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">concepts[].notes[]</code></td>
+      <td><code class="language-plaintext highlighter-rouge">cf</code>, <code class="language-plaintext highlighter-rouge">including</code>, <code class="language-plaintext highlighter-rouge">class-here</code>, <code class="language-plaintext highlighter-rouge">for</code>, <code class="language-plaintext highlighter-rouge">see</code>, <code class="language-plaintext highlighter-rouge">example</code>, <code class="language-plaintext highlighter-rouge">scope</code>, <code class="language-plaintext highlighter-rouge">other</code>, with the class numbers each one cites in <code class="language-plaintext highlighter-rouge">refs</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">concepts[].status</code></td>
+      <td><code class="language-plaintext highlighter-rouge">bracketed</code> for a number the schedule keeps in brackets (not used)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">stats</code></td>
+      <td>page ranges per subclass, word counts, <code class="language-plaintext highlighter-rouge">coverage</code>, running heads and their printed variants</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p><code class="language-plaintext highlighter-rouge">pathTo(scheme, id)</code> in the schema gives the chain of headings from the
+subclass down, which is what a placement rule cites
+(“Mathematics &gt; Geometry &gt; Topology &gt; Algebraic topology &gt; Low-dimensional
+topology &gt; Knot theory”).</p>
+<h2 id="3-how">
+  
+  
+    <a href="#3-how" class="anchor-heading" aria-labelledby="3-how"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 3. How
+  
+  
+</h2>
+    
+
+<ol>
+  <li>
+    <p><strong>Ingest the PDF as an L1 entry first</strong>, so the pages, cover and licence
+are in the library like any other source. Put the PDF in its own upload
+directory with an <code class="language-plaintext highlighter-rouge">intake.json</code> (<code class="language-plaintext highlighter-rouge">folio-intake/v1</code>) naming the source URL
+and the licence; without it the licence is “undetermined” and the entry is
+refused. A US federal work is <code class="language-plaintext highlighter-rouge">LicenseRef-US-Government-Work</code>, with
+17 U.S.C. § 105 as the basis. Name the PDF as the slug you want, pass the
+title, and point <code class="language-plaintext highlighter-rouge">--library</code> at the corpus directory:</p>
+
+    <div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>bun run <span class="nb">cat </span>ingest &lt;upload&gt;/&lt;slug&gt;.pdf <span class="nt">--library</span> ../&lt;layer&gt;/library/corpus <span class="nt">--title</span> <span class="s2">"&lt;title&gt;"</span>
+bun run <span class="nb">cat </span>ingest &lt;upload&gt;/&lt;slug&gt;.pdf <span class="nt">--library</span> ../&lt;layer&gt;/library/corpus <span class="nt">--title</span> <span class="s2">"&lt;title&gt;"</span> <span class="nt">--promote</span>
+</code></pre></div>    </div>
+
+    <p>The generic table extractor cuts a schedule into column drafts that are not
+reliable; say so in the entry’s README rather than delete them.</p>
+  </li>
+  <li>
+    <p><strong>Parse</strong> (Tool <code class="language-plaintext highlighter-rouge">classification-scheme</code>):</p>
+
+    <div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3 <span class="nt">-I</span> folio-assistant-core/scripts/lcc-schedule-structure.py &lt;pdf&gt; <span class="se">\</span>
+  <span class="nt">--subclass</span> QA <span class="nt">--subclass</span> QB <span class="nt">--subclass</span> QC <span class="nt">--id</span> lcc-class-q <span class="nt">--edition</span> 2024 <span class="se">\</span>
+  <span class="nt">--href</span> &lt;<span class="nb">source </span>URL&gt; <span class="nt">-o</span> &lt;scheme-dir&gt;/classification-scheme.json
+</code></pre></div>    </div>
+  </li>
+  <li>
+    <p><strong>Check</strong> (Tool <code class="language-plaintext highlighter-rouge">classification-scheme-check</code>), with the published outline
+if there is one:</p>
+
+    <div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3 <span class="nt">-I</span> folio-assistant-core/scripts/check-classification-scheme.py <span class="se">\</span>
+  &lt;scheme-dir&gt;/classification-scheme.json <span class="nt">--pdf</span> &lt;pdf&gt; <span class="nt">--outline</span> &lt;outline.pdf&gt; <span class="se">\</span>
+  <span class="nt">--json</span> &lt;scheme-dir&gt;/classification-qa.json
+</code></pre></div>    </div>
+  </li>
+  <li>
+    <p><strong>Describe and file</strong>: the entry’s README says what it holds, how it was
+made, the check results and the licence; name the entry in the library’s
+<code class="language-plaintext highlighter-rouge">graph.json</code> description.</p>
+  </li>
+</ol>
+<h2 id="4-what-each-check-catches">
+  
+  
+    <a href="#4-what-each-check-catches" class="anchor-heading" aria-labelledby="4-what-each-check-catches"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 4. What each check catches
+  
+  
+</h2>
+    
+
+<div class="table-wrapper"><table>
+  <thead>
+    <tr>
+      <th>check</th>
+      <th>catches</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">structure</code></td>
+      <td>duplicate ids, a <code class="language-plaintext highlighter-rouge">broader</code> that resolves to nothing, cycles, more than one root per subclass</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">coverage</code></td>
+      <td>a word the parser never placed</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">roundtrip</code></td>
+      <td>a word changed, dropped or invented: the concepts are re-rendered and their words compared with the PDF’s as multisets. The only words allowed left over are page headers, page numbers and running heads, and their count must match exactly</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">shelf</code></td>
+      <td>a class number out of shelf order within its subclass</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">spans</code></td>
+      <td>a stored span that differs from the span recomputed from the tree</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">disjoint</code></td>
+      <td>a misfiled concept: siblings, in document order, whose spans overlap</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">siblings</code></td>
+      <td>a heading split in two at a page break (two sibling headings with one caption)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">refs</code></td>
+      <td>a note reference that does not parse as a class number</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">outline</code></td>
+      <td>a heading in the published outline that the scheme lacks. A span that differs is reported as <code class="language-plaintext highlighter-rouge">editionDrift</code>, not a failure, since outlines and schedules are revised on different dates</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p>A check is only worth having if it fails on a broken scheme. Before trusting
+a new parser, mutate its output (change a caption word, drop a note, split a
+heading, move a class under the wrong parent) and confirm the checker fails
+each time; the schema’s test does this for the structural checks.</p>
+<h2 id="5-traps">
+  
+  
+    <a href="#5-traps" class="anchor-heading" aria-labelledby="5-traps"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 5. Traps
+  
+  
+</h2>
+    
+
+<ul>
+  <li><strong>Read word positions, not layout text.</strong> <code class="language-plaintext highlighter-rouge">pdftotext -layout</code> shifts the
+caption column with the width of the class number beside it, so siblings
+land at different depths. Use <code class="language-plaintext highlighter-rouge">pdftotext -bbox</code> and measure the indent in
+points (LCC: one level = 8.35 pt).</li>
+  <li><strong>Running heads repeat the ancestors at each page top</strong>, usually ending
+“– Continued”, sometimes with “Continued” wrapped onto its own line, and
+sometimes without it. Consume them as a chain matching the open headings, or
+every page break duplicates a heading.</li>
+  <li><strong>Running heads carry typos and abbreviations</strong> that the body does not
+(“Calculating machings”, “Descriptive astronoomy”). Match them with a small
+edit distance and record each in <code class="language-plaintext highlighter-rouge">stats.runningHeadVariants</code>; never correct
+the source in the output.</li>
+  <li><strong>A hanging line is not always a caption continuation.</strong> A line that starts
+with a capital, under a caption that is grammatically complete, is a scope
+note.</li>
+  <li><strong>Cutter numbers</strong> extend a class number (<code class="language-plaintext highlighter-rouge">.J38</code>, <code class="language-plaintext highlighter-rouge">.Q252-.Q2529</code>); the class
+number pattern must admit them.</li>
+  <li><strong>The outline may be from another edition.</strong> LoC’s 2024 archive serves a
+2015 outline beside the 2024 schedule; that is the reason <code class="language-plaintext highlighter-rouge">outline</code> reports
+drift instead of failing.</li>
+</ul>
+<h2 id="6-classifying-with-a-held-scheme">
+  
+  
+    <a href="#6-classifying-with-a-held-scheme" class="anchor-heading" aria-labelledby="6-classifying-with-a-held-scheme"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 6. Classifying with a held scheme
+  
+  
+</h2>
+    
+
+<p>Once a scheme is held, every ingest that can be classified by it is: a
+document filed into <code class="language-plaintext highlighter-rouge">library/</code>, a paper, a Lean library and each package or
+module in it.</p>
+
+<ul>
+  <li><strong>A list per scheme, never one value.</strong> A thing may carry several numbers
+in one scheme and numbers in several schemes. The first number of a list is
+where it shelves; the rest are cross-listings. A knot-polynomial result is
+<code class="language-plaintext highlighter-rouge">QA612.2</code> and also <code class="language-plaintext highlighter-rouge">QC20.7.K56</code>; a second scheme (MSC 2020, NLM) is added
+beside LCC under its own name, and nothing moves.</li>
+  <li><strong>Only a concept’s own number.</strong> Use a concept <code class="language-plaintext highlighter-rouge">id</code> from
+<code class="language-plaintext highlighter-rouge">classification-scheme.json</code>, as specific as the work allows. A heading id
+such as <code class="language-plaintext highlighter-rouge">QA-h0211</code> is the scheme’s internal name for an unnumbered heading,
+not a class number; file under a numbered concept beneath it.</li>
+  <li><strong>Read the heading path from the file</strong>, by walking <code class="language-plaintext highlighter-rouge">broader</code>, never from
+memory or an older outline. Write it beside the number where a person will
+read it (a README, a module docstring).</li>
+  <li><strong>In a Dublin Core record</strong>, LCC numbers go in <code class="language-plaintext highlighter-rouge">dc.subject.lcc</code>, which the
+renderer types as members of DCMI’s <code class="language-plaintext highlighter-rouge">dcterms:LCC</code> encoding scheme
+(<code class="language-plaintext highlighter-rouge">schemas/dublin-core-render.ts</code>); MeSH stays in <code class="language-plaintext highlighter-rouge">dc.subject.mesh</code>.</li>
+  <li><strong>A Lean library</strong> records its classification per package and per area in
+the package’s document, and per module in its module docstring
+(<code class="language-plaintext highlighter-rouge">Classification:</code> then one <code class="language-plaintext highlighter-rouge">LCC &lt;number&gt; (&lt;heading path&gt;)</code> line each).
+A folio of papers records each paper’s numbers in one file that a checker
+reads against the scheme; litlfred/qou’s is <code class="language-plaintext highlighter-rouge">folio/classifications.json</code>
+with <code class="language-plaintext highlighter-rouge">scripts/check-paper-classifications.py</code>.</li>
+  <li><strong>A number the scheme does not hold is refused</strong>, not kept as text. If the
+work needs a class the held edition lacks, say so and re-ingest the newer
+edition rather than inventing the number.</li>
+</ul>
+<h2 id="7-when-the-authority-publishes-linked-data-harness-it-keep-it-in-sync">
+  
+  
+    <a href="#7-when-the-authority-publishes-linked-data-harness-it-keep-it-in-sync" class="anchor-heading" aria-labelledby="7-when-the-authority-publishes-linked-data-harness-it-keep-it-in-sync"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> 7. When the authority publishes linked data: harness it, keep it in sync
+  
+  
+</h2>
+    
+
+<p>A printed schedule is a snapshot. When the authority runs a linked-data
+service, the class numbers come from THAT, and the print becomes a
+cross-check (owner, 2026-12-28, option A “Harnessed copy, kept in sync”).
+For LCC this is the LC Linked Data Service, <code class="language-plaintext highlighter-rouge">id.loc.gov</code>; for MSC2020 it is
+zbMATH Open’s API (<code class="language-plaintext highlighter-rouge">api.zbmath.org/v1/classification/&lt;code&gt;</code>), harnessed by
+the layer that files mathematics by MSC.</p>
+
+<ul>
+  <li><strong>Keep the records verbatim, as data, on a state branch.</strong> Fetch one record
+per class number, follow <code class="language-plaintext highlighter-rouge">madsrdf:hasNarrowerAuthority</code> from the subclass
+roots, and write each record byte for byte. Never edit one. Large record
+stores go on an orphan state branch, not main (owner, 2026-12-28); LCC Class
+Q is ~54 MB on <code class="language-plaintext highlighter-rouge">cat/folio-assistant-core/lcc-records</code>, mounted at
+<code class="language-plaintext highlighter-rouge">linked-data-records/lcc/</code> by <code class="language-plaintext highlighter-rouge">bun run cat state:mount</code>.</li>
+  <li><strong>Derive the graph a folio cites; never hand-write it.</strong>
+<code class="language-plaintext highlighter-rouge">scripts/lcc-lod-sync.py derive</code> writes
+<code class="language-plaintext highlighter-rouge">linked-data/lcc/lcc-class-q.linked-classification.json</code>
+(<code class="language-plaintext highlighter-rouge">folio-linked-classification/v1</code>, <code class="language-plaintext highlighter-rouge">schemas/linked-classification.ts</code>):
+one concept per record, keyed by its id.loc.gov IRI, with the record’s
+SHA-256. The authority’s vocabulary is kept: MADS/RDF, SKOS and <code class="language-plaintext highlighter-rouge">lcc:</code>,
+bound in the graph’s own <code class="language-plaintext highlighter-rouge">@context</code>.</li>
+  <li><strong>Cite by IRI.</strong> A classification list records
+<code class="language-plaintext highlighter-rouge">http://id.loc.gov/authorities/classification/QA612.2</code>, not the bare
+<code class="language-plaintext highlighter-rouge">QA612.2</code>; the bare number is the display.</li>
+  <li><strong>Sync never deletes.</strong> <code class="language-plaintext highlighter-rouge">crawl --refresh</code> re-fetches; <code class="language-plaintext highlighter-rouge">derive</code> keeps a
+concept whose record is gone as <code class="language-plaintext highlighter-rouge">status: withdrawn</code> with <code class="language-plaintext highlighter-rouge">lastSeen</code>, so no
+citation dangles. The authority’s own retirement is <code class="language-plaintext highlighter-rouge">deprecated</code>.</li>
+  <li><strong>Upstream defects stay visible.</strong> A record that names itself as its own
+broader (seen on QA269 and QB16) is kept as served; the graph drops the
+self-link and records it in <code class="language-plaintext highlighter-rouge">upstreamNotes</code>. Do not “fix” the record.</li>
+  <li><strong>Check, then cross-check.</strong> <code class="language-plaintext highlighter-rouge">check</code> must report 0 findings (every broader
+resolves, no cycle, every record hash matches). <code class="language-plaintext highlighter-rouge">cross</code> writes
+<code class="language-plaintext highlighter-rouge">linked-data/lcc/cross-check.json</code> against the printed scheme; read it, do
+not gate on it. Measured 2026-12-28: 4,054 numbers in both, 4,053 captions
+agree; 326 only in the linked data and 752 only in print, mostly <code class="language-plaintext highlighter-rouge">.A-Z</code>
+cutter ranges that id.loc.gov does not publish as records.</li>
+  <li><strong>Record provenance</strong> per the -sci skill <code class="language-plaintext highlighter-rouge">remote-data-access</code>: route, time,
+roots, failures (<code class="language-plaintext highlighter-rouge">crawl-log.json</code>), hash, and terms (US government work).</li>
+</ul>
+
+          
+
+          
+            
+          
+        </main>
+        
+<hr>
+<footer>
+  
+
+  <p class="text-small mb-0">Folio Assistant Core — built with <a href="https://litlfred.github.io/folio-assistant/">folio-assistant</a>.</p><p class="text-small mb-0 fa-build-stamp">
+  deployed
+  <a href="https://github.com/litlfred/folio-assistant/actions"><code>dev</code></a></p>
+
+
+  
+</footer>
+
+      </div>
+    </div>
+    
+      
+
+<div class="search-overlay"></div>
+
+    
+  </div>
+
+  
+    
+  
+</body>
+</html>

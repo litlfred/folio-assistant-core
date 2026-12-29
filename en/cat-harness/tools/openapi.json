@@ -44,6 +44,9 @@
       "name": "ci-health"
     },
     {
+      "name": "classification-scheme-ingestion"
+    },
+    {
       "name": "code-node-review"
     },
     {
@@ -4173,6 +4176,192 @@
           "when": "Running the `sweeps.yml` workflow on demand instead of waiting for its trigger, or finding which workflow a CI step belongs to.",
           "limits": "Needs a token that may dispatch workflows (actions: write) on the repository.",
           "cost": "A full CI run on GitHub's runners."
+        }
+      }
+    },
+    "/tools/classification-scheme": {
+      "post": {
+        "operationId": "classification-scheme",
+        "summary": "Classification schedule to concept scheme",
+        "description": "Read a printed Library of Congress Classification schedule PDF into a `folio-classification-scheme/v1` concept scheme: every class number, heading, note and see-reference, with its parent and a span computed from the tree. The hierarchy is read from word positions (`pdftotext -bbox`), so a level is a measured indent rather than a guess from character columns. Method: skill `classification-scheme-ingestion`.",
+        "tags": [
+          "classification-scheme-ingestion"
+        ],
+        "externalDocs": {
+          "description": "The Tool's page",
+          "url": "folio-assistant-core/classification-scheme/"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pdf": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The schedule PDF, as captured into the library."
+                  },
+                  "subclass": {
+                    "$ref": "#/components/schemas/NodeId",
+                    "description": "A subclass to read (`QA`); repeat the flag for each (`--subclass QA --subclass QB --subclass QC`)."
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/Slug",
+                    "description": "The scheme's id (`lcc-class-q`)."
+                  },
+                  "edition": {
+                    "$ref": "#/components/schemas/Slug",
+                    "description": "The schedule's edition (`2024`)."
+                  },
+                  "href": {
+                    "$ref": "#/components/schemas/Url",
+                    "description": "The URL the PDF was captured from."
+                  },
+                  "out": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "Where to write the scheme: `linked-data/<authority>/<scheme>/classification-scheme.json`."
+                  }
+                },
+                "required": [
+                  "pdf",
+                  "subclass",
+                  "id",
+                  "edition",
+                  "href",
+                  "out"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Tool's declared outputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scheme": {
+                      "$ref": "#/components/schemas/RepoPath",
+                      "description": "A `folio-classification-scheme/v1` JSON file (schema `folio-assistant-core/schemas/classification-scheme.ts`), with `stats.coverage` = the share of the schedule's words the parser placed."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-tool-iri": "https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/classification-scheme.jsonld",
+        "x-invoke": {
+          "shell": "python3 -I folio-assistant-core/scripts/lcc-schedule-structure.py"
+        },
+        "x-install": {
+          "cli": "poppler-utils (pdftotext), from the system package manager"
+        },
+        "x-requires": {
+          "runtime": [
+            "python3",
+            "pdftotext"
+          ],
+          "network": false
+        },
+        "x-satisfies": [
+          "classification-scheme-ingestion"
+        ],
+        "x-selection": {
+          "when": "A folio needs to file things by a published classification (Lean modules by LCC Subclass QA, a library by LCC or NLM) and the schedule is held as a PDF; run it after the ordinary L1 ingest of that PDF.",
+          "limits": "Tuned to LCC schedule layout (class numbers left, one level = 8.35 pt, \"-- Continued\" running heads). Another scheme's layout needs its own step width and may need its own parser. Never trust its output without Tool `classification-scheme-check`.",
+          "cost": "Reads one PDF; seconds for a 700-page schedule; no network."
+        }
+      }
+    },
+    "/tools/classification-scheme-check": {
+      "post": {
+        "operationId": "classification-scheme-check",
+        "summary": "Classification scheme QA against its source",
+        "description": "Check a `folio-classification-scheme/v1` file against the PDF it was read from: structure, coverage, a word-for-word round trip (every word of the schedule rendered back, leaving only page headers, page numbers and running heads), shelf order, recomputed spans, disjoint sibling ranges (a misfiled concept), duplicate sibling headings (a heading split at a page break), note references, and concordance with the published outline. Exits non-zero when any check fails. Method: skill `classification-scheme-ingestion` §4.",
+        "tags": [
+          "classification-scheme-ingestion"
+        ],
+        "externalDocs": {
+          "description": "The Tool's page",
+          "url": "folio-assistant-core/classification-scheme-check/"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scheme": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The scheme to check."
+                  },
+                  "pdf": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The schedule PDF the scheme was read from."
+                  },
+                  "outline": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "The published outline PDF, if there is one. A heading it names that the scheme lacks fails; a span that differs is reported as edition drift."
+                  },
+                  "json": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "Where to write the report: `linked-data/<authority>/<scheme>/classification-qa.json`."
+                  }
+                },
+                "required": [
+                  "scheme",
+                  "pdf"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Tool's declared outputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "$ref": "#/components/schemas/RepoPath",
+                      "description": "A JSON report with one entry per check (`ok` and its failing items with page numbers); a summary goes to stdout."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-tool-iri": "https://litlfred.github.io/folio-assistant/folio-assistant-core/tools/classification-scheme-check.jsonld",
+        "x-invoke": {
+          "shell": "python3 -I folio-assistant-core/scripts/check-classification-scheme.py"
+        },
+        "x-install": {
+          "cli": "poppler-utils (pdftotext), from the system package manager"
+        },
+        "x-requires": {
+          "runtime": [
+            "python3",
+            "pdftotext"
+          ],
+          "network": false
+        },
+        "x-satisfies": [
+          "classification-scheme-ingestion"
+        ],
+        "x-selection": {
+          "when": "After Tool `classification-scheme` writes or rewrites a scheme, and before anything files by it or cites a path from it.",
+          "limits": "The round trip compares words, not order within a line, and allows the printed variants recorded in `stats.runningHeadVariants`. The outline check reads LCC outline layout.",
+          "cost": "Re-reads the PDF; seconds; no network."
         }
       }
     },
@@ -14704,11 +14893,88 @@
         }
       }
     },
+    "/tools/site-search-offload": {
+      "post": {
+        "operationId": "site-search-offload",
+        "summary": "Site search offload",
+        "description": "Moves the split search indexes (`search-data.json`, every scope and every prebuilt index the manifest names) off the published site and onto the layer's declared route-keyed branch store, the directory with id `search-index`, written wholesale by `branch-store`'s `publishRoute`. The manifest stays in the site and gains `base`: the raw GitHub URL of that directory at the commit the publish pushed, which the theme's search reads (raw GitHub answers cross-origin reads; a GitHub Release asset does not). A layer that declares no such directory, or a push that fails, keeps search in the site. Run by a root publish after the split (owner, 2026-12-15: the indexes were about half of a folio's gh-pages, which passed GitHub Pages' 1 GB limit).",
+        "tags": [
+          "docs-generation"
+        ],
+        "externalDocs": {
+          "description": "The Tool's page",
+          "url": "cat-harness/site-search-offload/"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scopes": {
+                    "$ref": "#/components/schemas/RepoPath",
+                    "description": "`_site/assets/js/search/` as the split wrote it, and `_site/assets/js/search-data.json`."
+                  }
+                },
+                "required": [
+                  "scopes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Tool's declared outputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "manifest": {
+                      "$ref": "#/components/schemas/RepoPath",
+                      "description": "`_site/assets/js/search/manifest.json` with `base` set; the index files on the declared branch store."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-tool-iri": "https://litlfred.github.io/folio-assistant/cat-harness/tools/site-search-offload.jsonld",
+        "x-invoke": {
+          "shell": "bun run cat-harness-tools/scripts/search-offload.ts --dir _site --repo ."
+        },
+        "x-install": {
+          "none": true
+        },
+        "x-requires": {
+          "runtime": [
+            "bun",
+            "git"
+          ],
+          "network": true
+        },
+        "x-satisfies": [
+          "docs-generation"
+        ],
+        "x-skill-contracts": {
+          "docs-generation.change-set": {
+            "$ref": "#/components/schemas/skill.docs-generation.change-set"
+          },
+          "docs-generation.target": {
+            "$ref": "#/components/schemas/skill.docs-generation.target"
+          }
+        }
+      }
+    },
     "/tools/site-search-scopes": {
       "post": {
         "operationId": "site-search-scopes",
         "summary": "Site search scopes",
-        "description": "The site search index cut into one index per scope — each declared layer, each target locale, and the platform — plus `assets/js/search/manifest.json` naming them, so a reader's search loads its own scope rather than the whole site. Run on the assembled site after the index is written or borrowed.",
+        "description": "The site search index cut into one index per scope — each declared layer, each document, each platform section over budget, and the platform — plus `assets/js/search/manifest.json` naming them, so a reader's search loads its own scope rather than the whole site. Only the source language is indexed (owner, 2026-12-15: \"remove non-EN search\"): the pages of the target locales are dropped from the index, and the manifest's `unindexedLocales` sends a reader on one of them to the source language's scope. Run on the assembled site after the index is written or borrowed.",
         "tags": [
           "docs-generation"
         ],

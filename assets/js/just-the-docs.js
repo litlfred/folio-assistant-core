@@ -110,11 +110,27 @@ function searchUrl(path) {
   return '/folio-assistant-core/'.replace(/\/?$/, '/') + String(path).replace(/^\//, '');
 }
 
+// A path the manifest names: under its `base` when the indexes are kept off
+// the site (cat-harness-tools' search-offload, owner 2026-12-15 — the layer's
+// branch store, read from raw GitHub at the commit the publish pushed), else
+// in the site.
+function manifestUrl(manifest, path) {
+  return manifest && typeof manifest.base === 'string' && manifest.base
+    ? manifest.base.replace(/\/?$/, '/') + String(path).replace(/^\//, '')
+    : searchUrl(path);
+}
+
 function scopeForPage(manifest) {
   var base = '/folio-assistant-core/'.replace(/\/?$/, '/');
   var path = window.location.pathname;
   if (path.indexOf(base) === 0) path = path.slice(base.length);
   var seg = path.split('/').filter(function(s){ return s.length > 0; });
+  // A page in a language the split does not index searches the source
+  // language's copy of where it is (owner, 2026-12-15: "remove non-EN search").
+  // A site whose source pages carry no prefix (`sourcePrefixed: false`) drops the segment instead.
+  if (seg[0] && manifest.sourceLocale && (manifest.unindexedLocales || []).indexOf(seg[0]) >= 0) {
+    if (manifest.sourcePrefixed === false) seg.shift(); else seg[0] = manifest.sourceLocale;
+  }
   var byId = {}, platform = null;
   (manifest.scopes || []).forEach(function(s){ byId[s.id] = s; if (s.kind === 'platform') platform = s; });
   var isInstance = function(id){ return byId[id] && byId[id].kind === 'instance'; };
@@ -212,7 +228,7 @@ function offerEverywhere(manifest, scope) {
   button.addEventListener('click', function(){
     button.disabled = true;
     button.textContent = 'Loading the whole site index…';
-    getJson(searchUrl(manifest.source.path), function(docs){
+    getJson(manifestUrl(manifest, manifest.source.path), function(docs){
       if (!docs) { button.disabled = false; button.textContent = 'Search everywhere — could not load, try again'; return; }
       jtd.replaceSearchIndex(buildSearchIndex(docs), docs);
       button.remove();
@@ -488,7 +504,11 @@ function initSearch() {
   withLunr(function(){}); // start the download now, beside the manifest's
   getJson(searchUrl('assets/js/search/manifest.json'), function(manifest){ withLunr(function(){
     var scope = manifest ? scopeForPage(manifest) : null;
-    var url = scope ? searchUrl(scope.path) : '/folio-assistant-core/assets/js/search-data.json';
+    // With a manifest and no scope for the page, its whole index: offloaded, that
+    // is under `base`, and the site's own copy is gone.
+    var url = scope ? manifestUrl(manifest, scope.path)
+      : manifest && manifest.source ? manifestUrl(manifest, manifest.source.path)
+      : '/folio-assistant-core/assets/js/search-data.json';
     var ready = function(index, docs){
       searchLoaded(index, docs);
       replaySearch();
@@ -500,7 +520,7 @@ function initSearch() {
       if (!docs) return;
       if (!scope || !scope.index) return ready(buildSearchIndex(docs), docs);
       // lrzn: an index that fails to load is rebuilt from the entries in hand.
-      getJson(searchUrl(scope.index.path), function(serialized){
+      getJson(manifestUrl(manifest, scope.index.path), function(serialized){
         var index = null;
         if (serialized) { try { index = loadSearchIndex(serialized); } catch (e) { index = null; } }
         ready(index || buildSearchIndex(docs), docs);
