@@ -71,7 +71,7 @@ export function printOf(id: string, text: string): Print | undefined {
 export function pairsOf(prints: Print[], threshold: number): Pair[] {
   const holders = new Map<number, number[]>();
   prints.forEach((p, i) => {
-    for (const run of p.runs) holders.get(run)?.push(i) ?? holders.set(run, [i]);
+    for (const run of p.runs) { const h = holders.get(run); if (h) h.push(i); else holders.set(run, [i]); }
   });
   const common = prints.map(() => new Map<number, number>());
   for (const at of holders.values())

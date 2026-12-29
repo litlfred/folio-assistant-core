@@ -369,6 +369,7 @@ export const translationAdjudicationKind: SubmissionKind<z.infer<typeof Translat
 };
 
 /** Every kind, by name. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a registry of kinds with differing record types
 export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
   [bibReviewKind.name]: bibReviewKind,
   [blockFeedbackKind.name]: blockFeedbackKind,
@@ -380,6 +381,7 @@ export const SUBMISSION_KINDS: Readonly<Record<string, SubmissionKind<any>>> = {
 };
 
 /** The kind an issue is, from its labels or its title. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a registry of kinds with differing record types
 export function kindOfIssue(issue: { title?: string; labels?: readonly (string | { name?: string })[] }): SubmissionKind<any> | undefined {
   const labels = new Set((issue.labels ?? []).map((l) => (typeof l === "string" ? l : l.name ?? "")));
   for (const k of Object.values(SUBMISSION_KINDS)) if (labels.has(k.label) || (issue.title ?? "").startsWith(k.titlePrefix)) return k;
@@ -387,6 +389,7 @@ export function kindOfIssue(issue: { title?: string; labels?: readonly (string |
 }
 
 /** The kinds a reader files about one block from the panel, in the panel's order. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a registry of kinds with differing record types
 export function panelKinds(): SubmissionKind<any>[] {
   return Object.values(SUBMISSION_KINDS)
     .filter((k) => k.panel && k.form)
@@ -436,6 +439,7 @@ export interface PanelField {
 }
 
 /** The kind's form as the panel draws it: no record paths, checkboxes left to GitHub. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a registry of kinds with differing record types
 export function panelForm(kind: SubmissionKind<any>): PanelField[] {
   return (kind.form ?? []).flatMap((f): PanelField[] =>
     f.type === "checkboxes"

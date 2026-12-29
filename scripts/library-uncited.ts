@@ -102,6 +102,7 @@ export function rankUncited(docs: readonly Held[], vocabulary: ReadonlyMap<strin
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: records of several schemas, read leniently.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a registry of kinds with differing record types
 type Json = any;
 
 function readJson(path: string): Json {
