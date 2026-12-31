@@ -17,17 +17,17 @@ What happens to one proposed change to one content block: drafted, validated mec
 - Who: the `Editor / author (person)` lane (role `author`).
 - What: The editor states the change in natural language; no content has moved yet.
 - Record it: `workflow_complete` with `node: "Task_DescribeChange"`.
-- next: → `Task_ClaimBean` (Open the bean)
+- next: → `Task_ClaimBean` (Open the work item)
 
-### 2. Open the bean (`Task_ClaimBean`)
+### 2. Open the work item (`Task_ClaimBean`)
 
 - Who: the `Authoring agent (system)` lane (role `authoring-agent`).
 - Skill: `bean-coordination`.
-- What: Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's.
+- What: Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's.
 - A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
-- next: → `GW_BeanYours` (Bean claimed?)
+- next: → `GW_BeanYours` (Work item claimed?)
 
-### Decide — Bean claimed? (`GW_BeanYours`)
+### Decide — Work item claimed? (`GW_BeanYours`)
 
 - Reads which end Process_BeanOpen reached.
 - Call `workflow_complete` with `node: "GW_BeanYours"` and `outcome` set to the label that holds:
@@ -43,7 +43,7 @@ What happens to one proposed change to one content block: drafted, validated mec
 
 ## Done — Not yours — left alone (`End_BeanNotYours`)
 
-- The instance completes here: Someone else holds the bean; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+- The instance completes here: Someone else holds the work item; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 4. Draft the block edit (`Task_DraftEdit`)
 
@@ -121,18 +121,18 @@ What happens to one proposed change to one content block: drafted, validated mec
 - Skill: `content-validate`, `content-validate`, `content-validate`.
 - What: Mechanical results and review findings are merged into one report against the proposed change.
 - Record it: `workflow_complete` with `node: "Task_CollateFindings"`.
-- next: → `Task_LogFindings` (Log findings on the bean)
+- next: → `Task_LogFindings` (Log findings on the work item)
 
 ### Merge — `Gateway_ReviewerJoin`
 
 - Nothing to do or decide: the paths meet here and the engine passes through.
 - next: → `Gateway_ValidationJoin` (All checks reported)
 
-### 11. Log findings on the bean (`Task_LogFindings`)
+### 11. Log findings on the work item (`Task_LogFindings`)
 
 - Who: the `Authoring agent (system)` lane (role `authoring-agent`).
 - Skill: `todo-manager`.
-- What: Findings are appended to the bean, so the next agent or human sees what is outstanding.
+- What: Findings are appended to the work item, so the next agent or human sees what is outstanding.
 - Record it: `workflow_complete` with `node: "Task_LogFindings"`.
 - next: → `Task_ReviewFindings` (Review the findings)
 
@@ -164,7 +164,7 @@ What happens to one proposed change to one content block: drafted, validated mec
 - The editor's recorded decision, with its audit note.
 - Call `workflow_complete` with `node: "Gateway_EditorDecision"` and `outcome` set to the label that holds:
   - «revise» → `Task_ReviseEdit` (Revise the proposed change)
-  - «discard» → `Task_ResolveBean` (Close the bean)
+  - «discard» → `Task_ResolveBean` (Close the work item)
   - «accept» → `Task_Commit` (Commit into the corpus)
 
 ### 15. Revise the proposed change (`Task_ReviseEdit`)
@@ -175,11 +175,11 @@ What happens to one proposed change to one content block: drafted, validated mec
 - Record it: `workflow_complete` with `node: "Task_ReviseEdit"`.
 - next: → `Gateway_ProposalReady` (Proposed change ready)
 
-### 16. Close the bean (`Task_ResolveBean`)
+### 16. Close the work item (`Task_ResolveBean`)
 
 - Who: the `Authoring agent (system)` lane (role `authoring-agent`).
 - Skill: `todo-manager`.
-- What: Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
+- What: Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
 - A subprocess (`Process_BeanClose`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `GW_BeanClosedHow` (How did it end?)
 
@@ -189,11 +189,11 @@ What happens to one proposed change to one content block: drafted, validated mec
 - Skill: `corpus-commit-contract`.
 - What: Only now does the change become corpus content, together with its QA sidecars.
 - Record it: `workflow_complete` with `node: "Task_Commit"`.
-- next: → `Task_ResolveBean` (Close the bean)
+- next: → `Task_ResolveBean` (Close the work item)
 
 ### Decide — How did it end? (`GW_BeanClosedHow`)
 
-- Which outcome the bean was closed with, so each ends at its own named end event.
+- Which outcome the work item was closed with, so each ends at its own named end event.
 - Call `workflow_complete` with `node: "GW_BeanClosedHow"` and `outcome` set to the label that holds:
   - «in the corpus» → `EndEvent_InCorpus` (Change is in the corpus)
   - «discarded» → `EndEvent_Discarded` (Change discarded)

@@ -55,8 +55,8 @@ Relevant skill schemas:
 [`document-publishing`]({{ '/reference/skills/document-publishing.html' | relative_url }}).
 
 <div class="bpmn-figure" id="figure-documents-policy-guidance">
-  <img src="{{ '/assets/img/workflows/authoring-a-document.svg' | relative_url }}"
-       alt="BPMN swimlane diagram of document authoring: the author plans, the plan is seeded as beans, an agent scaffolds the folio and authors blocks, the build pipeline checks the declared profile before validating and rendering to Markdown, HTML and PDF, and a reviewer gates publication.">
+  <img src="{{ '/assets/img/workflows/authoring-a-document.svg' | relative_url }}" loading="lazy" decoding="async"
+       alt="BPMN swimlane diagram of document authoring: the author plans, the plan is seeded as work items, an agent scaffolds the folio and authors blocks, the build pipeline checks the declared profile before validating and rendering to Markdown, HTML and PDF, and a reviewer gates publication.">
 </div>
 
 [BPMN 2.0 source](https://github.com/litlfred/folio-assistant-core/blob/main/collab/processes/content/authoring-a-document.bpmn) · [full-size SVG]({{ '/assets/img/workflows/authoring-a-document.svg' | relative_url }})

@@ -129,4 +129,4 @@ an L1 entry from it.
 
 Never write straight into `library/`: the completeness gate decides an entry is
 finished, and a source that skipped the queue skipped the gate. On failure the
-pipeline keeps the document in `uploads/` and opens a bean.
+pipeline keeps the document in `uploads/` and opens a [work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem).

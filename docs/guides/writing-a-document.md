@@ -26,8 +26,10 @@ _This page is generated from [`docs/source/guides-writing-a-document/`](https://
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/overview.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/overview.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/overview.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="overview.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/overview.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="overview.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/overview.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-Policy guidance, a standard, a report, a handbook — structured prose, authored
-with an LLM, published without a TeX installation.
+Policy guidance, a standard, a report, a handbook — structured prose you author
+by directing an AI coding agent in plain language (starting with *"I want a
+document on topic X"*), with [work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem)
+tracking the plan and publication without a TeX installation.
 
 ---
 
@@ -50,7 +52,7 @@ them. No Lean. No LaTeX.
 > already here.
 
 <div class="bpmn-figure" id="figure-what-a-document-folio-is">
-  <img src="{{ '/assets/img/workflows/authoring-a-document.svg' | relative_url }}"
+  <img src="{{ '/assets/img/workflows/authoring-a-document.svg' | relative_url }}" loading="lazy" decoding="async"
        alt="BPMN swimlane diagram of document authoring, plan to published.">
 </div>
 
@@ -64,7 +66,27 @@ them. No Lean. No LaTeX.
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/1-scaffold-the-folio.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/1-scaffold-the-folio.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/1-scaffold-the-folio.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="1-scaffold-the-folio.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/1-scaffold-the-folio.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="1-scaffold-the-folio.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/1-scaffold-the-folio.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-In a new, empty repository:
+Start by telling your connected AI coding agent what document you want to write
+in plain English:
+
+> **You:** *"Initialize a new document folio here using `litlfred/folio-assistant`,
+> titled 'Cold Chain Guidance', author A. Author."*
+
+The agent scaffolds the repository for you: `content/`, `uploads/`, `library/`,
+the manifests for one document with one chapter and one starter block,
+`<name>.config.json`, the builder shim, `AGENTS.md` with `CLAUDE.md` /
+`GEMINI.md` stubs, `.mcp.json`, and the repository's
+[work-item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) store
+(`beans/`). See the
+[README quickstart](https://github.com/litlfred/folio-assistant#start-a-new-folio)
+for the full file list.
+
+The starter block is a placeholder that says so — ask the agent to replace it
+once you are ready to draft.
+
+<details markdown="1"><summary><strong>Do it yourself — initialize the folio from the command line</strong></summary>
+
+In a new, empty repository without an MCP-connected agent:
 
 ```sh
 git init
@@ -77,19 +99,7 @@ bun run folio-assistant/scripts/init-folio.ts \
     --author "A. Author"
 ```
 
-Or, if your agent already has a folio-assistant server connected, ask it:
-
-> *initialize a new document folio here using litlfred/folio-assistant, titled
-> "Cold Chain Guidance", author A. Author*
-
-Either way you get `content/`, `uploads/`, `library/`, the manifests for one
-document with one chapter and one block, `<name>.config.json`, the builder shim,
-`AGENTS.md` with `CLAUDE.md` / `GEMINI.md` stubs, `.mcp.json`, and the beans
-work plan. See the
-[README quickstart](https://github.com/litlfred/folio-assistant#start-a-new-folio)
-for the full file list.
-
-The starter block is a placeholder that says so. Replace it.
+</details>
 
 ---
 
@@ -98,7 +108,15 @@ The starter block is a placeholder that says so. Replace it.
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/2-the-content-model.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/2-the-content-model.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/2-the-content-model.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="2-the-content-model.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/2-the-content-model.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="2-the-content-model.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/2-the-content-model.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-```
+You do not maintain these manifests by hand — the agent keeps three ordered
+lists (chapters, sections, and blocks) in sync as you steer the outline. One
+rule is worth knowing whenever you review a draft: **a block reaches the output
+only if some section's `blocks[]` names it**. A block whose `.ts` and `.md` are
+committed but that no section lists renders nowhere.
+
+<details markdown="1"><summary><strong>Do it yourself — inspect the folio layout on disk</strong></summary>
+
+```text
 content/cold-chain-guidance/
   cold-chain-guidance.ts        the document manifest — chapters, in reading order
   introduction/
@@ -108,9 +126,7 @@ content/cold-chain-guidance/
     overview.qa.json            QA sidecar — machine-written, never hand-edited
 ```
 
-Three ordered lists hold the whole structure, and **a block reaches the output
-only if some section's `blocks[]` names it**. A block whose `.ts` and `.md` are
-committed but that no section lists renders nowhere.
+</details>
 
 ### The kinds you may use
 {: #the-kinds-you-may-use data-fa-label="sec:guides-writing-a-document-the-kinds-you-may-use" }
@@ -144,40 +160,37 @@ question, and the reading-order review read it. List direct neighbours only.
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/3-author-with-the-agent.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/3-author-with-the-agent.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/3-author-with-the-agent.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="3-author-with-the-agent.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/3-author-with-the-agent.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="3-author-with-the-agent.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/3-author-with-the-agent.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-Ask in plain language. The agent loads the skills it needs over MCP.
+Direct the agent in plain language. It records the agreed work plan as
+[work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem), loads the
+skills it needs over MCP, writes the manifests and prose, and asks you to
+review before moving on:
 
-> *add a chapter on cold-chain monitoring*
+> **You:** *"Add a chapter on cold-chain monitoring."*
 
-`document-structure` — creates the directory, writes the chapter manifest, adds
-the entry to `chapters[]` in the right position.
+The agent loads `document-structure` — creates the directory, writes the
+chapter manifest, and adds the entry to `chapters[]` in the right position.
 
-> *add a section on temperature excursions, with a recommendation that facilities
-> audit the cold chain quarterly*
+> **You:** *"Add a section on temperature excursions, with a conditional
+> recommendation that facilities audit the cold chain quarterly."*
 
-`document-authoring` for the section and its blocks; `normative-statements` for
-the recommendation.
+The agent loads `document-authoring` for the section and its blocks, and
+`normative-statements` for the recommendation.
 
-> *what does the audit recommendation depend on?*
+> **You:** *"What does the audit recommendation depend on?"*
 
-Reads `uses[]` and the content graph.
+The agent reads `uses[]` and the content graph and answers from the live links.
 
 ### Carrying a recommendation
 {: #carrying-a-recommendation data-fa-label="sec:guides-writing-a-document-carrying-a-recommendation" }
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/carrying-a-recommendation.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/carrying-a-recommendation.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/carrying-a-recommendation.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="carrying-a-recommendation.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/carrying-a-recommendation.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="carrying-a-recommendation.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/carrying-a-recommendation.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-A normative statement is the block readers cite and implementers trace to. It
-wants a label, a stable identity and a place in the dependency graph. Its
-carrier is a `recommendation` block:
+A normative statement is the block readers cite and implementers trace to. Ask
+the agent to create a `recommendation` block and tell it the statement, its
+strength, and what earlier sections it builds on — the agent assigns a stable
+label and wires it into the dependency graph.
 
-```ts
-export default recommendation({
-  label: "rec:cold-chain-audit",
-  title: "Audit the cold chain quarterly",
-  strength: { list: "grade-recommendation-strength", code: "conditional" },
-  uses: ["rec:scope", "prose:cold-chain-terms"],
-});
-```
+What to check when you review a recommendation the agent drafts:
 
 - **One statement per block.** A block holding three cannot be cited, reviewed,
   superseded or traced individually.
@@ -194,6 +207,19 @@ The full convention is in the
 [`normative-statements`]({{ '/reference/skill-instructions/normative-statements.html' | relative_url }})
 skill.
 
+<details markdown="1"><summary><strong>Do it yourself — inspect or author a recommendation manifest</strong></summary>
+
+```ts
+export default recommendation({
+  label: "rec:cold-chain-audit",
+  title: "Audit the cold chain quarterly",
+  strength: { list: "grade-recommendation-strength", code: "conditional" },
+  uses: ["rec:scope", "prose:cold-chain-terms"],
+});
+```
+
+</details>
+
 ---
 
 ## 4 · Validate
@@ -201,11 +227,11 @@ skill.
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/4-validate.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/4-validate.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/4-validate.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="4-validate.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/4-validate.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="4-validate.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/4-validate.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-```
-content_validate          schema + constraints + profile conformance
-content_profile_check     profile conformance alone, over the whole folio
-qa_sweep                  the QA axes, per block
-```
+Ask the agent to validate your document and summarize any findings before you
+review or open a Pull Request:
+
+> **You:** *"Validate the document and run a QA sweep — fix any mechanical
+> issues and list anything that needs my editorial decision."*
 
 Profile conformance catches two things schema validation cannot, because a
 `theorem` is a valid `theorem` whatever folio it sits in:
@@ -218,6 +244,16 @@ Profile conformance catches two things schema validation cannot, because a
 Both name the file and the remedy, including "declare `contentType: "paper"`"
 when that is what you actually meant.
 
+<details markdown="1"><summary><strong>Do it yourself — run the validation tools directly</strong></summary>
+
+```text
+content_validate          schema + constraints + profile conformance
+content_profile_check     profile conformance alone, over the whole folio
+qa_sweep                  the QA axes, per block
+```
+
+</details>
+
 ---
 
 ## 5 · Render
@@ -225,15 +261,28 @@ when that is what you actually meant.
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/guides-writing-a-document/5-render.md){: .fa-node-edit title="Edit docs/source/guides-writing-a-document/5-render.md" data-fa-link="edit" data-src="docs/source/guides-writing-a-document/5-render.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="5-render.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/5-render.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="5-render.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/5-render.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/guides-writing-a-document/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-```
+Once validation is green, ask the agent to render the document so you can read
+it as your audience will:
+
+> **You:** *"Render Markdown, HTML, and PDF previews for Cold Chain Guidance."*
+
+**Read the Markdown output first.** It is the cleanest check that chapter order,
+section nesting, block inclusion and headings are right — it fails loudly on
+unresolved blocks (`> **Missing block:**`) and shows everything the renderer saw
+(and nothing it skipped).
+
+Both HTML and PDF renderers take a `css` path relative to the repo root. Keep
+the stylesheet in the folio, and put the print rules (`@page`, page breaks,
+running heads) in the same file as the screen rules, so the two outputs cannot
+drift.
+
+<details markdown="1"><summary><strong>Do it yourself — render locally from the command line</strong></summary>
+
+```text
 content/**  →  document_render_md   →  build/<slug>.md
                                     →  document_render_html  →  build/<slug>.html
                                     →  document_render_pdf   →  build/<slug>.pdf
 ```
-
-**Read the Markdown first.** It is the only file with the whole document in
-reading order. Look for sections that came out empty, blocks in an order that
-does not read, and the `> **Missing block:**` marker.
 
 HTML needs only `pandoc`. PDF additionally needs one TeX-free engine —
 `weasyprint` (recommended), `prince`, or `wkhtmltopdf`:
@@ -246,9 +295,7 @@ pip install weasyprint
 If none is installed, `document_render_pdf` says which are missing and stops.
 It does **not** fall back to `latexmk`, even where TeX is present.
 
-Both renderers take a `css` path relative to the repo root. Keep the stylesheet
-in the folio, and put the print rules (`@page`, page breaks, running heads) in
-the same file as the screen rules, so the two outputs cannot drift.
+</details>
 
 ### Not implemented
 {: #not-implemented data-fa-label="sec:guides-writing-a-document-not-implemented" }

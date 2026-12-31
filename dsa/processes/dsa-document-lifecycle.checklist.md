@@ -10,38 +10,38 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 
 - Begin here: P1 trigger: a recipient asks for data, or a programme needs a standing agreement (for example a cross-border surveillance feed).
 - Call `workflow_start` with `process: "Process_DsaDocumentLifecycle"` and the subject this run is about; keep the instance id it returns.
-- next: → `Call_BeanOpen` (Open the bean)
+- next: → `Call_BeanOpen` (Open the work item)
 
 ## Begin — Terms change, end date reached, or notice given (`Start_Change`)
 
 - Begin here: P14 trigger: the parties want to change the terms, the end date is reached, or one party gives notice of termination.
 - Call `workflow_start` with `process: "Process_DsaDocumentLifecycle"` and the subject this run is about; keep the instance id it returns.
-- next: → `Call_BeanOpenChange` (Open the bean)
+- next: → `Call_BeanOpenChange` (Open the work item)
 
-### 1. Open the bean (`Call_BeanOpen`)
-
-- Who: the `Author and policy author` lane (role `author`).
-- Skill: `bean-coordination`.
-- What: Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's.
-- A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
-- next: → `GW_BeanYours` (Bean claimed?)
-
-### 2. Open the bean (`Call_BeanOpenChange`)
+### 1. Open the work item (`Call_BeanOpen`)
 
 - Who: the `Author and policy author` lane (role `author`).
 - Skill: `bean-coordination`.
-- What: Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's.
+- What: Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's.
 - A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
-- next: → `GW_BeanYoursChange` (Bean claimed?)
+- next: → `GW_BeanYours` (Work item claimed?)
 
-### Decide — Bean claimed? (`GW_BeanYours`)
+### 2. Open the work item (`Call_BeanOpenChange`)
+
+- Who: the `Author and policy author` lane (role `author`).
+- Skill: `bean-coordination`.
+- What: Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's.
+- A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
+- next: → `GW_BeanYoursChange` (Work item claimed?)
+
+### Decide — Work item claimed? (`GW_BeanYours`)
 
 - Reads which end Process_BeanOpen reached.
 - Call `workflow_complete` with `node: "GW_BeanYours"` and `outcome` set to the label that holds:
   - «not yours» → `End_BeanNotYours` (Not yours — left alone)
   - «claimed» → `Task_AgreeTerms` (P1.1 · Agree the terms)
 
-### Decide — Bean claimed? (`GW_BeanYoursChange`)
+### Decide — Work item claimed? (`GW_BeanYoursChange`)
 
 - Reads which end Process_BeanOpen reached.
 - Call `workflow_complete` with `node: "GW_BeanYoursChange"` and `outcome` set to the label that holds:
@@ -50,7 +50,7 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 
 ## Done — Not yours — left alone (`End_BeanNotYours`)
 
-- The instance completes here: Someone else holds the bean; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+- The instance completes here: Someone else holds the work item; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 3. P1.1 · Agree the terms (`Task_AgreeTerms`)
 
@@ -61,7 +61,7 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 
 ## Done — Not yours — left alone (`End_BeanNotYoursChange`)
 
-- The instance completes here: Someone else holds the bean; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+- The instance completes here: Someone else holds the work item; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 4. Decide: amend, renew or end (`Task_DecideChange`)
 
@@ -131,7 +131,7 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 - Who: the `Parties and signatories (provider, recipient)` lane (role `stakeholder`).
 - What: All grants are revoked (P13) and the end-of-agreement duties start: return or delete the data, then check them (P12).
 - Record it: `workflow_complete` with `node: "Task_EndDuties"`.
-- next: → `Call_BeanCloseEnded` (Close the bean)
+- next: → `Call_BeanCloseEnded` (Close the work item)
 
 ### Decide — Consent the legal basis? (`GW_ConsentBasis`)
 
@@ -152,11 +152,11 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 - Nothing to do or decide: the paths meet here and the engine passes through.
 - next: → `GW_DraftMerge`
 
-### 11. Close the bean (`Call_BeanCloseEnded`)
+### 11. Close the work item (`Call_BeanCloseEnded`)
 
 - Who: the `Author and policy author` lane (role `author`).
 - Skill: `todo-manager`.
-- What: Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
+- What: Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
 - A subprocess (`Process_BeanClose`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `GW_BeanClosedHow` (How did it end?)
 
@@ -175,7 +175,7 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 
 ### Decide — How did it end? (`GW_BeanClosedHow`)
 
-- Which outcome the bean was closed with, so each ends at its own named end event.
+- Which outcome the work item was closed with, so each ends at its own named end event.
 - Call `workflow_complete` with `node: "GW_BeanClosedHow"` and `outcome` set to the label that holds:
   - «published» → `End_InForce` (Version published — agreement in force)
   - «ended» → `End_Ended` (Agreement ended)
@@ -350,4 +350,4 @@ How a data sharing agreement is drafted, negotiated, signed, published with a ve
 - Skill: `dsa-dcat-record`.
 - What: One DCAT 3 record: the agreement as a catalogued resource, each file a dcat:Distribution with dcat:downloadURL and spdx:checksum; datasets it covers carry odrl:hasPolicy.
 - Record it: `workflow_complete` with `node: "Task_Catalogue"`.
-- next: → `Call_BeanCloseEnded` (Close the bean)
+- next: → `Call_BeanCloseEnded` (Close the work item)

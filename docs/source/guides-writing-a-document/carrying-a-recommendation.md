@@ -1,15 +1,9 @@
-A normative statement is the block readers cite and implementers trace to. It
-wants a label, a stable identity and a place in the dependency graph. Its
-carrier is a `recommendation` block:
+A normative statement is the block readers cite and implementers trace to. Ask
+the agent to create a `recommendation` block and tell it the statement, its
+strength, and what earlier sections it builds on — the agent assigns a stable
+label and wires it into the dependency graph.
 
-```ts
-export default recommendation({
-  label: "rec:cold-chain-audit",
-  title: "Audit the cold chain quarterly",
-  strength: { list: "grade-recommendation-strength", code: "conditional" },
-  uses: ["rec:scope", "prose:cold-chain-terms"],
-});
-```
+What to check when you review a recommendation the agent drafts:
 
 - **One statement per block.** A block holding three cannot be cited, reviewed,
   superseded or traced individually.
@@ -25,5 +19,18 @@ export default recommendation({
 The full convention is in the
 [`normative-statements`]({{ '/reference/skill-instructions/normative-statements.html' | relative_url }})
 skill.
+
+<details markdown="1"><summary><strong>Do it yourself — inspect or author a recommendation manifest</strong></summary>
+
+```ts
+export default recommendation({
+  label: "rec:cold-chain-audit",
+  title: "Audit the cold chain quarterly",
+  strength: { list: "grade-recommendation-strength", code: "conditional" },
+  uses: ["rec:scope", "prose:cold-chain-terms"],
+});
+```
+
+</details>
 
 ---

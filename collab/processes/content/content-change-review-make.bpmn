@@ -17,7 +17,7 @@
   <bpmn:process id="Process_ContentChangeReviewMake" name="Make the content change" isExecutable="false">
     <bpmn:documentation>Making one requested change to a folio's content on a feature branch: work out its scope, branch, edit the narrative and any deterministic logic, assess what else it touches and how to absorb that, and push.
 
-Called from content-change-review once the bean is claimed; it runs on its caller's bean. Revisions after the first push are Task_Iterate in the caller, not a second run of this phase.</bpmn:documentation>
+Called from content-change-review once the work item is claimed; it runs on its caller's work item. Revisions after the first push are Task_Iterate in the caller, not a second run of this phase.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_ContentChangeReviewMake">
       <bpmn:lane id="Lane_Agent" name="Folio-Assistant Agent" partitionElementRef="authoring-agent">
         <bpmn:documentation>Owns the technical execution of the change: scoping, branching, editing narrative and deterministic logic, assessing what else it touches, weighing how to absorb that, and pushing. It is also the single re-entry point for the author's and the committee's feedback (Task_Iterate in the caller).</bpmn:documentation>

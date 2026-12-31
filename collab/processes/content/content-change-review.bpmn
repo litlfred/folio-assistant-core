@@ -36,7 +36,7 @@ The diagram shows the phases and the hand-offs between them; each phase is its o
         <bpmn:flowNodeRef>Task_SubmitForReview</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_Agent" name="Folio-Assistant Agent" partitionElementRef="authoring-agent">
-        <bpmn:documentation>Opens and closes the bean, runs the make-the-change phase, and is the single re-entry point for both the author's and the committee's feedback: Task_Iterate has two incoming edges rather than the diagram forking a second revision path.</bpmn:documentation>
+        <bpmn:documentation>Opens and closes the work item, runs the make-the-change phase, and is the single re-entry point for both the author's and the committee's feedback: Task_Iterate has two incoming edges rather than the diagram forking a second revision path.</bpmn:documentation>
         <bpmn:flowNodeRef>Call_BeanOpen</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GW_BeanYours</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_BeanNotYours</bpmn:flowNodeRef>
@@ -71,20 +71,20 @@ The diagram shows the phases and the hand-offs between them; each phase is its o
       <bpmn:incoming>f1</bpmn:incoming>
       <bpmn:outgoing>f2</bpmn:outgoing>
     </bpmn:task>
-    <bpmn:callActivity id="Call_BeanOpen" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanOpen" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="bean-coordination"/></bpmn:extensionElements>
       <bpmn:incoming>f2</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_2</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_BeanYours" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYours" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:incoming>SF_Bean_2</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_3</bpmn:outgoing>
       <bpmn:outgoing>SF_Bean_1</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_BeanNotYours" name="Not yours —&#10;left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>SF_Bean_3</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:callActivity id="Call_MakeChange" name="Make the change" calledElement="Process_ContentChangeReviewMake">
@@ -181,8 +181,8 @@ The diagram shows the phases and the hand-offs between them; each phase is its o
       <bpmn:incoming>r6</bpmn:incoming>
       <bpmn:outgoing>p7b</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:callActivity id="Call_BeanClose" name="Close the bean" calledElement="Process_BeanClose">
-      <bpmn:documentation>Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanClose" name="Close the work item" calledElement="Process_BeanClose">
+      <bpmn:documentation>Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="todo-manager"/></bpmn:extensionElements>
       <bpmn:incoming>p7b</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_4</bpmn:outgoing>

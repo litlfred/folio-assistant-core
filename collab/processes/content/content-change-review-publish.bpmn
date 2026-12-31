@@ -102,9 +102,9 @@ Called from content-change-review after the committee approves. Approving is the
         root of the site has been rebuilt from main. A failing main build
         can look like a green run from inside the repo.
 
-        `note` rather than `claim`: the branch-watch bean already exists, and
+        `note` rather than `claim`: the branch-watch work item already exists, and
         whether the publish SUCCEEDED is not this step's judgement (the build
-        reports its own exit code). A bean is not closed on someone else's
+        reports its own exit code). A work item is not closed on someone else's
         say-so, so the step records what it observed and leaves the verdict
         to the watcher.
       </bpmn:documentation>

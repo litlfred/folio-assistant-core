@@ -18,17 +18,17 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 - Skill: `content-plan`.
 - What: Scope it: chapters, the blocks each needs, which statements are normative.
 - Record it: `workflow_complete` with `node: "Task_Plan"`.
-- next: → `Call_BeanOpen` (Open the bean)
+- next: → `Call_BeanOpen` (Open the work item)
 
-### 2. Open the bean (`Call_BeanOpen`)
+### 2. Open the work item (`Call_BeanOpen`)
 
-- Who: the `Work plan (beans)` lane (role `work-plan`).
+- Who: the `Work plan (work items)` lane (role `work-plan`).
 - Skill: `bean-coordination`.
-- What: Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's.
+- What: Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's.
 - A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
-- next: → `GW_BeanYours` (Bean claimed?)
+- next: → `GW_BeanYours` (Work item claimed?)
 
-### Decide — Bean claimed? (`GW_BeanYours`)
+### Decide — Work item claimed? (`GW_BeanYours`)
 
 - Reads which end Process_BeanOpen reached.
 - Call `workflow_complete` with `node: "GW_BeanYours"` and `outcome` set to the label that holds:
@@ -37,7 +37,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 
 ### 3. Seed the work plan (`Task_SeedPlan`)
 
-- Who: the `Work plan (beans)` lane (role `work-plan`).
+- Who: the `Work plan (work items)` lane (role `work-plan`).
 - Skill: `todo-manager`.
 - What: The plan becomes beans, so a resumed session or a sibling agent can pick it up.
 - Shared step `GT_SeedWorkPlan`.
@@ -46,7 +46,7 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 
 ## Done — Not yours: left alone (`End_BeanNotYours`)
 
-- The instance completes here: Someone else holds the bean; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+- The instance completes here: Someone else holds the work item; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 4. Scaffold the folio (`Task_Scaffold`)
 
@@ -130,14 +130,14 @@ How a document folio — structured prose and policy guidance, with no Lean and 
 
 - Reads which end Process_FolioReviewPublish reached.
 - Call `workflow_complete` with `node: "GW_Published"` and `outcome` set to the label that holds:
-  - «yes» → `Call_BeanClose` (Close the bean)
+  - «yes» → `Call_BeanClose` (Close the work item)
   - «no» → `Task_AuthorBlocks` (Author blocks)
 
-### 12. Close the bean (`Call_BeanClose`)
+### 12. Close the work item (`Call_BeanClose`)
 
 - Who: the `Build pipeline` lane (role `build-pipeline`).
 - Skill: `todo-manager`.
-- What: Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
+- What: Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
 - A subprocess (`Process_BeanClose`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `EndEvent_Published` (Document published)
 

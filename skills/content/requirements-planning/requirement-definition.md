@@ -5,7 +5,7 @@ description: >
   statement, a conformance level, a source, at least one success criterion
   with its verification method, and a sign-off owner. How that maps onto the
   `req:` schema's `successCriteria`, onto CRDM's REQ-### and spec-kit's
-  FR/SC, and why a work plan is beans whose `## Done when` is copied from the
+  FR/SC, and why a work plan is work items whose `## Done when` is copied from the
   success criteria of the statements they name.
 input: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
 output: https://litlfred.github.io/bootstrap/v0/schemas/skills/shared/message.schema.json
@@ -53,7 +53,7 @@ The requirements document as a whole is a `RequirementSet`
 (`bootstrap-tools/schemas/requirement-set.ts`): `reqset:<slug>`, its members (`req:` refs, each with its
 own decision), a **stage** — `draft`, `proposed`, `approved`, `planned`,
 `in-progress`, `delivered`, `accepted`, or `rejected`, `cancelled`,
-`superseded` — its `workPlan` (bean ids) and its **sign-offs**. A sign-off is
+`superseded` — its `workPlan` ([work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) ids) and its **sign-offs**. A sign-off is
 an adjudication record — `kind`/`id`/`actor`, `at`, `scope`, `outcome`
 (`approve`, `amend`, `reject`, `defer`, `cancel`), the `stage` it moves the set
 to, `reason`, and `evidence` (the issue-comment permalink) — kept in the
@@ -62,7 +62,7 @@ to, `reason`, and `evidence` (the issue-comment permalink) — kept in the
 The set's stage and each member's `status` are independent; the one link
 `check:requirements` enforces is that a set is `accepted` only when every
 member it approved is `in-force`. It also refuses `approved` or `accepted`
-without a **human** sign-off, `planned` without beans, and `cancelled` without
+without a **human** sign-off, `planned` without work items, and `cancelled` without
 a reason. Worked example: the measles L1 set,
 `cat-harness-tools/scripts/tests/fixtures/measles-l1.requirement-set.json`.
 
@@ -96,18 +96,18 @@ is a gap to fix before the spec is posted.
 - **SC-001** (test): …
 ```
 
-## The work plan is beans
+## The work plan is work items
 
-A work plan is **beans**, one or more per requirement — never a
-numbered list in chat, which nobody can claim, block or close. Each bean:
+A work plan is **[work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem)**, one or more per requirement — never a
+numbered list in chat, which nobody can claim, block or close. Each work item:
 
 1. **names the `req:` statements it delivers** in its body
    (`Delivers: req:<id>#<key>`, or the document's `REQ-###`/`FR-###` before a
    `req:` file exists);
 2. carries a **`## Done when`** whose items are **copied from those
    statements' success criteria**, one checkbox per criterion, with the
-   criterion's key — so that closing the bean IS judging the criteria, and a
-   bean cannot close on a criterion nobody wrote down.
+   criterion's key — so that closing the work item IS judging the criteria, and a
+   work item cannot close on a criterion nobody wrote down.
 
 ```markdown
 Delivers: req:plan-request#detect
@@ -117,10 +117,10 @@ Delivers: req:plan-request#detect
 - [ ] `req:plan-request#detect/no-blend` (inspection) — the fork in crdm-detect is unchanged
 ```
 
-How a bean is created, parented and claimed is
+How a work item is created, parented and claimed is
 `todo-manager` (opt-in `cat-harness.work-plan`)
 and `bean-coordination`;
-this section only says what its `## Done when` must contain when the bean
+this section only says what its `## Done when` must contain when the work item
 delivers a requirement.
 
 ## Cross-references

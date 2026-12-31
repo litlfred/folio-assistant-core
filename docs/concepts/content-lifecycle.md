@@ -33,8 +33,8 @@ Every content type moves through the same lifecycle, provided by the
 cross-cutting **`content-lifecycle`** skill package:
 
 <div class="bpmn-figure" id="figure-the-content-lifecycle">
-  <img src="{{ '/assets/img/workflows/content-lifecycle.svg' | relative_url }}"
-       alt="BPMN swimlane diagram of one folio cycle: the programme manager plans, the plan is seeded as beans, editing and HCI validation runs per proposed change, an integration test and QA sweep follows, then draft-review-publish; feedback is triaged and filed as beans, and the cycle either repeats or the folio is retired.">
+  <img src="{{ '/assets/img/workflows/content-lifecycle.svg' | relative_url }}" loading="lazy" decoding="async"
+       alt="BPMN swimlane diagram of one folio cycle: the programme manager plans, the plan is seeded as work items, editing and HCI validation runs per proposed change, an integration test and QA sweep follows, then draft-review-publish; feedback is triaged and filed as work items, and the cycle either repeats or the folio is retired.">
 </div>
 
 [BPMN 2.0 source](https://github.com/litlfred/folio-assistant-core/blob/main/collab/processes/content/content-lifecycle.bpmn) · [full-size SVG]({{ '/assets/img/workflows/content-lifecycle.svg' | relative_url }})

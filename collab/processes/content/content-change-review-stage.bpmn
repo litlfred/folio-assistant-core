@@ -97,7 +97,7 @@ Only a pull request labelled `preview` is staged (owner, 2026-12-04): the author
       <bpmn:incoming>p3</bpmn:incoming>
       <bpmn:outgoing>p4</bpmn:outgoing>
     </bpmn:task>
-    <bpmn:task id="Task_WatchBranchCI" name="Open the branch-watch bean">
+    <bpmn:task id="Task_WatchBranchCI" name="Open the branch-watch work item">
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="watch" />
         <bootstrap.processes:skill ref="todo-manager" />
@@ -107,16 +107,16 @@ Only a pull request labelled `preview` is staged (owner, 2026-12-04): the author
       <bpmn:documentation>
         First dispatch point for a CI watcher: the feature branch has changed
         and a staging build now exists to watch. The watcher is DISPATCHED BY
-        OPENING A BEAN, not by a workflow_dispatch: this is a task/workflow
+        OPENING A WORK ITEM, not by a workflow_dispatch: this is a task/workflow
         initiation.
 
-        A bean makes the watch durable past the session that opened it: the
-        container is reclaimed, and what survives is the bean. Starting the
+        A work item makes the watch durable past the session that opened it: the
+        container is reclaimed, and what survives is the work item. Starting the
         watcher and recording that it is running are ONE declared step, so the
         two cannot disagree about whether anything is watching.
 
-        It notes the watch on the bean rather than claiming it: only
-        Process_BeanOpen claims a bean. The note is idempotent, so re-entering
+        It notes the watch on the work item rather than claiming it: only
+        Process_BeanOpen claims a work item. The note is idempotent, so re-entering
         on a later push does not duplicate it.
       </bpmn:documentation>
       <bpmn:incoming>p4</bpmn:incoming>

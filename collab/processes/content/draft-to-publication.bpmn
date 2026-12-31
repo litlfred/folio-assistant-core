@@ -27,7 +27,7 @@
   <bpmn:resource id="publication-manager" name="Publication manager"/>
   <bpmn:resource id="review-coordinator" name="Review coordinator"/>
   <bpmn:resource id="reviewer" name="Reviewer / SME"/>
-  <bpmn:resource id="work-plan" name="Work plan (beans)"/>
+  <bpmn:resource id="work-plan" name="Work plan (work items)"/>
 
   <bpmn:import namespace="https://litlfred.github.io/folio-assistant/workflows" location="editing-hci-validation.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL" />
   <bpmn:import namespace="https://litlfred.github.io/folio-assistant/workflows" location="public-comment-release.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL" />
@@ -43,7 +43,7 @@
     </bpmn:extensionElements>
     <bpmn:laneSet id="Process_Publication_LaneSet">
       <bpmn:lane id="Lane_Editors" name="Editors + authoring agents" partitionElementRef="editor">
-        <bpmn:documentation>Where both rejection paths loop back to: a red QA gate directly, and a review rejection once each finding has become a bean.</bpmn:documentation>
+        <bpmn:documentation>Where both rejection paths loop back to: a red QA gate directly, and a review rejection once each finding has become a work item.</bpmn:documentation>
         <bpmn:flowNodeRef>CallActivity_Editing</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_Build" name="Build pipeline (system)" partitionElementRef="build-pipeline">
@@ -69,7 +69,7 @@
         <bpmn:flowNodeRef>EndEvent_Published</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_ReviewTeam" name="Review team (content · QC · technical officer)" partitionElementRef="reviewer">
-        <bpmn:documentation>Owns the approved/not-approved gateway: it fires after Lane_Sme's sign-off has also reached the join, but the call is this lane's alone, and a rejection becomes the change beans Lane_WorkPlan opens next.</bpmn:documentation>
+        <bpmn:documentation>Owns the approved/not-approved gateway: it fires after Lane_Sme's sign-off has also reached the join, but the call is this lane's alone, and a rejection becomes the change work items Lane_WorkPlan opens next.</bpmn:documentation>
         <bpmn:flowNodeRef>Task_ReviewDraft</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_ReviewOutcome</bpmn:flowNodeRef>
       </bpmn:lane>
@@ -90,8 +90,8 @@
       <bpmn:documentation>One or more content blocks have landed in the corpus through the editing process.</bpmn:documentation>
       <bpmn:outgoing>G01</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:callActivity id="Task_OpenReleaseBean" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Task_OpenReleaseBean" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="bean-coordination"/></bpmn:extensionElements>
           <bpmn:incoming>G01</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_1</bpmn:outgoing>
@@ -185,13 +185,13 @@
       <bpmn:outgoing>G14</bpmn:outgoing>
     </bpmn:parallelGateway>
     <bpmn:exclusiveGateway id="Gateway_ReviewOutcome" name="Approved?">
-      <bpmn:documentation>Asked once every reviewer has answered: is the draft approved? `no` opens beans for the change requests; `yes` goes to authorising the release.</bpmn:documentation>
+      <bpmn:documentation>Asked once every reviewer has answered: is the draft approved? `no` opens work items for the change requests; `yes` goes to authorising the release.</bpmn:documentation>
       <bpmn:incoming>G14</bpmn:incoming>
       <bpmn:outgoing>G15</bpmn:outgoing>
       <bpmn:outgoing>G16</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:task id="Task_OpenChangeBeans" name="Open beans for the change requests">
-      <bpmn:documentation>Each requested change becomes a bean, so the editors and agents picking the work up next see exactly what review asked for and what is still open.</bpmn:documentation>
+    <bpmn:task id="Task_OpenChangeBeans" name="Open work items for the change requests">
+      <bpmn:documentation>Each requested change becomes a work item, so the editors and agents picking the work up next see exactly what review asked for and what is still open.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="todo-manager" />
         <bootstrap.processes:skill ref="content-feedback" />
@@ -224,7 +224,7 @@
       <bpmn:incoming>G18</bpmn:incoming>
       <bpmn:outgoing>G19</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:task id="Task_CloseReleaseBeans" name="Close the release beans">
+    <bpmn:task id="Task_CloseReleaseBeans" name="Close the release work items">
       <bpmn:documentation>What shipped is resolved; what slipped stays open and carries into the next cycle.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="todo-manager" />
@@ -236,8 +236,8 @@
         <bpmn:targetRef>DSR_work_plan</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:task>
-    <bpmn:callActivity id="Task_ArchiveReleaseBean" name="Close the bean" calledElement="Process_BeanClose">
-      <bpmn:documentation>Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
+    <bpmn:callActivity id="Task_ArchiveReleaseBean" name="Close the work item" calledElement="Process_BeanClose">
+      <bpmn:documentation>Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="todo-manager"/></bpmn:extensionElements>
           <bpmn:incoming>G20</bpmn:incoming>
           <bpmn:outgoing>G_Archive</bpmn:outgoing>
@@ -245,14 +245,14 @@
     <bpmn:endEvent id="EndEvent_Published" name="Published officially">
       <bpmn:incoming>G_Archive</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:exclusiveGateway id="GW_BeanYours" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYours" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:outgoing>G02</bpmn:outgoing>
       <bpmn:incoming>SF_Bean_1</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_2</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_BeanNotYours" name="Not yours —&#10;left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>SF_Bean_2</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="G01" sourceRef="StartEvent_CorpusUpdated" targetRef="Task_OpenReleaseBean" />
@@ -280,7 +280,7 @@
     <bpmn:sequenceFlow id="G_Archive" sourceRef="Task_ArchiveReleaseBean" targetRef="EndEvent_Published"/>
     <bpmn:sequenceFlow id="SF_Bean_1" sourceRef="Task_OpenReleaseBean" targetRef="GW_BeanYours"/>
     <bpmn:sequenceFlow id="SF_Bean_2" name="not yours" sourceRef="GW_BeanYours" targetRef="End_BeanNotYours"/>
-    <bpmn:dataStoreReference id="DSR_work_plan" name="Work plan (beans)" dataStoreRef="work-plan"/>
+    <bpmn:dataStoreReference id="DSR_work_plan" name="Work plan (work items)" dataStoreRef="work-plan"/>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_FolioPublication">

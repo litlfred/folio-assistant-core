@@ -10,17 +10,17 @@ L1 document ingestion — a document to the L1 source knowledge graph.
 
 - Begin here: A document whose text and structure are wanted as L1 source content.
 - Call `workflow_start` with `process: "Process_L1DocumentIngestion"` and the subject this run is about; keep the instance id it returns.
-- next: → `Call_BeanOpen` (Open the bean)
+- next: → `Call_BeanOpen` (Open the work item)
 
-### 1. Open the bean (`Call_BeanOpen`)
+### 1. Open the work item (`Call_BeanOpen`)
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `bean-coordination`.
-- What: Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's.
+- What: Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's.
 - A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
-- next: → `GW_BeanYours` (Bean claimed?)
+- next: → `GW_BeanYours` (Work item claimed?)
 
-### Decide — Bean claimed? (`GW_BeanYours`)
+### Decide — Work item claimed? (`GW_BeanYours`)
 
 - Reads which end Process_BeanOpen reached.
 - Call `workflow_complete` with `node: "GW_BeanYours"` and `outcome` set to the label that holds:
@@ -37,7 +37,7 @@ L1 document ingestion — a document to the L1 source knowledge graph.
 
 ## Done — Not yours — left alone (`End_BeanNotYours`)
 
-- The instance completes here: Someone else holds the bean; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+- The instance completes here: Someone else holds the work item; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 3. Detect media type, mint a doc id (`Task_Detect`)
 
@@ -106,10 +106,10 @@ L1 document ingestion — a document to the L1 source knowledge graph.
 
 - The verdict of the L1 completeness gate.
 - Call `workflow_complete` with `node: "Gateway_Complete"` and `outcome` set to the label that holds:
-  - «gap» → `Task_OpenBean` (Record the gap as a bean)
+  - «gap» → `Task_OpenBean` (Record the gap as a work item)
   - «complete» → `Task_Promote` (Move into library/<bib-slug>/)
 
-### 10. Record the gap as a bean (`Task_OpenBean`)
+### 10. Record the gap as a work item (`Task_OpenBean`)
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `todo-manager`.
@@ -155,13 +155,13 @@ L1 document ingestion — a document to the L1 source knowledge graph.
 - Skill: `document-intake`.
 - What: Every knowledge-graph reference to this source now resolves through library/.
 - Record it: `workflow_complete` with `node: "Task_Citeable"`.
-- next: → `Call_BeanClose` (Close the bean)
+- next: → `Call_BeanClose` (Close the work item)
 
-### 16. Close the bean (`Call_BeanClose`)
+### 16. Close the work item (`Call_BeanClose`)
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `todo-manager`.
-- What: Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
+- What: Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
 - A subprocess (`Process_BeanClose`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `EndEvent_Ingested` (Ingested)
 

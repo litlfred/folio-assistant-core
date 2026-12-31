@@ -1,4 +1,4 @@
-It runs inside the editing loop, between claiming the bean and drafting the
+It runs inside the editing loop, between claiming the [work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) and drafting the
 change — see [Editing and the HCI validation
 gate](publication-workflow.html#editing-and-the-hci-validation-gate). **The
 evidence is gathered before the sentence is written, not assembled afterwards

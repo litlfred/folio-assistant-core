@@ -9,8 +9,8 @@ during an editing session triggers ingestion in the background — the
 contributor does not wait for it, and nothing about the editing flow blocks on
 it.
 
-**The failure edge is a bean, not a log line.** When the completeness gate finds
-a missing derived artefact, the engine opens a bean and the document **stays in
+**The failure edge is a [work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem), not a log line.** When the completeness gate finds
+a missing derived artefact, the engine opens a work item and the document **stays in
 `uploads/`**. It does not land half-ingested in `library/` looking finished.
 
 **Each subprocess is its own file**, called with `bpmn:callActivity` and
