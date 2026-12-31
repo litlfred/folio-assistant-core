@@ -21,17 +21,33 @@ const HERE = resolve(import.meta.dir, "../..");
 describe("the shipped tables", () => {
   test("draftQaGateBlocks", async () => {
     const t = await loadDecisionTable(workflowFile(HERE, "draft-qa-gate.dmn"), "Decision_DraftQaGate");
-    expect(evaluate(t, { failCritical: 1, failMajor: 0 }).rule).toBe("Rule_Critical");
-    expect(evaluate(t, { failCritical: 0, failMajor: 2 }).rule).toBe("Rule_Major");
-    expect(evaluate(t, { failCritical: 0, failMajor: 0 }).outcome).toBe("yes");
+    expect(evaluate(t, { failCritical: 1, failMajor: 0, unknown: 0, missing: 0 }).rule).toBe("Rule_Critical");
+    expect(evaluate(t, { failCritical: 0, failMajor: 2, unknown: 0, missing: 0 }).rule).toBe("Rule_Major");
+    expect(evaluate(t, { failCritical: 0, failMajor: 0, unknown: 0, missing: 0 }).outcome).toBe("yes");
+  });
+
+  test("unknownResultRefused", async () => {
+    const t = await loadDecisionTable(workflowFile(HERE, "draft-qa-gate.dmn"), "Decision_DraftQaGate");
+    const r = evaluate(t, { failCritical: 0, failMajor: 0, unknown: 1, missing: 0 });
+    expect(r.outcome).toBe("no");
+    expect(r.rule).toBe("Rule_Unknown");
+  });
+
+  test("missingResultsRefused", async () => {
+    const t = await loadDecisionTable(workflowFile(HERE, "draft-qa-gate.dmn"), "Decision_DraftQaGate");
+    const r = evaluate(t, { failCritical: 0, failMajor: 0, unknown: 0, missing: 1 });
+    expect(r.outcome).toBe("no");
+    expect(r.rule).toBe("Rule_Missing");
   });
 
   test("missingFactIsError", async () => {
     const t = await loadDecisionTable(workflowFile(HERE, "draft-qa-gate.dmn"), "Decision_DraftQaGate");
     // A gate that answers on data it never received is the failure the whole
     // mechanism exists to remove.
-    expect(() => evaluate(t, { failCritical: 0 })).toThrow(DecisionError);
-    expect(() => evaluate(t, { failCritical: 0 })).toThrow(/failMajor/);
+    expect(() => evaluate(t, { failCritical: 0, unknown: 0, missing: 0 })).toThrow(DecisionError);
+    expect(() => evaluate(t, { failCritical: 0, unknown: 0, missing: 0 })).toThrow(/failMajor/);
+    expect(() => evaluate(t, { failCritical: 0, failMajor: 0, missing: 0 })).toThrow(/unknown/);
+    expect(() => evaluate(t, { failCritical: 0, failMajor: 0, unknown: 0 })).toThrow(/missing/);
   });
 });
 

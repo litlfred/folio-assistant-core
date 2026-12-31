@@ -13,13 +13,16 @@
  * is still inert, and the fix is the same fallback.
  */
 import { describe, test, expect } from "bun:test";
-import { existsSync } from "fs";
-import { basename } from "path";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { basename, join } from "path";
 
 import {
+  addPipelineDir,
   resolvePipelineScript,
   runPipeline,
 } from "../../adapters/document/tools/_pipeline";
+import { getRepoRoot, setRepoRoot } from "../../adapters/document/paths";
 import { resolveValidateScript } from "../../adapters/document/tools/validate";
 
 describe("resolvePipelineScript", () => {
@@ -47,6 +50,45 @@ describe("resolvePipelineScript", () => {
     expect(existsSync(p!)).toBe(true);
     expect(basename(p!)).toBe("build-glossary.ts");
     expect(p!).toContain("folio-assistant-core");
+  });
+
+  test("findsContributedAdapterScript", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pipeline-contrib-"));
+    try {
+      const script = "adapter-contributed-only-1008";
+      writeFileSync(join(dir, `${script}.ts`), "export {};\n");
+      writeFileSync(join(dir, "build-glossary.ts"), "export {};\n");
+
+      expect(resolvePipelineScript(script)).toBeUndefined();
+      addPipelineDir(dir);
+      addPipelineDir(dir); // idempotent
+      expect(resolvePipelineScript(script)).toBe(join(dir, `${script}.ts`));
+      // Core's copy still wins over a contributed directory.
+      expect(resolvePipelineScript("build-glossary")).not.toBe(join(dir, "build-glossary.ts"));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("findsDeclaredSiblingLayerScript", () => {
+    const workspace = mkdtempSync(join(tmpdir(), "pipeline-layer-"));
+    const prevRoot = getRepoRoot();
+    try {
+      const upper = join(workspace, "upper-layer-fixture");
+      mkdirSync(join(upper, "pipeline"), { recursive: true });
+      writeFileSync(join(upper, "upper-layer-fixture.json"), JSON.stringify({ name: "upper-layer-fixture" }));
+      const script = "upper-layer-only-1008";
+      writeFileSync(join(upper, "pipeline", `${script}.ts`), "export {};\n");
+      writeFileSync(join(upper, "pipeline", "qa-sweep.ts"), "export {};\n");
+
+      setRepoRoot(workspace);
+      expect(resolvePipelineScript(script)).toBe(join(upper, "pipeline", `${script}.ts`));
+      // Platform's copy still wins over a discovered sibling layer's pipeline/.
+      expect(resolvePipelineScript("qa-sweep")).not.toBe(join(upper, "pipeline", "qa-sweep.ts"));
+    } finally {
+      setRepoRoot(prevRoot);
+      rmSync(workspace, { recursive: true, force: true });
+    }
   });
 
   test("nobodyHasUndefined", () => {
