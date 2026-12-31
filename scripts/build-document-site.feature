@@ -178,3 +178,129 @@ Feature: building a document folio's site
   Scenario: paper LaTeX preamble macros (\pp, \yng, \DeclareMathOperator) are read for KaTeX while manifest macros win on conflict
     When a paper directory holds latex/macros.tex defining \pp, \yng, \Tr and an overridden macro
     Then preambleMacros extracts \pp, \yng and \Tr, skips comments and optional-default macros, and manifest macros win on conflict
+
+  @test:scripts/build-document-site.test.ts::build-document-site::downloadLinksSource
+  Scenario: download links include the source archive alongside PDF and Word when present
+    When the site is built with source downloads enabled
+    Then the download line links the source archive beside the PDF
+
+  @test:scripts/build-document-site.test.ts::build-document-site::pdfViewEye
+  Scenario: PDF downloads offer an inline view link beside the download link
+    When download links are rendered for a PDF
+    Then an inline view eye link accompanies the PDF download
+
+  @test:scripts/build-document-site.test.ts::build-document-site::pdfLinkFirst
+  Scenario: PDF download links appear before secondary export formats
+    When multiple export formats are linked
+    Then the PDF link is ordered first
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::citedKeysShowAuthorYear
+  Scenario: cited keys render author-year labels when bibliography metadata is available
+    When citations are rendered with author-year bibliography entries
+    Then each citation displays its author-year label
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::abstractLinksChapters
+  Scenario: chapter mentions inside the abstract link to their chapter anchors
+    When an abstract names a chapter
+    Then the chapter mention links to that chapter's anchor
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::partsAreTheTopLevel
+  Scenario: parts sit at the top level of the document structure and localize their labels
+    When a document declares parts
+    Then part headings render at top level with localized volume labels
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::partPagesAndAnnexParts
+  Scenario: part pages and annex parts render Vol 0, roman volume numbers, and per-part pages
+    When Vol 0, numbered volumes and unnumbered annex parts are rendered
+    Then each part receives its heading, scope summary, volume directory and part page
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::abstractTexProse
+  Scenario: TeX punctuation in abstracts converts outside math spans while keeping math intact
+    When an abstract contains TeX ties and dashes inside and outside math
+    Then prose punctuation converts to Unicode while math expressions remain untouched
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::frontMatterAuthorsAbstract
+  Scenario: frontMatter renders escaped authors, date and math-enabled abstract
+    When frontMatter renders authors, date and abstract with inline math
+    Then escaped authors, date and KaTeX-marked abstract appear inside .fa-front
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::frontMatterAuthorEmailIcon
+  Scenario: frontMatter renders each author's email as an accessible mailto icon beside their name
+    When frontMatter renders authors with parallel paper.emails entries
+    Then authors with an email carry a .fa-author-mail mailto SVG link and others stay plain text
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::frontMatterOnATranslatedPage
+  Scenario: frontMatter marks an untranslated abstract in its source language on a translated page
+    When frontMatter renders with a localized heading and untranslatedFrom
+    Then the localized heading and .fa-untranslated language wrapper are emitted
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::contentsBesideTheTitleAbstractUnder
+  Scenario: titleWithContents places the contents card beside the title and the abstract full-width below
+    When front matter and a contents card are combined by titleWithContents
+    Then the grid holds the title and contents side by side with the abstract spanning below
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::themedPageDeclaresItsLanguages
+  Scenario: themedDocumentPage declares available_locales and translation_status in front matter
+    When a themed page is generated with translation metadata
+    Then available_locales and translation_status are written to front matter
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::frontMatterShowsTheVersionDateNotTheManifestDate
+  Scenario: frontMatter displays the build version date and commit rather than the static manifest date
+    When frontMatter receives a DocumentVersion
+    Then the version date and commit appear and the older manifest date is omitted
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::frontMatterLinksTheCommit
+  Scenario: frontMatter links the short commit hash to the GitHub commit URL
+    When frontMatter receives a DocumentVersion with commitUrl
+    Then the commit code links to that commit URL
+
+  @test:scripts/build-document-site.test.ts::paper_content:_math,_glossary_directives_and_citations_(owner,_2026-10-05)::documentVersionIsNeverOlderThanHead
+  Scenario: documentVersion reports a date never older than HEAD
+    When documentVersion inspects the current git checkout
+    Then its date matches HEAD and includes the commit metadata
+
+  @test:scripts/build-document-site.test.ts::lazy_pages:_the_block_text_as_data_(bean_v433)::splitBlocksKeepsInBlockHeadings
+  Scenario: splitBlocks keeps headings that live inside a block together with that block
+    When a block contains internal headings
+    Then splitBlocks keeps those headings inside the block rather than the shell
+
+  @test:scripts/build-document-site.test.ts::lazy_pages:_the_block_text_as_data_(bean_v433)::splitChaptersKeepsLeads
+  Scenario: splitChapters retains chapter lead prose before the first section
+    When a chapter has lead prose before its sections
+    Then splitChapters preserves the lead prose in its chapter payload
+
+  @test:scripts/build-document-site.test.ts::lazy_pages:_the_block_text_as_data_(bean_v433)::splitBlocksMovesFrameOpenerFromPreviousBlock
+  Scenario: splitBlocks moves a preceding frame opener into the framed block so markup balances
+    When a figure or table frame opener precedes the next block anchor
+    Then splitBlocks moves the opener into the framed block
+
+  @test:scripts/build-document-site.test.ts::lazy_pages:_the_block_text_as_data_(bean_v433)::contentsListsNumberedFigureCaptionBelow
+  Scenario: contents lists numbered figures whose captions appear below the figure
+    When a numbered figure places its caption below the image
+    Then the Contents card lists the figure with its caption
+
+  @test:scripts/build-document-site.test.ts::lazy_pages:_the_block_text_as_data_(bean_v433)::partHeadingOnLazyShellAndHydrated
+  Scenario: part headings appear on both the lazy shell and the hydrated single-page document
+    When a document with parts is built lazily
+    Then part headings are present in both the lazy shell and index.hydrated.html
+
+  @test:scripts/build-document-site.test.ts::a_block_that_cannot_load_links_to_its_own_page_(bean_qou-ur83)::blockIriIndex:_one_shared_directory,_and_only_the_blocks_elsewhere_spelled_out
+  Scenario: blockIriIndex records one shared directory and only spells out blocks hosted elsewhere
+    When blockIriIndex indexes block pages sharing a common directory plus outliers
+    Then the shared base is stored once and only non-default locations are listed
+
+  @test:scripts/build-document-site.test.ts::a_block_that_cannot_load_links_to_its_own_page_(bean_qou-ur83)::sourceUrlOf:_the_.md_the_node_names,_on_the_forge,_only_with_a_repository
+  Scenario: sourceUrlOf builds a forge source URL only when repository metadata is present
+    When sourceUrlOf resolves a block's markdown source with and without a repo URL
+    Then it returns the forge link with a repo URL and undefined without one
+
+  @test:scripts/build-document-site.test.ts::a_block_that_cannot_load_links_to_its_own_page_(bean_qou-ur83)::the_loader_carries_the_index_of_own_pages_and_no_longer_leaves_for_the_whole_document_on_a_failed_fetch_over_http
+  Scenario: the lazy loader carries the block-page index and links failed blocks instead of redirecting to the full hydrated page
+    When a lazy page script is emitted
+    Then it embeds the own-page fallback index rather than leaving for the monolithic hydrated page on a single fetch error
+
+  @test:scripts/build-document-site.test.ts::outlineTitle::shows_a_title's_inline_math_as_plain_text,_so_the_outline_never_shows_raw_TeX
+  Scenario: outlineTitle converts inline math to readable plain text so the outline never shows raw TeX
+    When outlineTitle formats a heading containing inline TeX math
+    Then the resulting outline label contains readable plain text instead of raw TeX
+
