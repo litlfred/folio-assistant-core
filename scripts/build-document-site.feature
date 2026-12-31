@@ -173,3 +173,8 @@ Feature: building a document folio's site
     When the contents of a page with chapters and sections are made
     Then chapters with an anchor are rows and their sections children, each pointing at its anchor
     And a page with no section anchors gives nothing
+
+  @test:scripts/build-document-site.test.ts::preambleMacros::reads_paper_LaTeX_preamble_macros_and_lets_manifest_macros_override
+  Scenario: paper LaTeX preamble macros (\pp, \yng, \DeclareMathOperator) are read for KaTeX while manifest macros win on conflict
+    When a paper directory holds latex/macros.tex defining \pp, \yng, \Tr and an overridden macro
+    Then preambleMacros extracts \pp, \yng and \Tr, skips comments and optional-default macros, and manifest macros win on conflict

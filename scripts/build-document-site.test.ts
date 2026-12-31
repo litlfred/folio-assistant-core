@@ -770,3 +770,38 @@ describe("outlineTitle", () => {
     expect(outlineTitle("No math here")).toBe("No math here");
   });
 });
+
+describe("preambleMacros", () => {
+  test("reads paper LaTeX preamble macros and lets manifest macros override", async () => {
+    const { preambleMacros, katexMacros } = await import("./build-document-site.js");
+    const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "doc-preamble-"));
+    try {
+      mkdirSync(join(dir, "latex"), { recursive: true });
+      writeFileSync(
+        join(dir, "latex", "macros.tex"),
+        [
+          "% comment with \\newcommand{\\ignored}{X}",
+          "\\newcommand{\\pp}{\\mathfrak{p}}",
+          "\\newcommand{\\yng}[1]{\\mathrm{Yng}(#1)}",
+          "\\newcommand{\\opt}[2][x]{#1+#2}",
+          "\\DeclareMathOperator{\\Tr}{Tr}",
+          "\\providecommand{\\override}{\\text{preamble}}",
+        ].join("\n"),
+      );
+      const fromTex = preambleMacros(dir);
+      expect(fromTex["\\pp"]).toBe("\\mathfrak{p}");
+      expect(fromTex["\\yng"]).toBe("\\mathrm{Yng}(#1)");
+      expect(fromTex["\\Tr"]).toBe("\\operatorname{Tr}");
+      expect(fromTex["\\ignored"]).toBeUndefined();
+      expect(fromTex["\\opt"]).toBeUndefined();
+      const merged = { ...fromTex, ...katexMacros({ override: { tex: "\\text{manifest}" } }) };
+      expect(merged["\\pp"]).toBe("\\mathfrak{p}");
+      expect(merged["\\override"]).toBe("\\text{manifest}");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
