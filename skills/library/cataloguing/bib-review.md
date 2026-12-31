@@ -33,14 +33,24 @@ loads nothing until it is used.
 
 | where | what |
 |---|---|
+| clicking an in-paper citation (`span.cite`) | opens the block's RHS **📖 References** side panel directly to that source's card (unmodified left click; Ctrl/Cmd/middle-click still opens the reference's own page) |
 | a block's ⋮ | a 📚 badge when the block cites sources, with their count; green when every one is adjudicated as supporting, red when one is disputed or not supporting, violet otherwise |
-| ⋮ → 📚 References, under each reference | its review status (✓ person, 🤖 agent, ✓🤖 both, … proposed, 💬 feedback only) with the reviews behind it; its provenance (page and passage); **📄 View the PDF** (at the passage when there is one: pdf.js's own search highlights it); **📍 Use the highlighted passage**; **⚖ Review this reference** |
+| ⋮ → 📚 References (RHS popup panel), under each reference | its bibliographic entry, subject classification chips (`LCC`/`MSC`/`PhySH`/`arXiv`), **KG W3C PROV fair-use PDF snippet(s)** (`±2` surrounding paragraphs in each direction, gold margin bars on the cited statement, page locator, W3C PROV KG node link, and DOI/arXiv attribution), **Lean 4 formalisations & status badges** (`proved`/`stated`/`errata`, clickable L3 declarations, and **`∀ Full Lean Package ↗`**), consolidated **per-paper UML** links/preview (`Paper Lean API UML` + `Content-Graph Block UML`), its review status (✓ person, 🤖 agent, ✓🤖 both, … proposed, 💬 feedback only), its provenance locator, **📄 View the PDF**, **📍 Use the highlighted passage**, and **⚖ Review this reference** |
 | the end of the pane | **➕ Add a missing reference**: search this folio's bibliography and the layers it depends on (the bibliography's static search index), or describe a new work |
 | ⋮ → 📣, on a block with no 📚 pane | the same **➕ Add a missing reference** |
 
-**Provenance is a locator, not a copy (fair use).** Select the passage in
-the viewer (a held copy or an open-access mirror the bibliography entry
-names) and press *Use the highlighted passage*. What goes into the review:
+**Fair-use KG PROV snippets (`±2 paragraphs`) & provenance locators.**
+External cited papers (`isExternal: true`) attach actual cropped
+source-document PDF snippets in the knowledge graph as W3C PROV
+(`prov:Entity` / `prov:wasQuotedFrom`, `provSnippets[]` on
+`folio-reference/v1` and `assets/library/realisations/index.json` /
+`<key>.json`) capturing the cited statement with **two surrounding paragraphs
+in each direction (`contextParagraphs: [2, 2]`)** and gold margin bars. When
+reviewing a citation in the RHS panel, check that the external paper carries
+valid subject classification codes (`LCC`/`MSC`/`PhySH`/`arXiv`) and an
+accurate KG PROV `±2`-paragraph snippet (or record a new passage locator by
+selecting the passage in the viewer and pressing *Use the highlighted
+passage*). What goes into a review locator:
 
 | kept | always | why |
 |---|---|---|

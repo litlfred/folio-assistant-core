@@ -451,3 +451,153 @@ describe("the declared vocabulary", () => {
     expect(decl.jsonldPrefixes).toEqual({ bibo: REFERENCE_CONTEXT.bibo, fabio: REFERENCE_CONTEXT.fabio });
   });
 });
+
+describe("classifications and W3C PROV fair-use PDF snippets", () => {
+  const classifiedRef: ReferenceNode = ReferenceNodeSchema.parse({
+    $schema: REFERENCE_SCHEMA_TAG,
+    id: "thurston1979",
+    type: "book",
+    title: "The Geometry and Topology of Three-Manifolds",
+    author: [{ family: "Thurston", given: "William P." }],
+    issued: { "date-parts": [[1979]] },
+    DOI: "10.1515/9780691230252",
+    URL: "https://arxiv.org/abs/math/0306230",
+    isExternal: true,
+    provNode: "library/thurston1979/thurston1979.prov.jsonld",
+    classifications: {
+      lcc: ["QA612.23", "QA613"],
+      msc: ["57K32"],
+      physh: ["QC174.52"],
+      arxiv: ["math.GT"],
+    },
+    provSnippets: [
+      {
+        id: "thurston1979#thm:4.1",
+        claim: "Theorem 4.1 (Hyperbolic Dehn Surgery)",
+        href: "assets/library/realisations/snippets/thurston1979-thm-4-1.png",
+        mediaType: "image/png",
+        sha256: "b".repeat(64),
+        page: 58,
+        pageRange: "58-59",
+        contextParagraphs: [2, 2],
+        marked: true,
+        provWasQuotedFrom: "library/thurston1979/thurston1979.prov.jsonld#page=58",
+        sourceUrl: "https://doi.org/10.1515/9780691230252",
+      },
+    ],
+  });
+
+  test("preservesClassificationsAcrossBibtexRisCslAndDublinCore", () => {
+    const csl = toCslItem(classifiedRef);
+    expect(csl.keyword).toContain("LCC:QA612.23");
+    expect(csl.keyword).toContain("MSC:57K32");
+    expect(csl.keyword).toContain("PhySH:QC174.52");
+    expect(csl.keyword).toContain("arXiv:math.GT");
+    expect("classifications" in csl).toBe(false);
+    expect("provSnippets" in csl).toBe(false);
+
+    const bib = toBibtex([classifiedRef]);
+    expect(bib).toMatch(/keywords\s+=\s+\{LCC:QA612\.23, LCC:QA613, MSC:57K32, PhySH:QC174\.52, arXiv:math\.GT\}/);
+
+    const ris = toRis([classifiedRef]);
+    expect(ris).toContain("KW  - LCC:QA612.23");
+    expect(ris).toContain("KW  - MSC:57K32");
+    expect(ris).toContain("KW  - PhySH:QC174.52");
+    expect(ris).toContain("KW  - arXiv:math.GT");
+
+    const dc = referenceToDublinCoreRecord(classifiedRef);
+    expect(dc.fields.find((e) => e.element === "subject" && e.qualifier === "lcc")?.values.map((v) => v.value)).toEqual(["QA612.23", "QA613"]);
+    expect(dc.fields.find((e) => e.element === "subject" && e.qualifier === "msc")?.values.map((v) => v.value)).toEqual(["57K32"]);
+    expect(dc.fields.find((e) => e.element === "subject" && e.qualifier === "physh")?.values.map((v) => v.value)).toEqual(["QC174.52"]);
+    expect(dc.fields.find((e) => e.element === "subject" && e.qualifier === "arxiv")?.values.map((v) => v.value)).toEqual(["math.GT"]);
+
+    const roundTrip = dublinCoreToReference(dc, { key: "thurston1979" });
+    expect(roundTrip.classifications).toEqual({
+      lcc: ["QA612.23", "QA613"],
+      msc: ["57K32"],
+      physh: ["QC174.52"],
+      arxiv: ["math.GT"],
+    });
+  });
+
+  test("emitsW3cProvSnippetEntitiesInJsonLdGraphAndRoundTrips", () => {
+    const ld = referenceToJsonLd(classifiedRef);
+    expect(ld["dcterms:subject"]).toEqual(["LCC:QA612.23", "LCC:QA613", "MSC:57K32", "PhySH:QC174.52", "arXiv:math.GT"]);
+    expect(ld["prov:hadPrimarySource"]).toBe("library/thurston1979/thurston1979.prov.jsonld");
+    expect((ld["@context"] as Record<string, unknown>).prov).toBe("http://www.w3.org/ns/prov#");
+
+    const graph = JSON.parse(toJsonLdGraph([classifiedRef])) as {
+      "@context": Record<string, unknown>;
+      "@graph": Array<Record<string, unknown>>;
+    };
+    expect(graph["@context"].prov).toBe("http://www.w3.org/ns/prov#");
+    const snipNode = graph["@graph"].find((n) => Array.isArray(n["@type"]) && n["@type"].includes("prov:Entity"));
+    expect(snipNode).toBeDefined();
+    expect(snipNode!["@type"]).toEqual(["prov:Entity", "fabio:Excerpt"]);
+    expect(snipNode!["prov:wasQuotedFrom"]).toBe("library/thurston1979/thurston1979.prov.jsonld#page=58");
+    expect(snipNode!["prov:hadPrimarySource"]).toBe("https://doi.org/10.1515/9780691230252");
+    expect(snipNode!["prov:value"]).toBe(`sha256:${"b".repeat(64)}`);
+    expect(snipNode!["dcterms:title"]).toBe("Theorem 4.1 (Hyperbolic Dehn Surgery)");
+    expect(snipNode!["dcterms:extent"]).toContain("±2/2 surrounding paragraphs");
+    expect(snipNode!["dcterms:extent"]).toContain("margin-marked");
+    expect(snipNode!["dcterms:identifier"]).toBe("assets/library/realisations/snippets/thurston1979-thm-4-1.png");
+
+    expect(ld["dcterms:hasPart"]).toEqual(["thurston1979#thm:4.1"]);
+    const back = jsonLdToReferenceNode({ ...ld, "dcterms:hasPart": [snipNode] });
+    expect(back.classifications).toEqual(classifiedRef.classifications);
+    expect(back.provNode).toBe(classifiedRef.provNode);
+    expect(back.provSnippets?.[0]?.claim).toBe("Theorem 4.1 (Hyperbolic Dehn Surgery)");
+    expect(back.provSnippets?.[0]?.contextParagraphs).toEqual([2, 2]);
+  });
+
+  test("libraryItemToReferenceProjectsClassificationsAndProv", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "lib-cls-"));
+    try {
+      const entryDir = join(tmp, "library", "thurston1979");
+      mkdirSync(entryDir, { recursive: true });
+      writeFileSync(
+        join(entryDir, "manifest.jsonld"),
+        JSON.stringify({
+          "@id": "thurston1979",
+          "dcterms:title": "The Geometry and Topology of Three-Manifolds",
+          isExternal: true,
+          provNode: "library/thurston1979/thurston1979.prov.jsonld",
+          classifications: { lcc: ["QA612.23"], msc: ["57K32"] },
+          provSnippets: classifiedRef.provSnippets,
+        }),
+      );
+      writeFileSync(
+        join(entryDir, STRUCTURE_FILENAME),
+        JSON.stringify({
+          _schema: "pdf-structure/v1",
+          doc_id: "thurston1979",
+          source: {
+            file: "paper.pdf",
+            sha256: "c".repeat(64),
+            bytes: 1000,
+            mtime: "2026-10-01T00:00:00Z",
+            mimetype_sniffed: "application/pdf",
+            mimetype_source: "magic-bytes",
+            pages: 100,
+          },
+          metadata: {
+            title: "The Geometry and Topology of Three-Manifolds",
+            docinfo: {},
+            authors_raw: "William P. Thurston",
+            arxiv: { id: "math/0306230", category: "math.GT", date: "1979" },
+          },
+          toc_source: "outline",
+          sections: [],
+        }),
+      );
+      const ref = libraryItemToReference(entryDir, { heldAt: "library/thurston1979" });
+      expect(ref.isExternal).toBe(true);
+      expect(ref.provNode).toBe("library/thurston1979/thurston1979.prov.jsonld");
+      expect(ref.classifications).toEqual({ lcc: ["QA612.23"], msc: ["57K32"], arxiv: ["math.GT"] });
+      expect(ref.provSnippets).toHaveLength(1);
+      expect(ref.provSnippets?.[0]?.contextParagraphs).toEqual([2, 2]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

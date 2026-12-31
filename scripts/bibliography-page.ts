@@ -63,7 +63,17 @@ import { scopeLabel, siteScopeArg } from "./lib/site-scope.ts";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { libraryEntries } from "./lib/library-entries.ts";
-import { buildSearchIndex, searchHtml, type SearchRecord } from "./bibliography-search.ts";
+import {
+  buildClassificationVocab,
+  buildSearchIndex,
+  loadLccClassificationLabels,
+  matchesClassification,
+  searchHtml,
+  suggestClassifications,
+  type ClassificationEntry,
+  type SearchRecord,
+  type SearchSnippet,
+} from "./bibliography-search.ts";
 import { nodeIriFiles, type PublishedNode } from "./lib/node-iri-files.ts";
 
 import { instanceDirectoryForGraph, instanceRootsIn, readDeclaration, repoRootFor, resolveDirectories } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.ts";
@@ -79,6 +89,7 @@ import {
   REFERENCE_SCHEMA_TAG,
   ReferenceNodeSchema,
   buildStandaloneReference,
+  classificationTagsOf,
   dublinCoreToReference,
   jsonLdToReferenceNode,
   libraryItemToReference,
@@ -95,6 +106,7 @@ import {
   toJsonLdGraph,
   toRis,
   yearOf,
+  type ProvSnippet,
   type ReferenceNode,
   type StandaloneReferenceInput,
 } from "../schemas/reference.ts";
@@ -495,26 +507,84 @@ function exportLinksHtml(r: ReferenceNode): string {
   return `${dl("BibTeX", toBibtex([r]), "application/x-bibtex", "bib")} · ${dl("RIS", toRis([r]), "application/x-research-info-systems", "ris")} · ${dl("CSL-JSON", toCslJson([r]), "application/vnd.citationstyles.csl+json", "csl.json")} · ${dl("DC XML", toDublinCoreXml([r]), "application/xml", "dc.xml")}`;
 }
 
+/** Resolve a reference's library docId (if held in `library/`). */
+export function libraryIdOf(r: { library?: unknown; heldAt?: unknown }): string | undefined {
+  const lib = r.library as { docId?: unknown; dir?: unknown } | string | undefined;
+  return typeof lib === "object" && lib
+    ? (typeof lib.docId === "string" ? lib.docId : typeof lib.dir === "string" ? basename(lib.dir.replace(/\/+$/, "")) : undefined)
+    : typeof lib === "string"
+      ? basename(lib.replace(/\/+$/, ""))
+      : typeof r.heldAt === "string"
+        ? basename(r.heldAt)
+        : undefined;
+}
+
+/** Render clickable multi-scheme classification chips (`LCC`, `MSC`, `PhySH`, `arXiv`). */
+export function classificationChipsHtml(r: ReferenceNode): string {
+  const tags = classificationTagsOf(r);
+  if (!tags.length) return "";
+  return `<span class="fa-bib-cls-chips">${tags
+    .map((t) => `<button type="button" class="fa-bib-cls-chip" data-fa-bib-cls-tag="${esc(t)}" title="Filter by ${esc(t)}">${esc(t)}</button>`)
+    .join("")}</span>`;
+}
+
+/** Render inline W3C PROV fair-use source-document PDF snippets (`±2` surrounding paragraphs). */
+export function provSnippetsHtml(r: ReferenceNode, opts: { max?: number; heading?: boolean } = {}): string {
+  const snippets = r.provSnippets ?? [];
+  if (!snippets.length) return "";
+  const shown = opts.max !== undefined ? snippets.slice(0, opts.max) : snippets;
+  const fallbackSource = safeHref(r.URL ?? (r.DOI ? `https://doi.org/${r.DOI}` : undefined));
+  const figs = shown.map((sn: ProvSnippet) => {
+    const imgHref = safeHref(sn.href);
+    const cp = sn.contextParagraphs ?? [2, 2];
+    const loc = sn.pageRange ? `pp. ${sn.pageRange}` : sn.page !== undefined ? `p. ${sn.page}` : "";
+    const provHref = safeHref(sn.id) ?? safeHref(r.provNode);
+    const srcHref = safeHref(sn.sourceUrl) ?? fallbackSource;
+    const img = imgHref ? `<img loading="lazy" src="${esc(imgHref)}" alt="${esc(`${sn.claim} — fair-use source PDF excerpt`)}">` : "";
+    const capParts = [
+      `<strong>${esc(sn.claim)}</strong>`,
+      loc ? esc(loc) : "",
+      `±${cp[0]}/${cp[1]} surrounding paragraphs · W3C PROV fair-use source excerpt${sn.marked ? " (gold margin bars mark the cited statement)" : ""}`,
+      sn.sha256 ? `<code>sha256:${esc(sn.sha256.slice(0, 12))}…</code>` : "",
+      provHref ? `<a href="${esc(provHref)}">PROV node</a>` : "",
+      srcHref ? `<a href="${esc(srcHref)}" rel="noopener">Original source ↗</a>` : "",
+    ].filter(Boolean);
+    return `<figure class="fa-bib-prov-snip" data-fa-prov-id="${esc(sn.id)}" data-fa-prov-claim="${esc(sn.claim)}">${img}<figcaption>${capParts.join(" · ")}</figcaption></figure>`;
+  });
+  return `${opts.heading ? "<h3>Fair-use source snippets (W3C PROV)</h3>\n" : ""}<div class="fa-bib-prov-snips">${figs.join("\n")}</div>`;
+}
+
 /**
  * One entry of a list: the citation, its key (a link to the entry's own page,
- * which the side panel loads), its provenance and links, and its own export.
+ * which the side panel loads), its provenance, classifications, Lean/UML links,
+ * inline PROV fair-use PDF snippet preview (when present), and its own export.
  * No `id`: an entry is addressed by its page, never by an anchor (owner,
  * 2026-11-08, "clean break old IRIs").
  */
 export function entryHtml(e: Entry, hrefOf: HrefOf = (x) => `${referenceSegment(x.ref.id)}/`): string {
   const r = e.ref;
   const href = esc(hrefOf(e));
-  const words = esc([r.id, r.title ?? r.printed ?? "", ...(r.author ?? []).map(nameText), yearOf(r) ?? ""].join(" "));
+  const clsTags = classificationTagsOf(r);
+  const libId = libraryIdOf(r as { library?: unknown; heldAt?: unknown });
+  const words = esc([r.id, r.title ?? r.printed ?? "", ...(r.author ?? []).map(nameText), yearOf(r) ?? "", ...clsTags].join(" "));
+  const clsAttr = clsTags.length ? ` data-fa-bib-cls="${esc(clsTags.join("|"))}"` : "";
+  const extAttr = r.isExternal ? ` data-fa-bib-ext="1"` : "";
+  const libAttr = libId ? ` data-fa-bib-lib="${esc(libId)}"` : "";
+  const provAttr = r.provSnippets?.length || r.provNode ? ` data-fa-bib-prov="1"` : "";
+  const chips = classificationChipsHtml(r);
+  const extBadge = r.isExternal ? ` <span class="fa-bib-ext-badge">External</span>` : "";
+  const leanSlot = `<span class="fa-bib-entry-lean" data-fa-bib-lean-key="${esc(r.id)}"${libId ? ` data-fa-bib-lean-lib="${esc(libId)}"` : ""}></span>`;
+  const snips = provSnippetsHtml(r, { max: 1 });
   // An entry with no page of its own (an extracted reference, see `hasOwnPage`)
   // carries its detail inline, and the side panel shows that; its own export
   // is there too, not repeated in the list.
   const open = href
     ? `<a class="fa-bib-open" href="${href}"><code>${esc(r.id)}</code></a>`
     : `<button type="button" class="fa-bib-open"><code>${esc(r.id)}</code></button>`;
-  return `<li data-fa-bib-key="${esc(r.id)}" ${href ? `data-fa-bib-href="${href}"` : "data-fa-bib-inline"} data-fa-bib="${words}">
-  ${citationHtml(r)}<br>
+  return `<li data-fa-bib-key="${esc(r.id)}" ${href ? `data-fa-bib-href="${href}"` : "data-fa-bib-inline"} data-fa-bib="${words}"${clsAttr}${extAttr}${libAttr}${provAttr}>
+  ${citationHtml(r)}${extBadge}${chips ? `<br>\n  ${chips}` : ""}${leanSlot ? ` ${leanSlot}` : ""}<br>
   <small>${open} · ${esc(r.provenance ?? "authored")} · ${linksHtml(e)}${href ? `<br>
-  export: ${exportLinksHtml(r)}` : ""}</small>${href ? "" : `\n  <template class="fa-bib-inline">${detailHtml(e)}</template>`}
+  export: ${exportLinksHtml(r)}` : ""}</small>${snips ? `\n  ${snips}` : ""}${href ? "" : `\n  <template class="fa-bib-inline">${detailHtml(e)}</template>`}
 </li>`;
 }
 
@@ -632,12 +702,15 @@ export function citedInHtml(key: string, cited: ReadonlyMap<string, readonly Cit
 export function detailHtml(e: Entry, opts: { listHref?: string; listLabel?: string } = {}): string {
   const r = e.ref as ReferenceNode & Record<string, unknown>;
   const str = (k: string) => (typeof r[k] === "string" || typeof r[k] === "number" ? String(r[k]) : undefined);
+  const clsTags = classificationTagsOf(r);
+  const libId = libraryIdOf(r as { library?: unknown; heldAt?: unknown });
   const rows: [string, string | undefined][] = [
     ["Title", r.title],
     ["Authors", nameList(r.author) || undefined],
     ["Editors", nameList(r.editor) || undefined],
     ["Issued", dateText(r.issued)],
     ["Type", r.type],
+    ["Scope", r.isExternal === true ? "External cited work" : r.isExternal === false ? "Author-owned folio work" : undefined],
     ["In", r["container-title"]],
     ["Volume", str("volume")],
     ["Issue", str("issue")],
@@ -653,10 +726,12 @@ export function detailHtml(e: Entry, opts: { listHref?: string; listLabel?: stri
     ["Note", str("note")],
     ["Abstract", r.abstract],
   ];
-  const fields = rows
-    .filter((x): x is [string, string] => typeof x[1] === "string" && x[1].trim() !== "")
-    .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`)
-    .join("\n");
+  const fields = [
+    ...rows
+      .filter((x): x is [string, string] => typeof x[1] === "string" && x[1].trim() !== "")
+      .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`),
+    ...(clsTags.length ? [`<dt>Classifications</dt><dd>${classificationChipsHtml(r)}</dd>`] : []),
+  ].join("\n");
   const sources = sourcesOf(r);
   const sourceList = sources.length
     ? `<ul class="fa-bib-sources">\n${sources.map((src) => `<li>${sourceLinkHtml(src)}${src.kind ? ` <small>(${esc(src.kind)})</small>` : ""}</li>`).join("\n")}\n</ul>`
@@ -667,15 +742,19 @@ export function detailHtml(e: Entry, opts: { listHref?: string; listLabel?: stri
     `read from <code>${esc(e.file)}</code> (${esc(e.instance)}, sub-graph ${esc(e.subgraph)})`,
     r.derivedFrom && r.derivedFrom !== e.file ? `derived from <code>${esc(r.derivedFrom)}</code>` : "",
     r.heldAt ? `library copy: <code>${esc(r.heldAt)}</code>` : "",
+    r.provNode ? `W3C PROV record: <code>${esc(r.provNode)}</code>` : "",
   ].filter(Boolean);
-  return `<section class="fa-bib-detail" data-fa-bib-key="${esc(r.id)}">
+  const snips = provSnippetsHtml(r, { heading: true });
+  const leanBar = `<div class="fa-bib-lean-links fa-bib-detail-lean" data-fa-bib-lean-key="${esc(r.id)}"${libId ? ` data-fa-bib-lean-lib="${esc(libId)}"` : ""} hidden></div>`;
+  return `<section class="fa-bib-detail" data-fa-bib-key="${esc(r.id)}"${clsTags.length ? ` data-fa-bib-cls="${esc(clsTags.join("|"))}"` : ""}>
 <p class="fa-bib-cite">${citationHtml(r)}</p>
+${leanBar}
 <dl class="fa-bib-fields">
 ${fields}
 </dl>
 <h3>Sources</h3>
 ${sourceList}
-${citedInHtml(r.id)}${pdfPanelHtml(r)}${realisationSlot(r)}<h3>In the knowledge graph</h3>
+${snips ? `${snips}\n` : ""}${citedInHtml(r.id)}${pdfPanelHtml(r)}${realisationSlot(r)}<h3>In the knowledge graph</h3>
 <ul>
 ${kg.map((x) => `<li>${x}</li>`).join("\n")}
 </ul>
@@ -715,19 +794,15 @@ ${embedMirrors({ mirrors, title: r.title ?? r.id, route })}
  * reference with no library copy has none, and gets no slot.
  */
 export function realisationSlot(r: { library?: unknown; heldAt?: unknown }): string {
-  const lib = r.library as { docId?: unknown; dir?: unknown } | string | undefined;
-  const id = typeof lib === "object" && lib
-    ? (typeof lib.docId === "string" ? lib.docId : typeof lib.dir === "string" ? basename(lib.dir.replace(/\/+$/, "")) : undefined)
-    : typeof lib === "string" ? basename(lib.replace(/\/+$/, "")) : typeof r.heldAt === "string" ? basename(r.heldAt) : undefined;
+  const id = libraryIdOf(r);
   return id ? `<div class="fa-bib-real" data-fa-bib-library="${esc(id)}" hidden></div>\n` : "";
 }
 
 /**
  * Fills every realisation slot on the page, and every one a panel adds later
  * (a reference's detail is moved into the side panel, where its own scripts
- * would not run). The site root is read off the page's address at the
- * declared route, so a slot is right on a page at any depth and inside a
- * panel alike. An entry with no file has nothing realised and stays hidden.
+ * would not run), plus hydrates `∀ Full Lean Package ↗` / `Paper Lean API UML`
+ * buttons from `assets/library/realisations/index.json` (with graceful 404 fallback).
  */
 export const REALISATION_SCRIPT = (route: string): string => `<style>
 ${REALISATION_CSS.split("\n").map((l) => (l.startsWith(".") ? `.fa-bib-real ${l}` : l)).join("\n")}
@@ -740,12 +815,21 @@ var route=${JSON.stringify(`/${route.replace(/^\/+|\/+$/g, "")}/`)};
 var at=location.pathname.indexOf(route);
 var root=at<0?"/":location.pathname.slice(0,at+1);
 var dir=root+${JSON.stringify(LIBRARY_REALISATION_SITE_DIR.replace(/realisations$/, ""))};
+var idxPromise=null;
+function loadIdx(){if(!idxPromise)idxPromise=fetch(dir+"realisations/index.json",{cache:"no-cache"}).then(function(r){if(!r.ok)return null;return r.json();}).then(function(j){if(!j)return{};var m=j.entries||j.papers||j;if(Array.isArray(m)){var o={};m.forEach(function(it){if(it&&it.id)o[it.id]=it;if(it&&it.key)o[it.key]=it;});return o;}return m&&typeof m==="object"?m:{};}).catch(function(){return{};});return idxPromise;}
+function fillLeanBar(bar){if(bar.getAttribute("data-lean-done"))return;bar.setAttribute("data-lean-done","1");
+var key=bar.getAttribute("data-fa-bib-lean-key")||"",lib=bar.getAttribute("data-fa-bib-lean-lib")||"";
+loadIdx().then(function(m){var info=m[key]||(lib?m[lib]:null);if(!info)return;var parts=[];
+if(info.hasLean){var lhref=info.leanUrl?(info.leanUrl.indexOf("://")>=0||info.leanUrl[0]==="/"?info.leanUrl:root+info.leanUrl):(info.dedicatedPackage?root+"en/lean/"+encodeURIComponent(info.dedicatedPackage)+"/":root+"en/lean/qou/#/paper/"+encodeURIComponent(key));parts.push('<a class="fa-bib-lean-btn" href="'+esc(lhref)+'">\u2200 Full Lean Package \u2197</a>');}
+if(info.umlUrl){var uhref=info.umlUrl.indexOf("://")>=0||info.umlUrl[0]==="/"?info.umlUrl:root+info.umlUrl;parts.push('<a class="fa-bib-uml-btn" href="'+esc(uhref)+'">Paper Lean API UML</a>');}
+if(info.blockUmlUrl){var bhref=info.blockUmlUrl.indexOf("://")>=0||info.blockUmlUrl[0]==="/"?info.blockUmlUrl:root+info.blockUmlUrl;parts.push('<a class="fa-bib-uml-btn" href="'+esc(bhref)+'">Content-Graph Block UML</a>');}
+if(parts.length){bar.innerHTML=parts.join(" ");bar.hidden=false;}});}
 function fill(el){if(el.getAttribute("data-done"))return;el.setAttribute("data-done","1");
 fetchRealisations(dir,el.getAttribute("data-fa-bib-library")).then(function(doc){if(!doc)return;var h=realisationsHtml(doc,root,null,false);if(!h)return;
 el.innerHTML="<h3>Cited results, with their formal and computable forms</h3>"+h;el.hidden=false;}).catch(function(e){el.hidden=false;el.textContent="Could not read the cited results' forms: "+(e&&e.message||e);});}
-function scan(n){(n.querySelectorAll?n:document).querySelectorAll(".fa-bib-real:not([data-done])").forEach(fill);}
+function scan(n){var q=n.querySelectorAll?n:document;q.querySelectorAll(".fa-bib-real:not([data-done])").forEach(fill);q.querySelectorAll("[data-fa-bib-lean-key]:not([data-lean-done])").forEach(fillLeanBar);}
 scan(document);
-new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches(".fa-bib-real"))fill(n);scan(n);}});});}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches&&n.matches(".fa-bib-real"))fill(n);if(n.matches&&n.matches("[data-fa-bib-lean-key]"))fillLeanBar(n);scan(n);}});});}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>`;
 
@@ -885,11 +969,42 @@ export function addReferenceHtml(opts: { targetDir?: string; repoUrl?: string; b
 }
 
 const FILTER_SCRIPT = `<script>
-(function(){var q=document.getElementById("fa-bib-q"),n=document.getElementById("fa-bib-n");if(q){
-function run(){var v=q.value.trim().toLowerCase(),k=0;
-document.querySelectorAll("li[data-fa-bib]").forEach(function(li){var ok=!v||(li.textContent+" "+li.getAttribute("data-fa-bib")).toLowerCase().indexOf(v)>=0;li.hidden=!ok;if(ok)k++;});n.textContent=k;}
-q.addEventListener("input",run);}
-document.querySelectorAll("details.fa-bib-deps").forEach(function(d){if(q)q.addEventListener("input",function(){if(q.value.trim())d.open=true;});});
+(function(){var q=document.getElementById("fa-bib-q"),n=document.getElementById("fa-bib-n");
+var matchesClassification=${matchesClassification.toString()};
+var suggestClassifications=${suggestClassifications.toString()};
+var clsIn=document.getElementById("fa-bib-list-cls-input"),clsList=document.getElementById("fa-bib-list-cls-suggest"),clsPills=document.getElementById("fa-bib-list-cls-pills"),clsModeBtn=document.getElementById("fa-bib-list-cls-mode");
+var btnLean=document.getElementById("fa-bib-list-only-lean"),btnPkg=document.getElementById("fa-bib-list-only-pkg"),btnProv=document.getElementById("fa-bib-list-only-prov");
+var vocabEl=document.getElementById("fa-bib-list-cls-vocab"),vocab=[];
+if(vocabEl){try{vocab=JSON.parse(vocabEl.textContent||"[]");}catch(_e){vocab=[];}}
+var activeCls=[],clsMode="or",onlyLean=false,onlyPkg=false,onlyProv=false,realMap={};
+var route=${JSON.stringify(`/${ROUTE.replace(/^\/+|\/+$/g, "")}/`)};
+var at=location.pathname.indexOf(route),siteRoot=at<0?"/":location.pathname.slice(0,at+1);
+function el(t,x,c){var e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;}
+function run(){if(!q&&!clsIn)return;var v=q?q.value.trim().toLowerCase():"",k=0;
+document.querySelectorAll("li[data-fa-bib]").forEach(function(li){
+var ok=!v||(li.textContent+" "+li.getAttribute("data-fa-bib")).toLowerCase().indexOf(v)>=0;
+if(ok&&activeCls.length){var rawCls=li.getAttribute("data-fa-bib-cls")||"";var tags=rawCls?rawCls.split("|"):[];ok=clsMode==="and"?activeCls.every(function(f){return matchesClassification(tags,f);}):activeCls.some(function(f){return matchesClassification(tags,f);});}
+if(ok&&(onlyLean||onlyPkg||onlyProv)){var key=li.getAttribute("data-fa-bib-key")||"",lib=li.getAttribute("data-fa-bib-lib")||"";var info=realMap[key]||(lib?realMap[lib]:null);
+if(onlyLean&&!(info&&info.hasLean))ok=false;
+if(onlyPkg&&!(info&&info.dedicatedPackage))ok=false;
+if(onlyProv&&!(li.getAttribute("data-fa-bib-prov")==="1"||(info&&info.hasSnippet)))ok=false;}
+li.hidden=!ok;if(ok)k++;});if(n)n.textContent=k;
+if((v||activeCls.length||onlyLean||onlyPkg||onlyProv))document.querySelectorAll("details.fa-bib-deps").forEach(function(d){d.open=true;});}
+function renderPills(){if(!clsPills)return;clsPills.replaceChildren.apply(clsPills,activeCls.map(function(tag){var b=el("button",tag+" \u00d7","fa-bib-cls-pill");b.type="button";b.title="Remove filter "+tag;b.onclick=function(){activeCls=activeCls.filter(function(x){return x.toLowerCase()!==tag.toLowerCase();});renderPills();run();};return b;}));}
+function addCls(tag){var clean=String(tag||"").trim();if(!clean)return;var low=clean.toLowerCase();for(var i=0;i<activeCls.length;i++)if(activeCls[i].toLowerCase()===low)return;activeCls.push(clean);renderPills();run();}
+function renderSuggest(){if(!clsList||!clsIn)return;var items=suggestClassifications(clsIn.value,vocab,12);if(!items.length){clsList.hidden=true;clsIn.setAttribute("aria-expanded","false");return;}
+clsList.replaceChildren.apply(clsList,items.map(function(it){var li=el("li");li.setAttribute("role","option");var left=el("span");left.appendChild(el("strong",it.tag));if(it.label)left.appendChild(el("span",it.label,"fa-bib-cs-lbl"));li.appendChild(left);li.appendChild(el("span",String(it.count),"fa-bib-cs-cnt"));li.onmousedown=function(ev){ev.preventDefault();addCls(it.tag);clsIn.value="";clsList.hidden=true;clsIn.setAttribute("aria-expanded","false");};return li;}));clsList.hidden=false;clsIn.setAttribute("aria-expanded","true");}
+if(q)q.addEventListener("input",run);
+if(clsIn){clsIn.addEventListener("input",renderSuggest);clsIn.addEventListener("focus",renderSuggest);clsIn.addEventListener("blur",function(){setTimeout(function(){clsList.hidden=true;clsIn.setAttribute("aria-expanded","false");},150);});clsIn.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();var v=clsIn.value.trim();if(!v)return;var s=suggestClassifications(v,vocab,1);addCls(s.length&&v.indexOf(":")<0&&s[0].code.toLowerCase()===v.toLowerCase()?s[0].tag:v);clsIn.value="";clsList.hidden=true;clsIn.setAttribute("aria-expanded","false");}else if(ev.key==="Escape"){clsList.hidden=true;clsIn.setAttribute("aria-expanded","false");}});}
+if(clsModeBtn)clsModeBtn.onclick=function(){clsMode=clsMode==="or"?"and":"or";clsModeBtn.setAttribute("aria-pressed",clsMode==="and"?"true":"false");clsModeBtn.textContent=clsMode==="and"?"Match: All (AND)":"Match: Any (OR)";run();};
+function bindBtn(b,fn){if(!b)return;b.onclick=function(){var on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on?"true":"false");fn(on);run();};}
+bindBtn(btnLean,function(v){onlyLean=v;});bindBtn(btnPkg,function(v){onlyPkg=v;});bindBtn(btnProv,function(v){onlyProv=v;});
+document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest?ev.target.closest("button.fa-bib-cls-chip[data-fa-bib-cls-tag]"):null;if(!t||!clsIn)return;ev.preventDefault();ev.stopPropagation();addCls(t.getAttribute("data-fa-bib-cls-tag"));});
+if(q||clsIn){fetch(siteRoot+"assets/library/realisations/index.json",{cache:"no-cache"}).then(function(r){if(!r.ok)return null;return r.json();}).then(function(idx){if(!idx)return;var m=idx.entries||idx.papers||idx;if(Array.isArray(m)){m.forEach(function(it){if(it&&it.id)realMap[it.id]=it;if(it&&it.key)realMap[it.key]=it;});}else if(m&&typeof m==="object"){realMap=m;}
+document.querySelectorAll(".fa-bib-entry-lean[data-fa-bib-lean-key]").forEach(function(sp){var key=sp.getAttribute("data-fa-bib-lean-key")||"",lib=sp.getAttribute("data-fa-bib-lean-lib")||"";var info=realMap[key]||(lib?realMap[lib]:null);if(!info)return;var kids=[];
+if(info.hasLean){var a=el("a","\u2200 Full Lean Package \u2197","fa-bib-lean-btn");a.href=info.leanUrl?(info.leanUrl.indexOf("://")>=0||info.leanUrl[0]==="/"?info.leanUrl:siteRoot+info.leanUrl):(info.dedicatedPackage?siteRoot+"en/lean/"+encodeURIComponent(info.dedicatedPackage)+"/":siteRoot+"en/lean/qou/#/paper/"+encodeURIComponent(key));kids.push(a);}
+if(info.umlUrl){var u=el("a","Paper Lean API UML","fa-bib-uml-btn");u.href=info.umlUrl.indexOf("://")>=0||info.umlUrl[0]==="/"?info.umlUrl:siteRoot+info.umlUrl;kids.push(u);}
+if(kids.length)sp.replaceChildren.apply(sp,kids);});if(onlyLean||onlyPkg||onlyProv)run();}).catch(function(){});}
 var ALLOWED_URL_SCHEMES=["http:","https:","mailto:","tel:"];
 function safeHref(u){if(!u)return undefined;var s=String(u).replace(/[\\u0009\\u000A\\u000D]/g,"").trim();if(!s||s.indexOf("//")===0)return undefined;if(/^[#?./]/.test(s)||!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s))return s;var sc=s.slice(0,s.indexOf(":")+1).toLowerCase();return ALLOWED_URL_SCHEMES.indexOf(sc)>=0?s:undefined;}
 var form=document.getElementById("fa-bib-add-form");if(!form)return;
@@ -935,6 +1050,36 @@ const PANEL_STYLE = `<style>
 .fa-bib-fields dt{font-weight:600}.fa-bib-fields dd{margin:0;overflow-wrap:anywhere}
 li[data-fa-bib-href],li[data-fa-bib-inline]{cursor:pointer}
 button.fa-bib-open{background:none;border:0;padding:0;color:inherit;cursor:pointer;min-height:24px}
+.fa-bib-cls-bar{display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;margin:.5rem 0}
+.fa-bib-cls-bar label{font-weight:600}
+.fa-bib-cls-combo{position:relative;flex:1 1 18rem;min-width:0}
+.fa-bib-cls-combo input{width:100%;min-height:44px;box-sizing:border-box}
+.fa-bib-cls-suggest{position:absolute;left:0;right:0;top:100%;z-index:200;margin:2px 0 0;padding:0;list-style:none;max-height:18rem;overflow-y:auto;background:var(--body-background-color,Canvas);color:var(--body-text-color,CanvasText);border:1px solid #8888;border-radius:6px;box-shadow:0 6px 18px #0003}
+.fa-bib-cls-suggest li{padding:.4rem .65rem;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;border-bottom:1px solid #8882;font-size:.9em}
+.fa-bib-cls-suggest li:hover{background:var(--link-color,#3b6ea5);color:#fff}
+.fa-bib-cls-suggest .fa-bib-cs-lbl{opacity:.8;font-size:.86em;margin-left:.35rem}
+.fa-bib-cls-suggest .fa-bib-cs-cnt{font-weight:600;white-space:nowrap;font-size:.85em}
+.fa-bib-mode-btn{min-height:44px;padding:.2rem .75rem;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;cursor:pointer;font:inherit;font-size:.88em}
+.fa-bib-mode-btn[aria-pressed="true"]{background:var(--link-color,#5c5962);border-color:var(--link-color,#5c5962);color:#fff}
+.fa-bib-cls-help{font-size:.88em;max-width:100%}
+.fa-bib-cls-help summary{cursor:pointer;min-height:36px;display:inline-flex;align-items:center;padding:0 .5rem;border:1px dashed #8888;border-radius:999px;font-weight:600}
+.fa-bib-cls-help-body{margin:.35rem 0 0;padding:.5rem .75rem;border:1px solid #8885;border-radius:6px;background:rgba(127,127,127,.07);line-height:1.45}
+.fa-bib-cls-pills{display:flex;flex-wrap:wrap;gap:.35rem;margin:.25rem 0 .45rem}
+.fa-bib-cls-pill{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .6rem;border-radius:999px;background:var(--link-color,#3b6ea5);color:#fff;font-size:.84em;font-weight:600;border:0;cursor:pointer;min-height:32px}
+.fa-bib-cls-chip{display:inline-block;margin:.15rem .25rem 0 0;padding:.05rem .45rem;border:1px solid #8888;border-radius:999px;background:none;color:inherit;font-size:.76em;cursor:pointer}
+.fa-bib-cls-chip:hover{border-color:var(--link-color,#3b6ea5);color:var(--link-color,#3b6ea5)}
+.fa-bib-lean-links,.fa-bib-entry-lean{display:inline-flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.fa-bib-lean-btn{display:inline-flex;align-items:center;gap:.25rem;padding:.1rem .55rem;border-radius:6px;border:1px solid #15803d;color:#15803d;font-size:.8em;font-weight:600;text-decoration:none}
+.fa-bib-lean-btn:hover{background:#15803d;color:#fff}
+.fa-bib-uml-btn{display:inline-flex;align-items:center;gap:.25rem;padding:.1rem .55rem;border-radius:6px;border:1px solid #1d4ed8;color:#1d4ed8;font-size:.8em;font-weight:600;text-decoration:none}
+.fa-bib-uml-btn:hover{background:#1d4ed8;color:#fff}
+.fa-bib-ext-badge{display:inline-block;padding:.05rem .4rem;border-radius:4px;font-size:.74em;font-weight:600;border:1px solid #b45309;color:#b45309;margin-left:.3rem}
+.fa-bib-prov-snip{margin:.45rem 0 .25rem;padding:.45rem .6rem;border-left:3px solid #d97706;background:rgba(217,119,6,.06);border-radius:4px;font-size:.84em}
+.fa-bib-prov-snip img{display:block;max-width:100%;max-height:240px;width:auto;height:auto;border:1px solid #8885;background:#fff;margin:.3rem 0}
+.fa-bib-prov-snip figcaption{opacity:.88;line-height:1.35}
+.fa-bib-list-toggles{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.45rem 0}
+.fa-bib-list-toggles button{min-height:38px;padding:.15rem .65rem;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;cursor:pointer;font:inherit;font-size:.88em}
+.fa-bib-list-toggles button[aria-pressed="true"]{background:var(--link-color,#5c5962);border-color:var(--link-color,#5c5962);color:#fff}
 </style>`;
 
 const PANEL_SCRIPT = `<script>
@@ -1036,6 +1181,8 @@ export function renderPage(opts: {
   listed?: Entry[];
   /** On a summarised page, the search box over the route's index (`searchHtml`). */
   search?: string;
+  /** Optional classification captions for the direct-list typeahead combobox. */
+  classificationLabels?: ReadonlyMap<string, string>;
 }): string {
   const { title, permalink, intro, entries, nav, targetDir, own, detail } = opts;
   const summarised = opts.summary !== undefined && entries.length > LIST_LIMIT;
@@ -1045,8 +1192,33 @@ export function renderPage(opts: {
   const anchor = opts.hrefOf;
   const listed = opts.listed ?? [];
   const shown = !summarised ? entries : listed.length <= LIST_LIMIT ? listed : [];
+  const listVocab: ClassificationEntry[] = shown.length
+    ? buildClassificationVocab(
+        shown.map((e) => ({ k: e.ref.id, c: "", y: 0, s: 0, h: "", cl: classificationTagsOf(e.ref) })),
+        opts.classificationLabels,
+      )
+    : [];
+  const vocabTag = listVocab.length
+    ? `<script type="application/json" id="fa-bib-list-cls-vocab">${JSON.stringify(listVocab).replace(/</g, "\\u003c")}</script>`
+    : "";
   const filtered = (es: Entry[], body: string) => `<label for="fa-bib-q">Filter references</label>
 <input id="fa-bib-q" type="search" autocomplete="off" style="min-height:44px;width:100%;max-width:32rem">
+<div class="fa-bib-cls-bar">
+<label for="fa-bib-list-cls-input">Classifications</label>
+<div class="fa-bib-cls-combo">
+<input id="fa-bib-list-cls-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fa-bib-list-cls-suggest" autocomplete="off" placeholder="Code or subject: QA612, 57K32, QC174.52, hep-th, knots, hyperbolic, Gröbner">
+<ul id="fa-bib-list-cls-suggest" class="fa-bib-cls-suggest" role="listbox" hidden></ul>
+</div>
+<button type="button" id="fa-bib-list-cls-mode" class="fa-bib-mode-btn" aria-pressed="false" title="Toggle between matching Any (OR) or All (AND) selected classifications">Match: Any (OR)</button>
+<details class="fa-bib-cls-help"><summary>? Instructions</summary><div class="fa-bib-cls-help-body">Type any classification code or subject keyword (e.g. <code>QA612</code>, <code>LCC:QA612.23</code>, <code>57K32</code>, <code>QC174.52</code>, <code>hep-th</code>, <code>knots</code>, <code>hyperbolic</code>, <code>Gröbner</code>) and select a suggestion or press <b>Enter</b> to add a filter pill. Prefix matching applies automatically (<code>LCC:QA612</code> matches <code>QA612.23</code>). Toggle <b>Any (OR) / All (AND)</b> or click any classification chip on a paper.</div></details>
+</div>
+<div id="fa-bib-list-cls-pills" class="fa-bib-cls-pills" aria-label="Active classification filters"></div>
+<div class="fa-bib-list-toggles">
+<button type="button" id="fa-bib-list-only-lean" aria-pressed="false">Only papers with Lean</button>
+<button type="button" id="fa-bib-list-only-pkg" aria-pressed="false">Dedicated Lean Package</button>
+<button type="button" id="fa-bib-list-only-prov" aria-pressed="false">External · PROV PDF Snippet</button>
+</div>
+${vocabTag}
 <p aria-live="polite"><span id="fa-bib-n">${es.length}</span> shown</p>
 
 ${body}`;
@@ -1138,6 +1310,7 @@ export function forInstance(c: Collected, instance: string, needsOf: (name: stri
  */
 export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }): Map<string, string> {
   const out = new Map<string, string>();
+  const classificationLabels = loadLccClassificationLabels([CORE, REPO]);
   // The layer a prefixed site belongs to: its titles name it (see BIB_TITLE).
   const layer = prefix.replace(/^\/+|\/+$/g, "") || undefined;
   // Each entry's own page, `<route>/<sub-graph slug>/<segment>/`: the slash
@@ -1188,18 +1361,47 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
     return { ...(t ? { t } : {}), ...(a ? { a } : {}), ...(v ? { v } : {}) };
   };
   const placed = c.entries.filter((e) => place.has(e));
-  const records: SearchRecord[] = placed.map((e) => ({
-    k: e.ref.id,
-    c: plainCite(e.ref),
-    y: Number(yearOf(e.ref)) || 0,
-    s: sgOf.get(place.get(e)!.slug) ?? 0,
-    h: pageOf(e),
-    ...tableColumns(e.ref),
-  }));
-  for (const [f, text] of buildSearchIndex(records, searchSlugs, (r, i) => {
-    const ref = placed[i]!.ref;
-    return [r.c, r.k, r.y || "", ref["container-title"] ?? "", ref.publisher ?? "", ref.DOI ?? "", ref.printed ?? ""].join(" ");
-  }))
+  const records: SearchRecord[] = placed.map((e) => {
+    const r = e.ref;
+    const cl = classificationTagsOf(r);
+    const lib = libraryIdOf(r as { library?: unknown; heldAt?: unknown });
+    const srcUrl = safeHref(r.URL ?? (r.DOI ? `https://doi.org/${r.DOI}` : undefined));
+    const sn: SearchSnippet[] | undefined = r.provSnippets?.length
+      ? r.provSnippets.map((s) => ({
+          ...(s.id ? { id: s.id } : {}),
+          c: s.claim,
+          h: s.href,
+          ...(s.page !== undefined ? { p: s.page } : {}),
+          ...(s.pageRange ? { pr: s.pageRange } : {}),
+          ...(s.contextParagraphs ? { cp: s.contextParagraphs } : {}),
+          ...(s.marked ? { m: 1 as const } : {}),
+          ...(s.sourceUrl ? { u: s.sourceUrl } : {}),
+        }))
+      : undefined;
+    return {
+      k: r.id,
+      c: plainCite(r),
+      y: Number(yearOf(r)) || 0,
+      s: sgOf.get(place.get(e)!.slug) ?? 0,
+      h: pageOf(e),
+      ...tableColumns(r),
+      ...(cl.length ? { cl } : {}),
+      ...(r.isExternal ? { ext: 1 as const } : {}),
+      ...(lib ? { lib } : {}),
+      ...(r.provNode ? { pv: r.provNode } : {}),
+      ...(srcUrl ? { u: srcUrl } : {}),
+      ...(sn ? { sn } : {}),
+    };
+  });
+  for (const [f, text] of buildSearchIndex(
+    records,
+    searchSlugs,
+    (r, i) => {
+      const ref = placed[i]!.ref;
+      return [r.c, r.k, r.y || "", ref["container-title"] ?? "", ref.publisher ?? "", ref.DOI ?? "", ref.printed ?? ""].join(" ");
+    },
+    { classificationLabels },
+  ))
     out.set(join(ROOT, "search", f), text);
   const write = (dir: string, page: string, entries: Entry[]) => {
     out.set(join(dir, "index.md"), page);
@@ -1242,6 +1444,7 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
       hrefOf: hrefsAt(0),
       summary: "open a sub-graph above to read its references, or take all of them in an export.",
       search: searchHtml({ index: "search/", root: "" }),
+      classificationLabels,
     }),
     c.entries,
   );
@@ -1267,6 +1470,7 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
         summary: subAssets.length ? "open a document above to read the references it holds, or take all of them in an export." : "take all of them in an export.",
         search: searchHtml({ index: "../search/", root: "../", scope: sgOf.get(s.slug) }),
         listed: entries.filter((e) => !onAssetPage.has(e)),
+        classificationLabels,
       }),
       entries,
     );
@@ -1286,6 +1490,7 @@ export function outputs(c: Collected, prefix = "", nodeIris?: { site: string }):
         entries: a.entries,
         hrefOf: hrefsAt(2),
         ...(assetRef ? { detail: detailHtml(assetRef) } : {}),
+        classificationLabels,
       }),
       a.entries,
     );

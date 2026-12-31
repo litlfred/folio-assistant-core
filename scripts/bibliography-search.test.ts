@@ -1,5 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { buildSearchIndex, searchHtml, searchIndex, termShard, tokens, type SearchRecord } from "./bibliography-search.ts";
+import { join } from "node:path";
+import {
+  buildClassificationVocab,
+  buildSearchIndex,
+  loadLccClassificationLabels,
+  matchesClassification,
+  searchHtml,
+  searchIndex,
+  suggestClassifications,
+  termShard,
+  tokens,
+  type SearchRecord,
+} from "./bibliography-search.ts";
 
 const rec = (k: string, c: string, y: number, s = 0): SearchRecord => ({ k, c, y, s, h: `sg/${k}/` });
 const records: SearchRecord[] = [
@@ -75,5 +87,110 @@ describe("index and search", () => {
     expect(html).toContain('id="fa-bib-sort"');
     expect(html).toContain('id="fa-bib-next"');
     expect(html).toContain("overflow-wrap:anywhere");
+  });
+});
+
+describe("classification typeahead, Lean & external PROV filtering", () => {
+  const richRecords: SearchRecord[] = [
+    {
+      k: "garoufalidis2004",
+      c: "Garoufalidis. Knot varieties",
+      y: 2004,
+      s: 0,
+      h: "refs/garoufalidis2004/",
+      cl: ["LCC:QA612.23", "MSC:57K32", "arXiv:math.GT"],
+      ext: 1,
+      lib: "garoufalidis2004",
+      sn: [{ c: "Theorem 1", h: "assets/snips/g1.png", p: 4, cp: [2, 2], m: 1 }],
+    },
+    {
+      k: "bokut1976",
+      c: "Bokut. Gröbner-Shirshov bases",
+      y: 1976,
+      s: 0,
+      h: "refs/bokut1976/",
+      cl: ["LCC:QA251.5", "MSC:16S15"],
+      ext: 1,
+    },
+    {
+      k: "witten1989",
+      c: "Witten. Quantum field theory and the Jones polynomial",
+      y: 1989,
+      s: 0,
+      h: "refs/witten1989/",
+      cl: ["LCC:QC174.52", "PhySH:hep-th", "arXiv:hep-th"],
+      ext: 1,
+      lib: "witten1989",
+    },
+  ];
+  const labels = new Map<string, string>([
+    ["LCC:QA612.23", "Knot theory — Hyperbolic knots"],
+    ["LCC:QA251.5", "Gröbner-Shirshov bases and associative algebras"],
+    ["LCC:QC174.52", "Quantum field theory"],
+  ]);
+  const richFiles = buildSearchIndex(richRecords, ["refs"], (r) => `${r.c} ${r.k}`, { classificationLabels: labels });
+  const richLoad = async (n: string) => JSON.parse(richFiles.get(n)!);
+
+  test("prefixMatchingWorksForQualifiedAndBareCodes", () => {
+    expect(matchesClassification(["LCC:QA612.23"], "LCC:QA612")).toBe(true);
+    expect(matchesClassification(["LCC:QA612.23"], "QA612")).toBe(true);
+    expect(matchesClassification(["MSC:57K32"], "57K")).toBe(true);
+    expect(matchesClassification(["LCC:QA612.23"], "MSC:QA612")).toBe(false);
+  });
+
+  test("suggestsByCodeAndAccentFoldedKeywordsWithLiveCounts", () => {
+    const vocab = buildClassificationVocab(richRecords, labels);
+    const qa612 = suggestClassifications("QA612", vocab);
+    expect(qa612[0]?.tag).toBe("LCC:QA612");
+    expect(qa612[0]?.count).toBe(1);
+    expect(qa612.map((v) => v.tag)).toContain("LCC:QA612.23");
+    expect(suggestClassifications("grobner", vocab).map((v) => v.tag)).toContain("LCC:QA251.5");
+    expect(suggestClassifications("hyperbolic", vocab).map((v) => v.tag)).toContain("LCC:QA612.23");
+    expect(suggestClassifications("57K32", vocab).map((v) => v.tag)).toContain("MSC:57K32");
+  });
+
+  test("filtersByClassificationsOrAndAndLeanExternalProvFlags", async () => {
+    const rMap = {
+      garoufalidis2004: { hasLean: true, hasSnippet: true },
+      witten1989: { hasLean: true, dedicatedPackage: "witten" },
+    };
+    expect((await searchIndex("", richLoad, { classifications: ["LCC:QA612"] })).hits.map((h) => h.k)).toEqual(["garoufalidis2004"]);
+    expect((await searchIndex("", richLoad, { classifications: ["QA612", "QC174"], classMode: "or" })).hits.map((h) => h.k)).toEqual([
+      "garoufalidis2004",
+      "witten1989",
+    ]);
+    expect((await searchIndex("", richLoad, { classifications: ["QA612", "57K32"], classMode: "and" })).hits.map((h) => h.k)).toEqual([
+      "garoufalidis2004",
+    ]);
+    expect((await searchIndex("", richLoad, { classifications: ["QA612", "QC174"], classMode: "and" })).total).toBe(0);
+    expect((await searchIndex("", richLoad, { onlyExternalProv: true })).hits.map((h) => h.k)).toEqual(["garoufalidis2004"]);
+    expect((await searchIndex("", richLoad, { onlyLean: true, realisationKeys: rMap })).hits.map((h) => h.k)).toEqual([
+      "garoufalidis2004",
+      "witten1989",
+    ]);
+    expect((await searchIndex("", richLoad, { onlyDedicatedLean: true, realisationKeys: rMap })).hits.map((h) => h.k)).toEqual(["witten1989"]);
+  });
+
+  test("loadLccClassificationLabelsReadsHeldSchedule", () => {
+    const coreRoot = join(import.meta.dir, "..");
+    const lcc = loadLccClassificationLabels([coreRoot]);
+    expect(lcc.size).toBeGreaterThan(1000);
+    expect(lcc.get("LCC:QA612.2")).toBeDefined();
+    expect(lcc.get("LCC:QA612.2")!.toLowerCase()).toContain("knot");
+  });
+
+  test("searchHtmlRendersClassificationComboboxInstructionsAndLeanProvFilters", () => {
+    const html = searchHtml({ index: "search/", root: "" });
+    expect(html).toContain('id="fa-bib-cls-input"');
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain("? Instructions");
+    expect(html).toContain('id="fa-bib-cls-mode"');
+    expect(html).toContain("Only papers with Lean");
+    expect(html).toContain("Dedicated Lean Package");
+    expect(html).toContain("External · PROV PDF Snippet");
+    expect(html).toContain("PROV PDF Snippets");
+    expect(html).toContain("realisations/index.json");
+    expect(html).toContain("∀ Full Lean Package ↗");
+    expect(html).toContain("Paper Lean API UML");
   });
 });

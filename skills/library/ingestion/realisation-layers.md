@@ -49,16 +49,27 @@ formalises or cites it yet"*.
 
 One file per library entry, `library-realisation/v1`
 (cat-harness-tools `schemas/library/library-realisation.ts`), at
-`<site>/assets/library/realisations/<entry id>.json`:
+`<site>/assets/library/realisations/<entry id>.json`, plus a site-wide rollup
+at `<site>/assets/library/realisations/index.json`:
 
 - each **statement**: its claim id (`<entry>#<kind>:<number>`, the source's
   own number, which may be a Roman numeral or a letter), its section and
   pages, the entry block it was extracted to, an **excerpt** of the
-  source's text, and a **snapshot**: the statement as printed, a PNG cropped
-  from its page;
+  source's text, and a **W3C PROV fair-use PDF snapshot**: an actual cropped
+  source-document PNG with the surrounding two paragraphs in each direction
+  (`±2 paragraphs`), recorded in the knowledge graph as a `prov:Entity` /
+  `fabio:Excerpt` linked via `prov:wasQuotedFrom` back to the external source;
 - each **realisation** of it: layer, form (`lean`, `dmn`, `cql`), name,
   status, its page on the site, its L2 reading, and the folio blocks that
-  **formalise** it or **cite** it, each with its page.
+  **formalise** it or **cite** it, each with its page;
+- in **`assets/library/realisations/index.json`**: a per-paper summary
+  combining Lean formalisation counts (`proved`, `stated`, `defect`), direct
+  links to the dedicated **`∀ Full Lean Package`** and consolidated per-paper
+  **UML** (`Paper Lean API UML` and `Content-Graph Block UML`), subject
+  classifications (`LCC`/`MSC`/`PhySH`/`arXiv`), and W3C PROV `±2`-paragraph
+  fair-use PDF snippet pointers for the Bibliography viewer and reader RHS
+  citation panel (sites without Lean or realisations omit `index.json`, and
+  the viewers fall back gracefully on 404).
 
 | content type | producer |
 |---|---|
@@ -68,7 +79,7 @@ One file per library entry, `library-realisation/v1`
 Links in the file are site-root routes, so one file is right on every page
 that reads it. Nothing in it names a content type the viewer must know.
 
-## The excerpt and the snapshot are for identification
+## The excerpt and the W3C PROV fair-use snapshot (`±2 paragraphs`)
 
 The L1 text shown is a **short excerpt**: enough to identify the result
 beside its forms, cut at a fixed length (400 characters for a theorem), and
@@ -76,31 +87,42 @@ said to be an excerpt. It is never the source's full text, and an entry
 whose text the site withholds for rights reasons shows no excerpt. The
 source itself is reached through the entry's page and its view panel.
 
-The **snapshot** shows the same statement as printed, because a formula
-seldom survives text extraction. It is cropped to that one statement on one
-page, with about five lines of the page above and below it for its setting
-(as `grep -B 5 -A 5` shows a match) and bars in both margins marking the
-statement's own lines. The statement never takes more than half the page's
-height (a longer one is cut, and said to be), and the whole never more than
-70% of it: the context gives way first. Where the statement cannot be found on the page with confidence
-there is no snapshot, since a wrong crop would show another result under this
-one's name. Only a statement with an excerpt gets one, so a withheld entry
-shows neither. The producer crops from a PDF the library holds, or from the
-entry's open-access copy. Owner, 2026-11-29: *"i also want to see png
-snapshot from sourc"*, and *"make the snapshot bigger... need to see statement
-close a bit of content. equvlaent of grep -A 5 -B 5 or so"*.
+The **W3C PROV fair-use snapshot** is an actual cropped image from the
+external source document, stored in the knowledge graph as part of W3C PROV
+(`provSnippets[]` on `folio-reference/v1`, emitting `prov:Entity` /
+`fabio:Excerpt` nodes with `prov:wasQuotedFrom`, `dcterms:extent` /
+`contextParagraphs: [2, 2]`, page locator, SHA-256 fixity, and attribution
+back to the original DOI/arXiv). Because mathematical notation and figures
+seldom survive text extraction, the crop captures the cited statement
+together with the **surrounding two paragraphs in each direction (`±2
+paragraphs`)** so a reader has full local context, with **gold margin bars**
+marking the cited statement's own lines. Where the statement cannot be found
+on the page with confidence there is no snapshot, since a wrong crop would
+show another result under this one's name. Only a statement with an excerpt
+gets one, so a withheld entry shows neither. The producer crops from a PDF
+the library holds, or from the entry's open-access copy, and attributes every
+snippet directly to its W3C PROV KG node and original external source.
+Owner, 2026-12-31: *"snippets should be in the KG as part of PROV. they
+should be actual snippets from source documents with the surrounding two
+paragraphs in each direction"* and *"those snippets should also be available
+when the user is reading the paper and there is a citation... on the RHS
+popup panel w/ biblio data should show the snippet. (also lean + uml)"*.
 
 ## Where the reader sees it
 
 | page | what it shows |
 |---|---|
 | the library entry's page | a "Formal and computable forms" section above the document, and an `L3` badge on each realised statement's row |
-| the bibliography's reference page | the same statements, under the reference's sources, when the reference has a library copy |
+| the bibliography index & reference pages | classification chips (`LCC`/`MSC`/`PhySH`/`arXiv`), inline W3C PROV `±2`-paragraph fair-use PDF snippet(s) with gold margin bars and PROV/source attribution, `Only papers with Lean` / `Dedicated Lean Package` / `External · PROV PDF Snippet` filters, `∀ Full Lean Package ↗`, per-paper UML links, and realised L1/L2/L3 statements |
+| the paper-reading RHS citation popup panel | clicking any in-paper citation (`span.cite`) or opening ⋮ → 📖 References lazy-fetches and displays the bibliographic record together with its KG PROV `±2`-paragraph fair-use PDF snippet(s), Lean 4 formalisations & status badges + `∀ Full Lean Package ↗`, consolidated per-paper UML links/preview (`Paper Lean API UML` + `Content-Graph Block UML`), and subject classification chips |
 
-Both draw with the same code (cat-harness-tools
-`scripts/lib/library-realisation-view.ts`). An entry with no file shows
-nothing; a file that could not be read says so, because "not realised yet"
-and "could not read" must never look the same.
+Both the library entry and reference detail view draw realised statements
+with the same code (cat-harness-tools `scripts/lib/library-realisation-view.ts`),
+and the bibliography and paper-reading RHS panel (`scripts/bib-review.client.js`)
+read the same `assets/library/realisations/index.json` + `<entry id>.json`
+contract. An entry with no file shows nothing; a file that could not be read
+says so, because "not realised yet" and "could not read" must never look the
+same.
 
 ## The source beside it: the view panel
 
@@ -128,7 +150,11 @@ The executable form is
 3. **Write the L3 form** and link it to the statement. It starts as
    `stated` (a named hypothesis, a draft table) and ends `proved`
    (`validated`). A `sorry` or an `axiom` is a `defect`, not a statement.
-4. **Produce the file** at site build, after the library pages, with each
-   statement's snapshot cropped from its source page.
-5. **Check the pages**: the entry shows the statement with all three layers,
-   each form links to its page and to the blocks that use it.
+4. **Attach KG PROV `±2`-paragraph snippets and produce the rollup** at site
+   build, after the library pages: crop each cited external statement with
+   two surrounding paragraphs in each direction (`contextParagraphs: [2, 2]`,
+   gold margin bars), emit its `prov:Entity` / `prov:wasQuotedFrom` KG node,
+   and write `<entry id>.json` plus `assets/library/realisations/index.json`.
+5. **Check the pages**: the library entry, the Bibliography viewer, and the
+   paper-reading RHS citation popup panel all show the PROV snippet, L1/L2/L3
+   forms, `∀ Full Lean Package ↗`, per-paper UML, and links to citing blocks.

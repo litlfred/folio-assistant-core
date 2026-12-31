@@ -40,7 +40,7 @@ Takes a statement a folio cites from a library source (L1) to a precise reading 
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `realisation-layers`.
-- What: At site build, after the library pages, the content type's producer writes library-realisation/v1, one file per entry: each statement's excerpt (L1), its forms with their L2 reading and status, and the folio blocks that formalise or cite them.
+- What: At site build, after the library pages, the content type's producer writes library-realisation/v1, one file per entry plus the site-wide assets/library/realisations/index.json rollup: each statement's excerpt (L1), its KG W3C PROV fair-use PDF snippet (prov:Entity / prov:wasQuotedFrom, cropped from 
 - Record it: `workflow_complete` with `node: "Task_Produce"`.
 - next: → `Task_Show` (Show L1, L2, L3 on the entry and reference pages)
 
@@ -48,7 +48,7 @@ Takes a statement a folio cites from a library source (L1) to a precise reading 
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `realisation-layers`.
-- What: The library entry's page and the bibliography's reference page draw the file with one shared view, beside the source's closed view panel (held, open-licence or open-access copies, tried in order as mirrors).
+- What: The library entry's page, the Bibliography viewer (with Lean/Dedicated-Package/External-PROV filters), and the paper-reading RHS citation popup panel (on citation click or ⋮ → References) draw the realisations, KG PROV ±2-paragraph fair-use PDF snippets, Full Lean Package link, per-paper UML links/p
 - Record it: `workflow_complete` with `node: "Task_Show"`.
 - next: → `Task_Check` (Check each form links to its page and users)
 
@@ -56,7 +56,7 @@ Takes a statement a folio cites from a library source (L1) to a precise reading 
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `realisation-layers`.
-- What: Every form links to its own page and to the blocks that use it; a form no block uses says so.
+- What: Every form links to its own page, its Full Lean Package / per-paper UML when present, and to the blocks that use it; every external cited paper's PROV snippet carries ±2 surrounding paragraphs, W3C PROV attribution (prov:wasQuotedFrom), and original source DOI/arXiv.
 - Record it: `workflow_complete` with `node: "Task_Check"`.
 - next: → `EndEvent_Shown` (Statement shown in three layers)
 
