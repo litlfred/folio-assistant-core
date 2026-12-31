@@ -13,7 +13,9 @@ const lists = loadCodeLists([join(import.meta.dir, "..", "code-lists")]);
 
 describe("the code lists core declares", () => {
   it("twoStrengthCodeLists", () => {
-    expect([...lists.keys()].sort()).toEqual(["grade-recommendation-strength", "rfc2119-requirement-level"]);
+    // Core declares other code lists too (adjudication-reference-support, b04a8008);
+    // this test pins only the two that name a recommendation's strength.
+    expect([...lists.keys()]).toEqual(expect.arrayContaining(["grade-recommendation-strength", "rfc2119-requirement-level"]));
     expect(lists.get("grade-recommendation-strength")!.codes.map((c) => c.code)).toEqual(["strong", "conditional"]);
   });
 });
@@ -29,7 +31,7 @@ describe("strengthFinding", () => {
   });
 
   it("undeclaredListNamed", () => {
-    expect(strengthFinding({ list: "grade", code: "strong" }, lists)).toMatch(/"grade".*declared: grade-recommendation-strength, rfc2119-requirement-level/);
+    expect(strengthFinding({ list: "grade", code: "strong" }, lists)).toMatch(/"grade".*declared: .*grade-recommendation-strength, rfc2119-requirement-level/);
   });
 
   it("unknownCodeNamed", () => {
