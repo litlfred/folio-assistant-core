@@ -61,7 +61,7 @@
  * has.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, posix, relative, resolve } from "node:path";
 import { remark } from "remark";
 import remarkDirective from "remark-directive";
@@ -1677,6 +1677,48 @@ export function katexMacros(paperMacros: Record<string, { tex: string }> | undef
   return m;
 }
 
+/** The brace-balanced group starting at `s[i] === "{"`; returns its body and the index after it. */
+function latexGroup(s: string, i: number): [string, number] | undefined {
+  if (s[i] !== "{") return undefined;
+  let depth = 0;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === "\\") { j++; continue; }
+    if (s[j] === "{") depth++;
+    else if (s[j] === "}" && --depth === 0) return [s.slice(i + 1, j), j + 1];
+  }
+  return undefined;
+}
+
+/**
+ * KaTeX macros from a paper's own LaTeX preamble (`folio/<paper>/latex/*.tex`):
+ * `\newcommand` / `\renewcommand` / `\providecommand` (with or without an
+ * argument count) and `\DeclareMathOperator`. qou defines `\pp` and `\yng` there
+ * and deliberately NOT in the manifest's `macros`, so without this 43+ equations
+ * reached the reader as "undefined control sequence". The manifest wins on a
+ * name both define. A definition this cannot parse is skipped, not guessed.
+ */
+export function preambleMacros(paperDir: string): Record<string, string> {
+  const dir = join(paperDir, "latex");
+  const out: Record<string, string> = {};
+  if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".tex")).sort()) {
+    const src = readFileSync(join(dir, f), "utf-8").replace(/(^|[^\\])%.*$/gm, "$1");
+    const re = /\\(newcommand|renewcommand|providecommand|DeclareMathOperator)\*?\s*\{?\s*(\\[A-Za-z]+)\s*\}?/g;
+    for (let m = re.exec(src); m; m = re.exec(src)) {
+      let i = re.lastIndex;
+      while (src[i] === " ") i++;
+      if (src[i] === "[") i = src.indexOf("]", i) + 1; // argument count: KaTeX infers #1… from the body
+      while (src[i] === " ") i++;
+      if (src[i] === "[") continue; // an optional-argument default: not representable, skip just this macro
+      const g = latexGroup(src, i);
+      if (!g) continue;
+      out[m[2]!] = m[1] === "DeclareMathOperator" ? `\\operatorname{${g[0]}}` : g[0];
+      re.lastIndex = g[1];
+    }
+  }
+  return out;
+}
+
 /** `\cite{a,b}` -> a muted `[a, b]`, outside fenced code. */
 export function citationsToHtml(markdown: string, opts: { bibliographyUrl?: string; labels?: ReadonlyMap<string, string>; report?: (message: string) => void } = {}): string {
   // Per fenced/unfenced run rather than per line: a `\cite{a,\n b}` wrapped by
@@ -2505,7 +2547,7 @@ export async function buildDocumentSite(
     const dir = join(outDir, ...documentPageDir(d.slug).split("/"));
     const data = join(outDir, ...documentDataDir(d.slug).split("/"));
     mkdirSync(dir, { recursive: true });
-    const mathOpts = math ? { macros: katexMacros(manifest.macros) } : undefined;
+    const mathOpts = math ? { macros: { ...preambleMacros(dirname(d.path)), ...katexMacros(manifest.macros) } } : undefined;
     // Each Part's own page: its scope, its chapters and its key results (partPageBody).
     if (partStarts.length) {
       const partData = await partContents(d.path);
