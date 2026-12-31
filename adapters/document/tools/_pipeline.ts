@@ -11,7 +11,7 @@
  * @module adapters/paper/tools/_pipeline
  */
 
-import { folioDir } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
+import { folioDir, layerRootsIn } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
 import { safeSegment } from "@litlfred/cat-harness-tools/src/core/safe-path.js";
 import { spawnSync } from "child_process";
 import { existsSync, readdirSync } from "fs";
@@ -92,6 +92,24 @@ export function addPipelineDir(dir: string): void {
 }
 
 /**
+ * `pipeline/` directories of declared sibling layers inside the repo root or
+ * beside this layer's checkout, discovered generically via {@link layerRootsIn}
+ * so this layer never names a layer above it.
+ */
+function declaredLayerPipelineDirs(): string[] {
+  const roots = new Set<string>([
+    ...layerRootsIn(get.REPO_ROOT()),
+    ...layerRootsIn(resolve(import.meta.dir, "..", "..", "..", "..")),
+  ]);
+  const dirs: string[] = [];
+  for (const root of roots) {
+    const dir = join(root, "pipeline");
+    if (existsSync(dir) && !dirs.includes(dir)) dirs.push(dir);
+  }
+  return dirs;
+}
+
+/**
  * Absolute path to a `content/pipeline/<script>.ts` file, or `undefined` when
  * neither the folio nor the platform has one.
  *
@@ -110,8 +128,10 @@ export function addPipelineDir(dir: string): void {
  * not re-open it.
  *
  * After those come the directories an adapter contributed with
- * {@link addPipelineDir}: a paper's Lean and TeX scripts live in the paper
- * adapter's own layer.
+ * {@link addPipelineDir}, and finally the `pipeline/` directories of any
+ * declared sibling layers discovered generically via {@link layerRootsIn}
+ * (without naming any layer above core): a paper's Lean and TeX scripts live
+ * in the paper adapter's own layer.
  *
  * Resolving ONLY against the folio meant every pipeline-backed tool — around
  * twenty-five of them, the whole QA, audit, bibliography and transform surface
@@ -131,7 +151,13 @@ export function resolvePipelineScript(script: string): string | undefined {
   if (existsSync(inPlatform)) return inPlatform;
   const inCore = join(corePipelineDir(), name);
   if (existsSync(inCore)) return inCore;
-  return contributedPipelineDirs.map((dir) => join(dir, name)).find((path) => existsSync(path));
+  const inContributed = contributedPipelineDirs
+    .map((dir) => join(dir, name))
+    .find((path) => existsSync(path));
+  if (inContributed) return inContributed;
+  return declaredLayerPipelineDirs()
+    .map((dir) => join(dir, name))
+    .find((path) => existsSync(path));
 }
 
 /**
@@ -182,8 +208,8 @@ export function runPipeline(
       stderr: "",
       error:
         `pipeline script not found: content/pipeline/${script}.ts — ` +
-        `looked in this folio, in the platform checkout, in the content layer's folio-assistant-core/scripts/ ` +
-        `and in the directories the adapters contributed`,
+        `looked in this folio, in the platform checkout, in the content layer's folio-assistant-core/scripts/, ` +
+        `in the directories the adapters contributed and in declared sibling layers' pipeline/`,
     };
   }
   const res = spawnSync("bun", ["run", path, ...args], {
