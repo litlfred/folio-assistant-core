@@ -80,7 +80,7 @@ linked to the claim">
     </bpmn:userTask>
     <bpmn:serviceTask id="Task_Produce" name="Produce the
 realisation file">
-      <bpmn:documentation>At site build, after the library pages, the content type's producer writes library-realisation/v1, one file per entry: each statement's excerpt (L1), its forms with their L2 reading and status, and the folio blocks that formalise or cite them. For Lean: folio-assistant-sci cited-result-audit.py --realisations.</bpmn:documentation>
+      <bpmn:documentation>At site build, after the library pages, the content type's producer writes library-realisation/v1, one file per entry plus the site-wide assets/library/realisations/index.json rollup: each statement's excerpt (L1), its KG W3C PROV fair-use PDF snippet (prov:Entity / prov:wasQuotedFrom, cropped from the external source with ±2 surrounding paragraphs in each direction and gold margin bars), its forms with their L2 reading and status, direct Full Lean Package and per-paper UML links, and the folio blocks that formalise or cite them. For Lean: folio-assistant-sci cited-result-audit.py --realisations.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="realisation-layers" />
       </bpmn:extensionElements>
@@ -89,7 +89,7 @@ realisation file">
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_Show" name="Show L1, L2, L3 on the
 entry and reference pages">
-      <bpmn:documentation>The library entry's page and the bibliography's reference page draw the file with one shared view, beside the source's closed view panel (held, open-licence or open-access copies, tried in order as mirrors).</bpmn:documentation>
+      <bpmn:documentation>The library entry's page, the Bibliography viewer (with Lean/Dedicated-Package/External-PROV filters), and the paper-reading RHS citation popup panel (on citation click or ⋮ → References) draw the realisations, KG PROV ±2-paragraph fair-use PDF snippets, Full Lean Package link, per-paper UML links/preview, and subject classifications from the shared index.json and entry JSON files beside the source's closed PDF view panel.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="realisation-layers" />
       </bpmn:extensionElements>
@@ -98,7 +98,7 @@ entry and reference pages">
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_Check" name="Check each form links
 to its page and users">
-      <bpmn:documentation>Every form links to its own page and to the blocks that use it; a form no block uses says so. A missing layer is shown as missing, never filled in.</bpmn:documentation>
+      <bpmn:documentation>Every form links to its own page, its Full Lean Package / per-paper UML when present, and to the blocks that use it; every external cited paper's PROV snippet carries ±2 surrounding paragraphs, W3C PROV attribution (prov:wasQuotedFrom), and original source DOI/arXiv. A form no block uses says so, and a missing layer is shown as missing, never filled in.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="realisation-layers" />
       </bpmn:extensionElements>

@@ -150,7 +150,30 @@ module in it.
   read it (a README, a module docstring).
 - **In a Dublin Core record**, LCC numbers go in `dc.subject.lcc`, which the
   renderer types as members of DCMI's `dcterms:LCC` encoding scheme
-  (`schemas/dublin-core-render.ts`); MeSH stays in `dc.subject.mesh`.
+  (`schemas/dublin-core-render.ts`); MSC, PhySH and arXiv go in
+  `dc.subject.msc`, `dc.subject.physh` and `dc.subject.arxiv`; MeSH stays in
+  `dc.subject.mesh`.
+- **In a `folio-reference/v1` node** (`schemas/reference.ts`), multi-scheme
+  subject codes are carried in `classifications: { lcc?, msc?, physh?,
+  arxiv? }`. The exporters preserve them across BibTeX (`keywords`), RIS
+  (`KW`), CSL-JSON (`keyword`), Dublin Core (`dc.subject.<scheme>`), and
+  JSON-LD (`dcterms:subject`).
+- **In the Bibliography UI** (`scripts/bibliography-search.ts`,
+  `scripts/bibliography-page.ts`), ingested classification schemes (such as
+  `linked-data/lcc/printed-class-q-2024/classification-scheme.json` /
+  `library/corpus/lcc-class-q-2024/classification-scheme.json`) together with
+  all present MSC, PhySH and arXiv codes power the **Classification Search**
+  typeahead combobox:
+  - typing any code or subject keyword (accent-folded, e.g. `QA612`, `57K32`,
+    `QC174.52`, `hep-th`, `knots`, `hyperbolic`, `Gröbner`) shows live
+    autocomplete suggestions with paper counts;
+  - selecting a suggestion or pressing `Enter` adds a removable filter pill
+    with **prefix matching** (`LCC:QA612` matches `QA612.23`, bare `57K`
+    matches `MSC:57K32`);
+  - an **Any (OR) / All (AND)** toggle switches multi-pill combination logic;
+  - an inline **`? Instructions`** panel beside the input documents syntax
+    and prefix matching, and clicking any classification chip on a paper card
+    adds it to the active filter immediately.
 - **A Lean library** records its classification per package and per area in
   the package's document, and per module in its module docstring
   (`Classification:` then one `LCC <number> (<heading path>)` line each).

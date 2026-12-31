@@ -95,7 +95,7 @@ record the source defect">
     </bpmn:userTask>
     <bpmn:serviceTask id="Task_File" name="Describe the entry
 and file it">
-      <bpmn:documentation>Write the entry's README (what it holds, how it was made, the check results, the licence) and name the entry in the library's graph description, so a reader finds it.</bpmn:documentation>
+      <bpmn:documentation>Write the entry's README (what it holds, how it was made, the check results, the licence), name the entry in the library's graph description, and wire the ingested scheme (LCC, MSC, PhySH) into the Bibliography classification typeahead suggestion vocabulary (scripts/bibliography-search.ts, folio-reference/v1 classifications) so readers can search and filter references by code or subject keyword with live counts and prefix matching.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="classification-scheme-ingestion" />
       </bpmn:extensionElements>

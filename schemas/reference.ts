@@ -131,6 +131,57 @@ export const ReferenceProvenanceSchema = z.enum(["authored", "catalogue", "libra
 export type ReferenceProvenance = z.infer<typeof ReferenceProvenanceSchema>;
 
 /**
+ * Multi-scheme subject classifications attached to a reference node
+ * (`LCC`, `MSC`, `PhySH`, `arXiv`). Each scheme holds an array of class codes
+ * (first entry is primary shelf/subject code; remaining entries are cross-listings).
+ */
+export const ReferenceClassificationsSchema = z
+  .object({
+    lcc: z.array(z.string().min(1)).optional(),
+    msc: z.array(z.string().min(1)).optional(),
+    physh: z.array(z.string().min(1)).optional(),
+    arxiv: z.array(z.string().min(1)).optional(),
+  })
+  .passthrough();
+export type ReferenceClassifications = z.infer<typeof ReferenceClassificationsSchema>;
+
+/**
+ * A first-class W3C PROV fair-use source-document snippet entity attached to an
+ * external reference in the KG (`prov:Entity` / `prov:wasQuotedFrom`).
+ * Captures the actual cropped PNG excerpt from the source PDF together with
+ * its surrounding context paragraphs (owner standard: `±2 paragraphs` in each
+ * direction, i.e. `contextParagraphs: [2, 2]`), margin bars, fixity digest,
+ * and source attribution.
+ */
+export const ProvSnippetSchema = z
+  .object({
+    /** KG node identifier / IRI for this snippet entity (e.g. `snippets/<ref>/<claim>`). */
+    id: z.string().min(1),
+    /** Cited claim id (`<entry>#<kind>:<number>`). */
+    claim: z.string().min(1),
+    /** Site-root path or safe URL of the cropped source-document snippet image. */
+    href: z.string().min(1),
+    /** MIME type of the snippet asset (defaults to `image/png`). */
+    mediaType: z.string().min(1).optional(),
+    /** SHA-256 hex digest of the snippet image bytes (or source PDF fixity). */
+    sha256: z.string().min(1).optional(),
+    /** 1-based page number of the source PDF where the snippet was cropped. */
+    page: z.number().int().positive().optional(),
+    /** Optional page range string (e.g. `"12-13"`). */
+    pageRange: z.string().min(1).optional(),
+    /** Number of surrounding paragraphs included before and after the cited statement (default standard `[2, 2]`). */
+    contextParagraphs: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+    /** Whether margin bars mark the cited statement among the surrounding paragraphs. */
+    marked: z.boolean().optional(),
+    /** W3C PROV `prov:wasQuotedFrom` IRI naming the source work (defaults to `references/<id>`). */
+    provWasQuotedFrom: z.string().min(1).optional(),
+    /** Canonical external source URL (DOI/arXiv landing page) for fair-use attribution. */
+    sourceUrl: z.string().min(1).optional(),
+  })
+  .passthrough();
+export type ProvSnippet = z.infer<typeof ProvSnippetSchema>;
+
+/**
  * A reference node: a CSL-JSON item (`id` is the key) plus what places it in
  * the KG. Unknown CSL fields pass through: the spec has more than a hundred,
  * and qou uses `series`, `note` and others the `csl-json` typing omits.
@@ -171,6 +222,18 @@ export const ReferenceNodeSchema = z
     printed: z.string().min(1).optional(),
     /** Every place the work can be read, beyond `URL`: alternates, mirrors, repository records. Not CSL. */
     sources: z.array(ReferenceSourceSchema).optional(),
+    /**
+     * Multi-scheme subject classifications (`LCC`, `MSC`, `PhySH`, `arXiv`).
+     * Not raw CSL; projected into CSL `keyword`, BibTeX `keywords`, RIS `KW`,
+     * Dublin Core `dc.subject.<scheme>`, and JSON-LD `dcterms:subject`.
+     */
+    classifications: ReferenceClassificationsSchema.optional(),
+    /** Explicitly distinguishes external cited works (`true`) from author-owned folio works (`false`). */
+    isExternal: z.boolean().optional(),
+    /** Path or IRI to the reference's W3C PROV provenance record (`.prov.jsonld`). */
+    provNode: z.string().min(1).optional(),
+    /** First-class W3C PROV fair-use source-document PDF snippet records (`±2` surrounding paragraphs). */
+    provSnippets: z.array(ProvSnippetSchema).optional(),
     /**
      * Explicit KG node kind this reference is associated with. Defaults to
      * `"references"` (`folio-reference/v1`), and may name a specialized or
@@ -257,6 +320,62 @@ export function openPdfSources(ref: ReferenceNode): ReferenceSource[] {
   return sourcesOf(ref).filter((s) => s.format === "application/pdf" && s.access === "open");
 }
 
+/** Canonical scheme labels for subject classification tags. */
+const SCHEME_PREFIX: Readonly<Record<string, string>> = {
+  lcc: "LCC",
+  msc: "MSC",
+  physh: "PhySH",
+  arxiv: "arXiv",
+};
+
+/**
+ * Flatten a reference's multi-scheme `classifications` into canonical
+ * `<SCHEME>:<code>` tags (e.g. `["LCC:QA612.23", "MSC:57K32", "arXiv:hep-th"]`).
+ */
+export function classificationTagsOf(ref: Pick<ReferenceNode, "classifications">): string[] {
+  const cls = ref.classifications;
+  if (!cls) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (scheme: string, code: string) => {
+    const trimmed = code.trim();
+    if (!trimmed) return;
+    const prefix = SCHEME_PREFIX[scheme.toLowerCase()] ?? scheme.toUpperCase();
+    const tag = trimmed.includes(":") ? trimmed : `${prefix}:${trimmed}`;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(tag);
+  };
+  for (const scheme of ["lcc", "msc", "physh", "arxiv"] as const) {
+    for (const c of cls[scheme] ?? []) add(scheme, c);
+  }
+  for (const [k, v] of Object.entries(cls)) {
+    if (k === "lcc" || k === "msc" || k === "physh" || k === "arxiv") continue;
+    if (Array.isArray(v)) for (const c of v) if (typeof c === "string") add(k, c);
+  }
+  return out;
+}
+
+/**
+ * Parse `<SCHEME>:<code>` tags (e.g. from `dcterms:subject`) back into a
+ * structured {@link ReferenceClassifications} object, or `undefined` if none match.
+ */
+export function parseClassificationTags(tags: readonly string[]): ReferenceClassifications | undefined {
+  const out: Record<string, string[]> = {};
+  for (const raw of tags) {
+    const m = /^(lcc|msc|physh|arxiv)\s*:\s*(.+)$/i.exec(raw.trim());
+    if (!m) continue;
+    const scheme = m[1]!.toLowerCase();
+    const code = m[2]!.trim();
+    if (!code) continue;
+    const list = out[scheme] ?? [];
+    if (!list.includes(code)) list.push(code);
+    out[scheme] = list;
+  }
+  return Object.keys(out).length ? (out as ReferenceClassifications) : undefined;
+}
+
 /** The fields that are the node's and not CSL's. Dropped from a CSL-JSON export. */
 const NODE_FIELDS = new Set([
   "$schema",
@@ -268,6 +387,10 @@ const NODE_FIELDS = new Set([
   "heldAt",
   "printed",
   "sources",
+  "classifications",
+  "isExternal",
+  "provNode",
+  "provSnippets",
   "nodeKind",
   "overlaidNodeKinds",
   "library",
@@ -277,9 +400,14 @@ const NODE_FIELDS = new Set([
 
 /** The CSL-JSON item a node carries, as a citation processor reads it. */
 export function toCslItem(ref: ReferenceNode): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(ref).filter(([k]) => !NODE_FIELDS.has(k) && !k.startsWith("@") && !/^(dcterms|bibo|fabio):/.test(k)),
+  const item = Object.fromEntries(
+    Object.entries(ref).filter(([k]) => !NODE_FIELDS.has(k) && !k.startsWith("@") && !/^(dcterms|bibo|fabio|prov):/.test(k)),
   );
+  const tags = classificationTagsOf(ref);
+  if (tags.length && item.keyword === undefined) {
+    item.keyword = tags.join(", ");
+  }
+  return item;
 }
 
 // ── Reading a name and a date ────────────────────────────────────────────────
@@ -317,6 +445,8 @@ export function dateText(ref: Pick<ReferenceNode, "issued">): string | undefined
  * never joined. `dcterms:source` and `dcterms:hasVersion` name assets, so they
  * are coerced to IRIs rather than read as strings.
  */
+export const PROV_NS = "http://www.w3.org/ns/prov#" as const;
+
 export const REFERENCE_CONTEXT = {
   "@base": FOLIO_BASE,
   dcterms: "http://purl.org/dc/terms/",
@@ -324,6 +454,15 @@ export const REFERENCE_CONTEXT = {
   fabio: "http://purl.org/spar/fabio/",
   "dcterms:source": { "@type": "@id" },
   "dcterms:hasVersion": { "@type": "@id" },
+} as const;
+
+/** Extended JSON-LD context emitted when a reference carries W3C PROV records or snippets. */
+export const PROV_REFERENCE_CONTEXT = {
+  ...REFERENCE_CONTEXT,
+  prov: PROV_NS,
+  "prov:wasQuotedFrom": { "@type": "@id" },
+  "prov:hadPrimarySource": { "@type": "@id" },
+  "dcterms:hasPart": { "@type": "@id" },
 } as const;
 
 /** CSL `type` → BIBO class. A type not here is a `bibo:Document`. */
@@ -344,14 +483,43 @@ export const BIBO_CLASS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Project a {@link ProvSnippet} attached to `ref` into a first-class W3C PROV
+ * KG entity (`prov:Entity`, `fabio:Excerpt`) with `prov:wasQuotedFrom` linking
+ * back to the cited work and `dcterms:extent` recording the surrounding
+ * context paragraphs (standard: `±2 paragraphs` in each direction).
+ */
+export function provSnippetToJsonLd(ref: ReferenceNode, sn: ProvSnippet): Record<string, unknown> {
+  const ctx = sn.contextParagraphs ?? [2, 2];
+  const extentParts = [`±${ctx[0]}/${ctx[1]} surrounding paragraphs (${ctx[0]} before, ${ctx[1]} after)`];
+  if (sn.pageRange) extentParts.push(`pp. ${sn.pageRange}`);
+  else if (sn.page !== undefined) extentParts.push(`p. ${sn.page}`);
+  if (sn.marked) extentParts.push("margin-marked");
+  const primary = sn.sourceUrl ?? ref.URL ?? (ref.DOI ? `https://doi.org/${ref.DOI}` : undefined);
+  const out: Record<string, unknown> = {
+    "@id": sn.id,
+    "@type": ["prov:Entity", "fabio:Excerpt"],
+    "dcterms:title": sn.claim,
+    "dcterms:format": sn.mediaType ?? "image/png",
+    "dcterms:identifier": sn.href,
+    "prov:wasQuotedFrom": sn.provWasQuotedFrom ?? referenceIri(ref.id),
+    "dcterms:extent": extentParts.join(", "),
+    "dcterms:description": "Fair-use source-document PDF snippet with surrounding context paragraphs",
+  };
+  if (primary) out["prov:hadPrimarySource"] = primary;
+  if (sn.sha256) out["prov:value"] = `sha256:${sn.sha256}`;
+  return out;
+}
+
+/**
  * The node as JSON-LD: `@id` is `references/<key>`, `@type` is `fabio:Work`
  * plus the BIBO class, and every property is a Dublin Core or BIBO term. A
  * reader that wants the citation data whole takes the CSL-JSON export
  * ({@link toCslJson}); this is the description, not the citation.
  */
 export function referenceToJsonLd(ref: ReferenceNode): Record<string, unknown> {
+  const hasProv = Boolean(ref.provNode || ref.provSnippets?.length);
   const out: Record<string, unknown> = {
-    "@context": REFERENCE_CONTEXT,
+    "@context": hasProv ? PROV_REFERENCE_CONTEXT : REFERENCE_CONTEXT,
     "@id": referenceIri(ref.id),
     "@type": ["fabio:Work", BIBO_CLASS[ref.type] ?? "bibo:Document"],
   };
@@ -373,8 +541,11 @@ export function referenceToJsonLd(ref: ReferenceNode): Record<string, unknown> {
   set("dcterms:identifier", ref.URL);
   set("dcterms:language", ref.language);
   set("dcterms:abstract", ref.abstract);
+  set("dcterms:subject", classificationTagsOf(ref));
   set("dcterms:source", ref.derivedFrom);
   set("dcterms:hasVersion", ref.heldAt);
+  if (ref.provNode) set("prov:hadPrimarySource", ref.provNode);
+  if (ref.provSnippets?.length) set("dcterms:hasPart", ref.provSnippets.map((s) => s.id));
   return out;
 }
 
@@ -484,6 +655,12 @@ export function dublinCoreToReference(
   put("sources", recSources.length ? recSources : undefined);
   put("language", first("language", "iso") ?? first("language"));
   put("abstract", first("description", "abstract"));
+  const dcCls: Record<string, string[]> = {};
+  for (const scheme of ["lcc", "msc", "physh", "arxiv"] as const) {
+    const vals = all("subject", scheme).map((v) => v.trim()).filter(Boolean);
+    if (vals.length) dcCls[scheme] = [...new Set(vals)];
+  }
+  if (Object.keys(dcCls).length) put("classifications", dcCls as ReferenceClassifications);
   put("derivedFrom", opts.derivedFrom);
   put("heldAt", opts.heldAt);
   return ReferenceNodeSchema.parse(ref);
@@ -498,7 +675,17 @@ export function toCslJson(refs: readonly ReferenceNode[]): string {
 
 /** BibTeX, through the same formatter `export-bibtex` writes `references.bib` with. */
 export function toBibtex(refs: readonly ReferenceNode[]): string {
-  return refs.map((r) => cslToBibtex(toCslItem(r) as Parameters<typeof cslToBibtex>[0])).join("\n\n") + (refs.length ? "\n" : "");
+  return (
+    refs
+      .map((r) => {
+        const base = cslToBibtex(toCslItem(r) as Parameters<typeof cslToBibtex>[0]);
+        const tags = classificationTagsOf(r);
+        if (!tags.length || /\bkeywords\s*=/.test(base)) return base;
+        const safeTags = tags.join(", ").replace(/[{}]/g, "");
+        return base.replace(/\n\}$/, `\n  keywords  = {${safeTags}},\n}`);
+      })
+      .join("\n\n") + (refs.length ? "\n" : "")
+  );
 }
 
 /** CSL type → RIS `TY`. */
@@ -541,47 +728,62 @@ export function toRis(refs: readonly ReferenceNode[]): string {
     add("UR", r.URL);
     add("LA", r.language);
     add("AB", r.abstract);
+    for (const tag of classificationTagsOf(r)) add("KW", tag);
     lines.push("ER  - ");
     return lines.join("\r\n");
   };
   return refs.map(rec).join("\r\n\r\n") + (refs.length ? "\r\n" : "");
 }
 
-/** The properties of a reference's JSON-LD that name an IRI, relative to its `@base` (the `@id` and the two coerced in {@link REFERENCE_CONTEXT}). */
-const REFERENCE_IRI_KEYS = ["@id", "dcterms:source", "dcterms:hasVersion"] as const;
+/** The properties of a reference's JSON-LD that name an IRI, relative to its `@base`. */
+const REFERENCE_IRI_KEYS = ["@id", "dcterms:source", "dcterms:hasVersion", "prov:wasQuotedFrom", "prov:hadPrimarySource"] as const;
 
 /**
  * Dublin Core / BIBO JSON-LD: every reference as one `@graph`.
  *
- * With `baseOf`, each node is written with ABSOLUTE IRIs resolved against the
- * release base of the layer that holds it (`<iriBase>v<major>/`, cat-harness-tools
- * `instanceKgBase`), and the graph's context carries no `@base`. A published
- * export lists references from several layers, and one shared `@base`
- * ({@link FOLIO_BASE}, served by no site) minted every one of them under
- * `https://litlfred.github.io/folio/`, the wrong host for all of them (qou's
- * published bibliography, folio-assistant-core#878). A node `baseOf` gives no
- * base for keeps {@link FOLIO_BASE}, written out, as before. Without `baseOf`
- * the output is unchanged: the committed nodes' shape, relative to
- * {@link REFERENCE_CONTEXT}'s `@base`.
+ * When any reference carries W3C PROV provenance (`provNode` or `provSnippets`),
+ * the graph context includes `prov:` (`http://www.w3.org/ns/prov#`) and each
+ * snippet is emitted as a first-class `prov:Entity` / `fabio:Excerpt` node
+ * with `prov:wasQuotedFrom` linking back to the cited work.
  */
 export function toJsonLdGraph(refs: readonly ReferenceNode[], baseOf?: (ref: ReferenceNode) => string | undefined): string {
-  const graph = refs.map((r) => {
-    const { "@context": _c, ...rest } = referenceToJsonLd(r);
-    if (baseOf === undefined) return rest;
-    const base = baseOf(r) ?? FOLIO_BASE;
+  const hasProv = refs.some((r) => Boolean(r.provNode || r.provSnippets?.length));
+  const resolveIris = (node: Record<string, unknown>, base: string) => {
     for (const k of REFERENCE_IRI_KEYS) {
-      const v = rest[k];
+      const v = node[k];
       if (typeof v !== "string") continue;
       try {
-        rest[k] = new URL(v, base).href;
+        node[k] = new URL(v, base).href;
       } catch {
         // Not resolvable as a URL reference: left as written.
       }
     }
-    return rest;
-  });
-  const { "@base": _b, ...unbased } = REFERENCE_CONTEXT;
-  return `${JSON.stringify({ "@context": baseOf === undefined ? REFERENCE_CONTEXT : unbased, "@graph": graph }, null, 2)}\n`;
+    if (Array.isArray(node["dcterms:hasPart"])) {
+      node["dcterms:hasPart"] = (node["dcterms:hasPart"] as unknown[]).map((v) => {
+        if (typeof v !== "string") return v;
+        try {
+          return new URL(v, base).href;
+        } catch {
+          return v;
+        }
+      });
+    }
+  };
+  const graph: Record<string, unknown>[] = [];
+  for (const r of refs) {
+    const { "@context": _c, ...rest } = referenceToJsonLd(r);
+    const base = baseOf !== undefined ? (baseOf(r) ?? FOLIO_BASE) : undefined;
+    if (base !== undefined) resolveIris(rest, base);
+    graph.push(rest);
+    for (const sn of r.provSnippets ?? []) {
+      const snNode = provSnippetToJsonLd(r, sn);
+      if (base !== undefined) resolveIris(snNode, base);
+      graph.push(snNode);
+    }
+  }
+  const baseCtx = hasProv ? PROV_REFERENCE_CONTEXT : REFERENCE_CONTEXT;
+  const { "@base": _b, ...unbased } = baseCtx;
+  return `${JSON.stringify({ "@context": baseOf === undefined ? baseCtx : unbased, "@graph": graph }, null, 2)}\n`;
 }
 
 // ── Reference → Dublin Core XML (via 7eak's renderDcXml) ─────────────────────
@@ -625,6 +827,12 @@ export function referenceToDublinCoreRecord(ref: ReferenceNode): DublinCoreRecor
   push("identifier", "uri", [ref.URL ?? (ref.DOI ? `https://doi.org/${ref.DOI}` : undefined)]);
   push("language", "iso", [ref.language]);
   push("description", "abstract", [ref.abstract], true);
+  if (ref.classifications) {
+    push("subject", "lcc", ref.classifications.lcc ?? []);
+    push("subject", "msc", ref.classifications.msc ?? []);
+    push("subject", "physh", ref.classifications.physh ?? []);
+    push("subject", "arxiv", ref.classifications.arxiv ?? []);
+  }
   push("type", undefined, [ref.type]);
   return {
     $schema: DUBLIN_CORE_SCHEMA_TAG,
@@ -766,13 +974,17 @@ export function libraryItemToReference(
   const author = authorsRaw ? authorsRawToNames(authorsRaw) : undefined;
 
   const doi = typeof meta.doi === "string" && meta.doi.trim() ? meta.doi.trim() : undefined;
-  const arxivObj = meta.arxiv;
+  const arxivObj = meta.arxiv as string | { id?: string | null; category?: string | null; date?: string | null } | null | undefined;
   const arxivId =
     typeof arxivObj === "string"
       ? arxivObj.trim() || undefined
       : typeof arxivObj?.id === "string" && arxivObj.id.trim()
         ? arxivObj.id.trim()
         : undefined;
+  const arxivCategory =
+    typeof arxivObj === "object" && arxivObj !== null && typeof arxivObj.category === "string" && arxivObj.category.trim()
+      ? arxivObj.category.trim()
+      : undefined;
   const arxivDate =
     typeof arxivObj === "object" && arxivObj !== null && typeof arxivObj.date === "string" && arxivObj.date.trim()
       ? arxivObj.date.trim()
@@ -821,6 +1033,20 @@ export function libraryItemToReference(
   if (arxivId) (ref as Record<string, unknown>).note = `arXiv:${arxivId}`;
   const more = upstreamSources.filter((s) => s.url !== sourceUrl);
   if (more.length) ref.sources = more;
+  const manifestCls = ReferenceClassificationsSchema.safeParse(manifest.classifications);
+  const cls: Record<string, string[]> = manifestCls.success ? { ...(manifestCls.data as Record<string, string[]>) } : {};
+  if (arxivCategory) {
+    const existing = Array.isArray(cls.arxiv) ? [...cls.arxiv] : [];
+    if (!existing.includes(arxivCategory)) existing.push(arxivCategory);
+    cls.arxiv = existing;
+  }
+  if (Object.keys(cls).length) ref.classifications = cls as ReferenceClassifications;
+  if (typeof manifest.isExternal === "boolean") ref.isExternal = manifest.isExternal;
+  if (typeof manifest.provNode === "string" && manifest.provNode.trim()) ref.provNode = manifest.provNode.trim();
+  if (Array.isArray(manifest.provSnippets)) {
+    const parsedSnippets = z.array(ProvSnippetSchema).safeParse(manifest.provSnippets);
+    if (parsedSnippets.success && parsedSnippets.data.length) ref.provSnippets = parsedSnippets.data;
+  }
   if (opts.derivedFrom) ref.derivedFrom = opts.derivedFrom;
   if (opts.heldAt) ref.heldAt = opts.heldAt;
   return ReferenceNodeSchema.parse(ref);
@@ -1036,6 +1262,43 @@ export function jsonLdToReferenceNode(raw: Record<string, unknown>): ReferenceNo
   }
   if (typeof out.heldAt !== "string" && typeof raw["dcterms:hasVersion"] === "string") {
     out.heldAt = raw["dcterms:hasVersion"];
+  }
+  if (out.classifications === undefined && Array.isArray(raw["dcterms:subject"])) {
+    const parsed = parseClassificationTags((raw["dcterms:subject"] as unknown[]).filter((x): x is string => typeof x === "string"));
+    if (parsed) out.classifications = parsed;
+  }
+  if (typeof out.provNode !== "string" && typeof raw["prov:hadPrimarySource"] === "string") {
+    out.provNode = raw["prov:hadPrimarySource"];
+  }
+  if (!Array.isArray(out.provSnippets) && Array.isArray(raw["dcterms:hasPart"])) {
+    const snips: ProvSnippet[] = [];
+    for (const part of raw["dcterms:hasPart"] as unknown[]) {
+      if (!part || typeof part !== "object") continue;
+      const p = part as Record<string, unknown>;
+      const id = typeof p["@id"] === "string" ? p["@id"] : undefined;
+      const claim = typeof p["dcterms:title"] === "string" ? p["dcterms:title"] : undefined;
+      const href = typeof p["dcterms:identifier"] === "string" ? p["dcterms:identifier"] : undefined;
+      if (!id || !claim || !href) continue;
+      const extent = typeof p["dcterms:extent"] === "string" ? p["dcterms:extent"] : "";
+      const mCtx = /±(\d+)\/(\d+)/.exec(extent);
+      const mPageRange = /pp\.\s*([^,]+)/.exec(extent);
+      const mPage = /\bp\.\s*(\d+)/.exec(extent);
+      const provVal = typeof p["prov:value"] === "string" && p["prov:value"].startsWith("sha256:") ? p["prov:value"].slice(7) : undefined;
+      snips.push({
+        id,
+        claim,
+        href,
+        ...(typeof p["dcterms:format"] === "string" ? { mediaType: p["dcterms:format"] } : {}),
+        ...(provVal ? { sha256: provVal } : {}),
+        ...(mPage ? { page: Number(mPage[1]) } : {}),
+        ...(mPageRange ? { pageRange: mPageRange[1]!.trim() } : {}),
+        ...(mCtx ? { contextParagraphs: [Number(mCtx[1]), Number(mCtx[2])] as [number, number] } : {}),
+        ...(extent.includes("margin-marked") ? { marked: true } : {}),
+        ...(typeof p["prov:wasQuotedFrom"] === "string" ? { provWasQuotedFrom: p["prov:wasQuotedFrom"] } : {}),
+        ...(typeof p["prov:hadPrimarySource"] === "string" ? { sourceUrl: p["prov:hadPrimarySource"] } : {}),
+      });
+    }
+    if (snips.length) out.provSnippets = snips;
   }
   return ReferenceNodeSchema.parse(out);
 }
