@@ -139006,6 +139006,243 @@
       "exported": false
     },
     {
+      "id": "schemas/reference.ts#ProvSnippet",
+      "name": "ProvSnippet",
+      "module": "schemas/reference.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/reference.ts#ProvSnippetSchema",
+      "name": "ProvSnippetSchema",
+      "module": "schemas/reference.ts",
+      "kind": "zod-object",
+      "doc": "A first-class W3C PROV fair-use source-document snippet entity attached to an",
+      "fields": [
+        {
+          "name": "id",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "KG node identifier / IRI for this snippet entity (e.g. `snippets/<ref>/<claim>`)."
+        },
+        {
+          "name": "claim",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Cited claim id (`<entry>#<kind>:<number>`)."
+        },
+        {
+          "name": "href",
+          "type": "z.string().min(1)",
+          "optional": false,
+          "array": false,
+          "card": "1..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Site-root path or safe URL of the cropped source-document snippet image."
+        },
+        {
+          "name": "mediaType",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "MIME type of the snippet asset (defaults to `image/png`)."
+        },
+        {
+          "name": "sha256",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "SHA-256 hex digest of the snippet image bytes (or source PDF fixity)."
+        },
+        {
+          "name": "page",
+          "type": "z.number().int().positive().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "number",
+          "links": {
+            "number": "https://zod.dev/api#numbers"
+          },
+          "doc": "1-based page number of the source PDF where the snippet was cropped."
+        },
+        {
+          "name": "pageRange",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Optional page range string (e.g. `\"12-13\"`)."
+        },
+        {
+          "name": "contextParagraphs",
+          "type": "z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "tuple",
+          "doc": "Number of surrounding paragraphs included before and after the cited statement (default standard `[2, 2]`)."
+        },
+        {
+          "name": "marked",
+          "type": "z.boolean().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "boolean",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          },
+          "doc": "Whether margin bars mark the cited statement among the surrounding paragraphs."
+        },
+        {
+          "name": "provWasQuotedFrom",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "W3C PROV `prov:wasQuotedFrom` IRI naming the source work (defaults to `references/<id>`)."
+        },
+        {
+          "name": "sourceUrl",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Canonical external source URL (DOI/arXiv landing page) for fair-use attribution."
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
+      "id": "schemas/reference.ts#ReferenceClassifications",
+      "name": "ReferenceClassifications",
+      "module": "schemas/reference.ts",
+      "kind": "type-alias",
+      "fields": [],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [],
+      "source": "typescript",
+      "exported": true
+    },
+    {
+      "id": "schemas/reference.ts#ReferenceClassificationsSchema",
+      "name": "ReferenceClassificationsSchema",
+      "module": "schemas/reference.ts",
+      "kind": "zod-object",
+      "doc": "Multi-scheme subject classifications attached to a reference node",
+      "fields": [
+        {
+          "name": "lcc",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "msc",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "physh",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        },
+        {
+          "name": "arxiv",
+          "type": "z.array(z.string().min(1)).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "string[]",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          }
+        }
+      ],
+      "extendsNames": [],
+      "values": [],
+      "refs": [],
+      "unresolved": [],
+      "external": [
+        "z"
+      ],
+      "source": "zod",
+      "exported": true
+    },
+    {
       "id": "schemas/reference.ts#ReferenceKeySchema",
       "name": "ReferenceKeySchema",
       "module": "schemas/reference.ts",
@@ -139267,6 +139504,48 @@
           "doc": "Every place the work can be read, beyond `URL`: alternates, mirrors, repository records. Not CSL."
         },
         {
+          "name": "classifications",
+          "type": "ReferenceClassificationsSchema.optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "ReferenceClassificationsSchema",
+          "doc": "Multi-scheme subject classifications (`LCC`, `MSC`, `PhySH`, `arXiv`)."
+        },
+        {
+          "name": "isExternal",
+          "type": "z.boolean().optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "boolean",
+          "links": {
+            "boolean": "https://zod.dev/api#booleans"
+          },
+          "doc": "Explicitly distinguishes external cited works (`true`) from author-owned folio works (`false`)."
+        },
+        {
+          "name": "provNode",
+          "type": "z.string().min(1).optional()",
+          "optional": true,
+          "array": false,
+          "card": "0..1",
+          "utype": "string",
+          "links": {
+            "string": "https://zod.dev/api#strings"
+          },
+          "doc": "Path or IRI to the reference's W3C PROV provenance record (`.prov.jsonld`)."
+        },
+        {
+          "name": "provSnippets",
+          "type": "z.array(ProvSnippetSchema).optional()",
+          "optional": true,
+          "array": true,
+          "card": "0..*",
+          "utype": "ProvSnippetSchema[]",
+          "doc": "First-class W3C PROV fair-use source-document PDF snippet records (`±2` surrounding paragraphs)."
+        },
+        {
           "name": "nodeKind",
           "type": "z.string().min(1).optional()",
           "optional": true,
@@ -139296,6 +139575,8 @@
       "refs": [
         "schemas/reference.ts#CslDateSchema",
         "schemas/reference.ts#CslNameSchema",
+        "schemas/reference.ts#ProvSnippetSchema",
+        "schemas/reference.ts#ReferenceClassificationsSchema",
         "schemas/reference.ts#ReferenceKeySchema",
         "schemas/reference.ts#ReferenceProvenanceSchema",
         "schemas/reference.ts#ReferenceSourceSchema"
@@ -166507,6 +166788,22 @@
       "kind": "field",
       "optional": true,
       "array": true
+    },
+    {
+      "from": "schemas/reference.ts#ReferenceNodeSchema",
+      "to": "schemas/reference.ts#ProvSnippetSchema",
+      "via": "provSnippets",
+      "kind": "field",
+      "optional": true,
+      "array": true
+    },
+    {
+      "from": "schemas/reference.ts#ReferenceNodeSchema",
+      "to": "schemas/reference.ts#ReferenceClassificationsSchema",
+      "via": "classifications",
+      "kind": "field",
+      "optional": true,
+      "array": false
     },
     {
       "from": "schemas/reference.ts#ReferenceNodeSchema",

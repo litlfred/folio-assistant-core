@@ -124,7 +124,7 @@
 
 <link rel="stylesheet" href="../../../../assets/css/navbar.css"><script src="../../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../../assets/page-layout.css" data-fa-page-layout><script src="../../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../../.."></head>
 
-<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/realisation-layers.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#the-three-layers","label":"The three layers"},{"href":"#what-a-producer-writes","label":"What a producer writes"},{"href":"#the-excerpt-and-the-snapshot-are-for-identification","label":"The excerpt and the snapshot are for identification"},{"href":"#where-the-reader-sees-it","label":"Where the reader sees it"},{"href":"#the-source-beside-it-the-view-panel","label":"The source beside it: the view panel"},{"href":"#steps","label":"Steps"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/realisation-layers.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#the-three-layers","label":"The three layers"},{"href":"#what-a-producer-writes","label":"What a producer writes"},{"href":"#the-excerpt-and-the-w3c-prov-fair-use-snapshot-2-paragraphs","label":"The excerpt and the W3C PROV fair-use snapshot (±2 paragraphs)"},{"href":"#where-the-reader-sees-it","label":"Where the reader sees it"},{"href":"#the-source-beside-it-the-view-panel","label":"The source beside it: the view panel"},{"href":"#steps","label":"Steps"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
   <a class="skip-to-main" href="#main-content">Skip to main content</a>
   <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
   <symbol id="svg-link" viewBox="0 0 24 24">
@@ -305,17 +305,28 @@ formalises or cites it yet”</em>.</p>
 
 <p>One file per library entry, <code class="language-plaintext highlighter-rouge">library-realisation/v1</code>
 (cat-harness-tools <code class="language-plaintext highlighter-rouge">schemas/library/library-realisation.ts</code>), at
-<code class="language-plaintext highlighter-rouge">&lt;site&gt;/assets/library/realisations/&lt;entry id&gt;.json</code>:</p>
+<code class="language-plaintext highlighter-rouge">&lt;site&gt;/assets/library/realisations/&lt;entry id&gt;.json</code>, plus a site-wide rollup
+at <code class="language-plaintext highlighter-rouge">&lt;site&gt;/assets/library/realisations/index.json</code>:</p>
 
 <ul>
   <li>each <strong>statement</strong>: its claim id (<code class="language-plaintext highlighter-rouge">&lt;entry&gt;#&lt;kind&gt;:&lt;number&gt;</code>, the source’s
 own number, which may be a Roman numeral or a letter), its section and
 pages, the entry block it was extracted to, an <strong>excerpt</strong> of the
-source’s text, and a <strong>snapshot</strong>: the statement as printed, a PNG cropped
-from its page;</li>
+source’s text, and a <strong>W3C PROV fair-use PDF snapshot</strong>: an actual cropped
+source-document PNG with the surrounding two paragraphs in each direction
+(<code class="language-plaintext highlighter-rouge">±2 paragraphs</code>), recorded in the knowledge graph as a <code class="language-plaintext highlighter-rouge">prov:Entity</code> /
+<code class="language-plaintext highlighter-rouge">fabio:Excerpt</code> linked via <code class="language-plaintext highlighter-rouge">prov:wasQuotedFrom</code> back to the external source;</li>
   <li>each <strong>realisation</strong> of it: layer, form (<code class="language-plaintext highlighter-rouge">lean</code>, <code class="language-plaintext highlighter-rouge">dmn</code>, <code class="language-plaintext highlighter-rouge">cql</code>), name,
 status, its page on the site, its L2 reading, and the folio blocks that
-<strong>formalise</strong> it or <strong>cite</strong> it, each with its page.</li>
+<strong>formalise</strong> it or <strong>cite</strong> it, each with its page;</li>
+  <li>in <strong><code class="language-plaintext highlighter-rouge">assets/library/realisations/index.json</code></strong>: a per-paper summary
+combining Lean formalisation counts (<code class="language-plaintext highlighter-rouge">proved</code>, <code class="language-plaintext highlighter-rouge">stated</code>, <code class="language-plaintext highlighter-rouge">defect</code>), direct
+links to the dedicated <strong><code class="language-plaintext highlighter-rouge">∀ Full Lean Package</code></strong> and consolidated per-paper
+<strong>UML</strong> (<code class="language-plaintext highlighter-rouge">Paper Lean API UML</code> and <code class="language-plaintext highlighter-rouge">Content-Graph Block UML</code>), subject
+classifications (<code class="language-plaintext highlighter-rouge">LCC</code>/<code class="language-plaintext highlighter-rouge">MSC</code>/<code class="language-plaintext highlighter-rouge">PhySH</code>/<code class="language-plaintext highlighter-rouge">arXiv</code>), and W3C PROV <code class="language-plaintext highlighter-rouge">±2</code>-paragraph
+fair-use PDF snippet pointers for the Bibliography viewer and reader RHS
+citation panel (sites without Lean or realisations omit <code class="language-plaintext highlighter-rouge">index.json</code>, and
+the viewers fall back gracefully on 404).</li>
 </ul>
 
 <div class="table-wrapper"><table>
@@ -339,10 +350,10 @@ status, its page on the site, its L2 reading, and the folio blocks that
 
 <p>Links in the file are site-root routes, so one file is right on every page
 that reads it. Nothing in it names a content type the viewer must know.</p>
-<h2 id="the-excerpt-and-the-snapshot-are-for-identification">
+<h2 id="the-excerpt-and-the-w3c-prov-fair-use-snapshot-2-paragraphs">
   
   
-    <a href="#the-excerpt-and-the-snapshot-are-for-identification" class="anchor-heading" aria-labelledby="the-excerpt-and-the-snapshot-are-for-identification"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> The excerpt and the snapshot are for identification
+    <a href="#the-excerpt-and-the-w3c-prov-fair-use-snapshot-2-paragraphs" class="anchor-heading" aria-labelledby="the-excerpt-and-the-w3c-prov-fair-use-snapshot-2-paragraphs"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> The excerpt and the W3C PROV fair-use snapshot (<code class="language-plaintext highlighter-rouge">±2 paragraphs</code>)
   
   
 </h2>
@@ -354,19 +365,26 @@ said to be an excerpt. It is never the source’s full text, and an entry
 whose text the site withholds for rights reasons shows no excerpt. The
 source itself is reached through the entry’s page and its view panel.</p>
 
-<p>The <strong>snapshot</strong> shows the same statement as printed, because a formula
-seldom survives text extraction. It is cropped to that one statement on one
-page, with about five lines of the page above and below it for its setting
-(as <code class="language-plaintext highlighter-rouge">grep -B 5 -A 5</code> shows a match) and bars in both margins marking the
-statement’s own lines. The statement never takes more than half the page’s
-height (a longer one is cut, and said to be), and the whole never more than
-70% of it: the context gives way first. Where the statement cannot be found on the page with confidence
-there is no snapshot, since a wrong crop would show another result under this
-one’s name. Only a statement with an excerpt gets one, so a withheld entry
-shows neither. The producer crops from a PDF the library holds, or from the
-entry’s open-access copy. Owner, 2026-11-29: <em>“i also want to see png
-snapshot from sourc”</em>, and <em>“make the snapshot bigger… need to see statement
-close a bit of content. equvlaent of grep -A 5 -B 5 or so”</em>.</p>
+<p>The <strong>W3C PROV fair-use snapshot</strong> is an actual cropped image from the
+external source document, stored in the knowledge graph as part of W3C PROV
+(<code class="language-plaintext highlighter-rouge">provSnippets[]</code> on <code class="language-plaintext highlighter-rouge">folio-reference/v1</code>, emitting <code class="language-plaintext highlighter-rouge">prov:Entity</code> /
+<code class="language-plaintext highlighter-rouge">fabio:Excerpt</code> nodes with <code class="language-plaintext highlighter-rouge">prov:wasQuotedFrom</code>, <code class="language-plaintext highlighter-rouge">dcterms:extent</code> /
+<code class="language-plaintext highlighter-rouge">contextParagraphs: [2, 2]</code>, page locator, SHA-256 fixity, and attribution
+back to the original DOI/arXiv). Because mathematical notation and figures
+seldom survive text extraction, the crop captures the cited statement
+together with the <strong>surrounding two paragraphs in each direction (<code class="language-plaintext highlighter-rouge">±2
+paragraphs</code>)</strong> so a reader has full local context, with <strong>gold margin bars</strong>
+marking the cited statement’s own lines. Where the statement cannot be found
+on the page with confidence there is no snapshot, since a wrong crop would
+show another result under this one’s name. Only a statement with an excerpt
+gets one, so a withheld entry shows neither. The producer crops from a PDF
+the library holds, or from the entry’s open-access copy, and attributes every
+snippet directly to its W3C PROV KG node and original external source.
+Owner, 2026-12-31: <em>“snippets should be in the KG as part of PROV. they
+should be actual snippets from source documents with the surrounding two
+paragraphs in each direction”</em> and <em>“those snippets should also be available
+when the user is reading the paper and there is a citation… on the RHS
+popup panel w/ biblio data should show the snippet. (also lean + uml)”</em>.</p>
 <h2 id="where-the-reader-sees-it">
   
   
@@ -389,16 +407,23 @@ close a bit of content. equvlaent of grep -A 5 -B 5 or so”</em>.</p>
       <td>a “Formal and computable forms” section above the document, and an <code class="language-plaintext highlighter-rouge">L3</code> badge on each realised statement’s row</td>
     </tr>
     <tr>
-      <td>the bibliography’s reference page</td>
-      <td>the same statements, under the reference’s sources, when the reference has a library copy</td>
+      <td>the bibliography index &amp; reference pages</td>
+      <td>classification chips (<code class="language-plaintext highlighter-rouge">LCC</code>/<code class="language-plaintext highlighter-rouge">MSC</code>/<code class="language-plaintext highlighter-rouge">PhySH</code>/<code class="language-plaintext highlighter-rouge">arXiv</code>), inline W3C PROV <code class="language-plaintext highlighter-rouge">±2</code>-paragraph fair-use PDF snippet(s) with gold margin bars and PROV/source attribution, <code class="language-plaintext highlighter-rouge">Only papers with Lean</code> / <code class="language-plaintext highlighter-rouge">Dedicated Lean Package</code> / <code class="language-plaintext highlighter-rouge">External · PROV PDF Snippet</code> filters, <code class="language-plaintext highlighter-rouge">∀ Full Lean Package ↗</code>, per-paper UML links, and realised L1/L2/L3 statements</td>
+    </tr>
+    <tr>
+      <td>the paper-reading RHS citation popup panel</td>
+      <td>clicking any in-paper citation (<code class="language-plaintext highlighter-rouge">span.cite</code>) or opening ⋮ → 📖 References lazy-fetches and displays the bibliographic record together with its KG PROV <code class="language-plaintext highlighter-rouge">±2</code>-paragraph fair-use PDF snippet(s), Lean 4 formalisations &amp; status badges + <code class="language-plaintext highlighter-rouge">∀ Full Lean Package ↗</code>, consolidated per-paper UML links/preview (<code class="language-plaintext highlighter-rouge">Paper Lean API UML</code> + <code class="language-plaintext highlighter-rouge">Content-Graph Block UML</code>), and subject classification chips</td>
     </tr>
   </tbody>
 </table></div>
 
-<p>Both draw with the same code (cat-harness-tools
-<code class="language-plaintext highlighter-rouge">scripts/lib/library-realisation-view.ts</code>). An entry with no file shows
-nothing; a file that could not be read says so, because “not realised yet”
-and “could not read” must never look the same.</p>
+<p>Both the library entry and reference detail view draw realised statements
+with the same code (cat-harness-tools <code class="language-plaintext highlighter-rouge">scripts/lib/library-realisation-view.ts</code>),
+and the bibliography and paper-reading RHS panel (<code class="language-plaintext highlighter-rouge">scripts/bib-review.client.js</code>)
+read the same <code class="language-plaintext highlighter-rouge">assets/library/realisations/index.json</code> + <code class="language-plaintext highlighter-rouge">&lt;entry id&gt;.json</code>
+contract. An entry with no file shows nothing; a file that could not be read
+says so, because “not realised yet” and “could not read” must never look the
+same.</p>
 <h2 id="the-source-beside-it-the-view-panel">
   
   
@@ -439,10 +464,14 @@ are the figure’s branches.</li>
   <li><strong>Write the L3 form</strong> and link it to the statement. It starts as
 <code class="language-plaintext highlighter-rouge">stated</code> (a named hypothesis, a draft table) and ends <code class="language-plaintext highlighter-rouge">proved</code>
 (<code class="language-plaintext highlighter-rouge">validated</code>). A <code class="language-plaintext highlighter-rouge">sorry</code> or an <code class="language-plaintext highlighter-rouge">axiom</code> is a <code class="language-plaintext highlighter-rouge">defect</code>, not a statement.</li>
-  <li><strong>Produce the file</strong> at site build, after the library pages, with each
-statement’s snapshot cropped from its source page.</li>
-  <li><strong>Check the pages</strong>: the entry shows the statement with all three layers,
-each form links to its page and to the blocks that use it.</li>
+  <li><strong>Attach KG PROV <code class="language-plaintext highlighter-rouge">±2</code>-paragraph snippets and produce the rollup</strong> at site
+build, after the library pages: crop each cited external statement with
+two surrounding paragraphs in each direction (<code class="language-plaintext highlighter-rouge">contextParagraphs: [2, 2]</code>,
+gold margin bars), emit its <code class="language-plaintext highlighter-rouge">prov:Entity</code> / <code class="language-plaintext highlighter-rouge">prov:wasQuotedFrom</code> KG node,
+and write <code class="language-plaintext highlighter-rouge">&lt;entry id&gt;.json</code> plus <code class="language-plaintext highlighter-rouge">assets/library/realisations/index.json</code>.</li>
+  <li><strong>Check the pages</strong>: the library entry, the Bibliography viewer, and the
+paper-reading RHS citation popup panel all show the PROV snippet, L1/L2/L3
+forms, <code class="language-plaintext highlighter-rouge">∀ Full Lean Package ↗</code>, per-paper UML, and links to citing blocks.</li>
 </ol>
 
           

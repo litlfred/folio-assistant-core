@@ -327,19 +327,19 @@
       <td><a id="step-Task_Produce"></a><strong>Produce the realisation file</strong><br /><code class="language-plaintext highlighter-rouge">Task_Produce</code></td>
       <td>Ingestion Engine (agent, runs unattended)</td>
       <td><a href="../../../en/cat-harness/processes/skills/realisation-layers.html"><code class="language-plaintext highlighter-rouge">realisation-layers</code></a></td>
-      <td>At site build, after the library pages, the content type’s producer writes library-realisation/v1, one file per entry: each statement’s excerpt (L1), its forms with their L2 reading and status, and the folio blocks that formalise or cite them. For Lean: folio-assistant-sci cited-result-audit.py –realisations.</td>
+      <td>At site build, after the library pages, the content type’s producer writes library-realisation/v1, one file per entry plus the site-wide assets/library/realisations/index.json rollup: each statement’s excerpt (L1), its KG W3C PROV fair-use PDF snippet (prov:Entity / prov:wasQuotedFrom, cropped from the external source with ±2 surrounding paragraphs in each direction and gold margin bars), its forms with their L2 reading and status, direct Full Lean Package and per-paper UML links, and the folio blocks that formalise or cite them. For Lean: folio-assistant-sci cited-result-audit.py –realisations.</td>
     </tr>
     <tr>
       <td><a id="step-Task_Show"></a><strong>Show L1, L2, L3 on the entry and reference pages</strong><br /><code class="language-plaintext highlighter-rouge">Task_Show</code></td>
       <td>Ingestion Engine (agent, runs unattended)</td>
       <td><a href="../../../en/cat-harness/processes/skills/realisation-layers.html"><code class="language-plaintext highlighter-rouge">realisation-layers</code></a></td>
-      <td>The library entry’s page and the bibliography’s reference page draw the file with one shared view, beside the source’s closed view panel (held, open-licence or open-access copies, tried in order as mirrors).</td>
+      <td>The library entry’s page, the Bibliography viewer (with Lean/Dedicated-Package/External-PROV filters), and the paper-reading RHS citation popup panel (on citation click or ⋮ → References) draw the realisations, KG PROV ±2-paragraph fair-use PDF snippets, Full Lean Package link, per-paper UML links/preview, and subject classifications from the shared index.json and entry JSON files beside the source’s closed PDF view panel.</td>
     </tr>
     <tr>
       <td><a id="step-Task_Check"></a><strong>Check each form links to its page and users</strong><br /><code class="language-plaintext highlighter-rouge">Task_Check</code></td>
       <td>Ingestion Engine (agent, runs unattended)</td>
       <td><a href="../../../en/cat-harness/processes/skills/realisation-layers.html"><code class="language-plaintext highlighter-rouge">realisation-layers</code></a></td>
-      <td>Every form links to its own page and to the blocks that use it; a form no block uses says so. A missing layer is shown as missing, never filled in.</td>
+      <td>Every form links to its own page, its Full Lean Package / per-paper UML when present, and to the blocks that use it; every external cited paper’s PROV snippet carries ±2 surrounding paragraphs, W3C PROV attribution (prov:wasQuotedFrom), and original source DOI/arXiv. A form no block uses says so, and a missing layer is shown as missing, never filled in.</td>
     </tr>
   </tbody>
 </table></div>

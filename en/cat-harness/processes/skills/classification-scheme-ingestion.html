@@ -478,7 +478,33 @@ memory or an older outline. Write it beside the number where a person will
 read it (a README, a module docstring).</li>
   <li><strong>In a Dublin Core record</strong>, LCC numbers go in <code class="language-plaintext highlighter-rouge">dc.subject.lcc</code>, which the
 renderer types as members of DCMI’s <code class="language-plaintext highlighter-rouge">dcterms:LCC</code> encoding scheme
-(<code class="language-plaintext highlighter-rouge">schemas/dublin-core-render.ts</code>); MeSH stays in <code class="language-plaintext highlighter-rouge">dc.subject.mesh</code>.</li>
+(<code class="language-plaintext highlighter-rouge">schemas/dublin-core-render.ts</code>); MSC, PhySH and arXiv go in
+<code class="language-plaintext highlighter-rouge">dc.subject.msc</code>, <code class="language-plaintext highlighter-rouge">dc.subject.physh</code> and <code class="language-plaintext highlighter-rouge">dc.subject.arxiv</code>; MeSH stays in
+<code class="language-plaintext highlighter-rouge">dc.subject.mesh</code>.</li>
+  <li><strong>In a <code class="language-plaintext highlighter-rouge">folio-reference/v1</code> node</strong> (<code class="language-plaintext highlighter-rouge">schemas/reference.ts</code>), multi-scheme
+subject codes are carried in <code class="language-plaintext highlighter-rouge">classifications: { lcc?, msc?, physh?,
+arxiv? }</code>. The exporters preserve them across BibTeX (<code class="language-plaintext highlighter-rouge">keywords</code>), RIS
+(<code class="language-plaintext highlighter-rouge">KW</code>), CSL-JSON (<code class="language-plaintext highlighter-rouge">keyword</code>), Dublin Core (<code class="language-plaintext highlighter-rouge">dc.subject.&lt;scheme&gt;</code>), and
+JSON-LD (<code class="language-plaintext highlighter-rouge">dcterms:subject</code>).</li>
+  <li><strong>In the Bibliography UI</strong> (<code class="language-plaintext highlighter-rouge">scripts/bibliography-search.ts</code>,
+<code class="language-plaintext highlighter-rouge">scripts/bibliography-page.ts</code>), ingested classification schemes (such as
+<code class="language-plaintext highlighter-rouge">linked-data/lcc/printed-class-q-2024/classification-scheme.json</code> /
+<code class="language-plaintext highlighter-rouge">library/corpus/lcc-class-q-2024/classification-scheme.json</code>) together with
+all present MSC, PhySH and arXiv codes power the <strong>Classification Search</strong>
+typeahead combobox:
+    <ul>
+      <li>typing any code or subject keyword (accent-folded, e.g. <code class="language-plaintext highlighter-rouge">QA612</code>, <code class="language-plaintext highlighter-rouge">57K32</code>,
+<code class="language-plaintext highlighter-rouge">QC174.52</code>, <code class="language-plaintext highlighter-rouge">hep-th</code>, <code class="language-plaintext highlighter-rouge">knots</code>, <code class="language-plaintext highlighter-rouge">hyperbolic</code>, <code class="language-plaintext highlighter-rouge">Gröbner</code>) shows live
+autocomplete suggestions with paper counts;</li>
+      <li>selecting a suggestion or pressing <code class="language-plaintext highlighter-rouge">Enter</code> adds a removable filter pill
+with <strong>prefix matching</strong> (<code class="language-plaintext highlighter-rouge">LCC:QA612</code> matches <code class="language-plaintext highlighter-rouge">QA612.23</code>, bare <code class="language-plaintext highlighter-rouge">57K</code>
+matches <code class="language-plaintext highlighter-rouge">MSC:57K32</code>);</li>
+      <li>an <strong>Any (OR) / All (AND)</strong> toggle switches multi-pill combination logic;</li>
+      <li>an inline <strong><code class="language-plaintext highlighter-rouge">? Instructions</code></strong> panel beside the input documents syntax
+and prefix matching, and clicking any classification chip on a paper card
+adds it to the active filter immediately.</li>
+    </ul>
+  </li>
   <li><strong>A Lean library</strong> records its classification per package and per area in
 the package’s document, and per module in its module docstring
 (<code class="language-plaintext highlighter-rouge">Classification:</code> then one <code class="language-plaintext highlighter-rouge">LCC &lt;number&gt; (&lt;heading path&gt;)</code> line each).

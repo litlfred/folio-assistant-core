@@ -268,12 +268,16 @@ loads nothing until it is used.</p>
   </thead>
   <tbody>
     <tr>
+      <td>clicking an in-paper citation (<code class="language-plaintext highlighter-rouge">span.cite</code>)</td>
+      <td>opens the block’s RHS <strong>📖 References</strong> side panel directly to that source’s card (unmodified left click; Ctrl/Cmd/middle-click still opens the reference’s own page)</td>
+    </tr>
+    <tr>
       <td>a block’s ⋮</td>
       <td>a 📚 badge when the block cites sources, with their count; green when every one is adjudicated as supporting, red when one is disputed or not supporting, violet otherwise</td>
     </tr>
     <tr>
-      <td>⋮ → 📚 References, under each reference</td>
-      <td>its review status (✓ person, 🤖 agent, ✓🤖 both, … proposed, 💬 feedback only) with the reviews behind it; its provenance (page and passage); <strong>📄 View the PDF</strong> (at the passage when there is one: pdf.js’s own search highlights it); <strong>📍 Use the highlighted passage</strong>; <strong>⚖ Review this reference</strong></td>
+      <td>⋮ → 📚 References (RHS popup panel), under each reference</td>
+      <td>its bibliographic entry, subject classification chips (<code class="language-plaintext highlighter-rouge">LCC</code>/<code class="language-plaintext highlighter-rouge">MSC</code>/<code class="language-plaintext highlighter-rouge">PhySH</code>/<code class="language-plaintext highlighter-rouge">arXiv</code>), <strong>KG W3C PROV fair-use PDF snippet(s)</strong> (<code class="language-plaintext highlighter-rouge">±2</code> surrounding paragraphs in each direction, gold margin bars on the cited statement, page locator, W3C PROV KG node link, and DOI/arXiv attribution), <strong>Lean 4 formalisations &amp; status badges</strong> (<code class="language-plaintext highlighter-rouge">proved</code>/<code class="language-plaintext highlighter-rouge">stated</code>/<code class="language-plaintext highlighter-rouge">errata</code>, clickable L3 declarations, and <strong><code class="language-plaintext highlighter-rouge">∀ Full Lean Package ↗</code></strong>), consolidated <strong>per-paper UML</strong> links/preview (<code class="language-plaintext highlighter-rouge">Paper Lean API UML</code> + <code class="language-plaintext highlighter-rouge">Content-Graph Block UML</code>), its review status (✓ person, 🤖 agent, ✓🤖 both, … proposed, 💬 feedback only), its provenance locator, <strong>📄 View the PDF</strong>, <strong>📍 Use the highlighted passage</strong>, and <strong>⚖ Review this reference</strong></td>
     </tr>
     <tr>
       <td>the end of the pane</td>
@@ -286,9 +290,18 @@ loads nothing until it is used.</p>
   </tbody>
 </table></div>
 
-<p><strong>Provenance is a locator, not a copy (fair use).</strong> Select the passage in
-the viewer (a held copy or an open-access mirror the bibliography entry
-names) and press <em>Use the highlighted passage</em>. What goes into the review:</p>
+<p><strong>Fair-use KG PROV snippets (<code class="language-plaintext highlighter-rouge">±2 paragraphs</code>) &amp; provenance locators.</strong>
+External cited papers (<code class="language-plaintext highlighter-rouge">isExternal: true</code>) attach actual cropped
+source-document PDF snippets in the knowledge graph as W3C PROV
+(<code class="language-plaintext highlighter-rouge">prov:Entity</code> / <code class="language-plaintext highlighter-rouge">prov:wasQuotedFrom</code>, <code class="language-plaintext highlighter-rouge">provSnippets[]</code> on
+<code class="language-plaintext highlighter-rouge">folio-reference/v1</code> and <code class="language-plaintext highlighter-rouge">assets/library/realisations/index.json</code> /
+<code class="language-plaintext highlighter-rouge">&lt;key&gt;.json</code>) capturing the cited statement with <strong>two surrounding paragraphs
+in each direction (<code class="language-plaintext highlighter-rouge">contextParagraphs: [2, 2]</code>)</strong> and gold margin bars. When
+reviewing a citation in the RHS panel, check that the external paper carries
+valid subject classification codes (<code class="language-plaintext highlighter-rouge">LCC</code>/<code class="language-plaintext highlighter-rouge">MSC</code>/<code class="language-plaintext highlighter-rouge">PhySH</code>/<code class="language-plaintext highlighter-rouge">arXiv</code>) and an
+accurate KG PROV <code class="language-plaintext highlighter-rouge">±2</code>-paragraph snippet (or record a new passage locator by
+selecting the passage in the viewer and pressing <em>Use the highlighted
+passage</em>). What goes into a review locator:</p>
 
 <div class="table-wrapper"><table>
   <thead>

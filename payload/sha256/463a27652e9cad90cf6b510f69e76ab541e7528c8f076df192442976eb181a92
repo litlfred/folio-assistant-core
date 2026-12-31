@@ -78,11 +78,27 @@ For each failing reference, the agent should:
    not yet scanned (e.g., a comment, a proof sketch).  If genuinely
    orphaned, flag for author review — do NOT delete without consent.
 
-5. **Missing screenshot**: For references where the cited result
-   (theorem, figure, table) is critical to the project's argument,
-   capture a screenshot of the relevant page/result and save it to
-   `content/bib-qa-images/<refid>.png` (or `.jpg`, `.pdf`).
-   Multiple images: `<refid>-1.png`, `<refid>-2.png`.
+5. **Missing KG W3C PROV fair-use PDF snippet (`±2 paragraphs`)**: For
+   external cited papers (`isExternal: true`) where a cited statement
+   (theorem, equation, figure, table) supports the folio's argument,
+   verify that `provSnippets[]` on the `folio-reference/v1` node (and its
+   W3C PROV KG node `provNode` / `prov:wasQuotedFrom`) attaches an actual
+   cropped source-document PNG capturing the cited statement with the
+   **surrounding two paragraphs in each direction (`contextParagraphs:
+   [2, 2]`)**, gold margin bars marking the cited lines (`marked: true`),
+   page locator, SHA-256 fixity, and attribution back to the external
+   DOI/arXiv. Legacy screenshots remain supported in
+   `content/bib-qa-images/<refid>.png`, but new theorem-citing external
+   entries MUST record KG PROV snippets so both the Bibliography viewer
+   and the paper-reading RHS citation popup panel render them alongside
+   Lean formalisations and per-paper UML.
+
+6. **Missing or invalid subject classifications (`LCC` / `MSC` / `PhySH` /
+   `arXiv`)**: Verify every catalogued reference carries valid scheme codes
+   in `classifications.{lcc,msc,physh,arxiv}` checked against the held
+   classification schedule (skill `classification-scheme-ingestion`), so
+   the Bibliography classification typeahead combobox and RHS citation
+   panel classify the work accurately.
 
 ### 4. Re-run and verify
 
@@ -90,7 +106,9 @@ For each failing reference, the agent should:
 cd content && bun run pipeline/bib-qa.ts --check-urls
 ```
 
-Screenshots are optional for non-critical references.
+Screenshots are optional for non-critical references; KG PROV `±2`-paragraph
+fair-use snippets and subject classifications are checked for every external
+cited work supporting a formal or empirical claim.
 
 ## File Layout
 
