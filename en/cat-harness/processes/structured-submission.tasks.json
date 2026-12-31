@@ -99,7 +99,17 @@
      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "submission-transport",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-transport",
+    "title": "Submission transport",
+    "skills": [
+     {
+      "name": "structured-submission",
+      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
+     }
+    ]
+   }
   },
   "Task_ReadBack": {
    "id": "Task_ReadBack",
@@ -114,7 +124,21 @@
      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "submission-recorder",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-recorder",
+    "title": "Submission recorder",
+    "skills": [
+     {
+      "name": "bib-review",
+      "href": "../../../en/cat-harness/processes/skills/bib-review.html"
+     },
+     {
+      "name": "structured-submission",
+      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
+     }
+    ]
+   }
   },
   "Task_Handover": {
    "id": "Task_Handover",
@@ -129,7 +153,21 @@
      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "submission-recorder",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-recorder",
+    "title": "Submission recorder",
+    "skills": [
+     {
+      "name": "bib-review",
+      "href": "../../../en/cat-harness/processes/skills/bib-review.html"
+     },
+     {
+      "name": "structured-submission",
+      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
+     }
+    ]
+   }
   }
  }
 }

@@ -126,7 +126,17 @@
      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Full": {
    "id": "Task_Full",
@@ -151,7 +161,17 @@
      ]
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Referenced": {
    "id": "Task_Referenced",
@@ -166,7 +186,17 @@
      "href": "../../../en/cat-harness/processes/skills/document-intake.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Hold": {
    "id": "Task_Hold",
@@ -181,7 +211,17 @@
      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "private-store-owner",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-private-store-owner",
+    "title": "Private store owner",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Pointer": {
    "id": "Task_Pointer",
@@ -196,7 +236,17 @@
      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Check": {
    "id": "Task_Check",
@@ -211,7 +261,17 @@
      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "private-store-check",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-private-store-check",
+    "title": "Private store check",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Locate": {
    "id": "Task_Locate",
@@ -226,7 +286,17 @@
      "href": "../../../en/cat-harness/processes/skills/bib-review.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_State": {
    "id": "Task_State",
@@ -241,7 +311,17 @@
      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   },
   "Task_Record": {
    "id": "Task_Record",
@@ -256,7 +336,17 @@
      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "library-curator",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator",
+    "title": "Library curator",
+    "skills": [
+     {
+      "name": "private-document-store",
+      "href": "../../../en/cat-harness/processes/skills/private-document-store.html"
+     }
+    ]
+   }
   }
  }
 }

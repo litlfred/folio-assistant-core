@@ -218,7 +218,21 @@
      "href": "../../../en/cat-harness/processes/skills/bib-review.html"
     }
    ],
-   "binding": "dangling"
+   "role": {
+    "name": "submission-recorder",
+    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-recorder",
+    "title": "Submission recorder",
+    "skills": [
+     {
+      "name": "bib-review",
+      "href": "../../../en/cat-harness/processes/skills/bib-review.html"
+     },
+     {
+      "name": "structured-submission",
+      "href": "../../../en/cat-harness/processes/skills/structured-submission.html"
+     }
+    ]
+   }
   },
   "Call_Adjudicate": {
    "id": "Call_Adjudicate",

@@ -290,7 +290,7 @@ and the decision itself, are the gate.</p>
     
 
 <p>Where a gateway carries <code class="language-plaintext highlighter-rouge">&lt;cat-harness.processes:decision/&gt;</code>, pass the <strong>facts</strong> — e.g.
-<code class="language-plaintext highlighter-rouge">{ failCritical: 0, failMajor: 2 }</code> from <code class="language-plaintext highlighter-rouge">qa_sweep</code> totals — and let the DMN
+<code class="language-plaintext highlighter-rouge">{ failCritical: 0, failMajor: 2, unknown: 0, missing: 0 }</code> from <code class="language-plaintext highlighter-rouge">qa_sweep</code> totals — and let the DMN
 table return the branch. <code class="language-plaintext highlighter-rouge">workflow_complete</code> refuses a hand-supplied <code class="language-plaintext highlighter-rouge">outcome</code>
 at such a gateway.</p>
 

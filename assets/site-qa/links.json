@@ -1,6 +1,6 @@
 {
  "$schema": "site-link-report/v1",
- "pages": 3159,
+ "pages": 3189,
  "unresolved": [
   {
    "page": "en/cat-harness/processes/authoring-a-document.html",
@@ -279,6 +279,18 @@
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-ingestion-agent"
   },
   {
+   "page": "en/cat-harness/processes/private-document-store.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-library-curator"
+  },
+  {
+   "page": "en/cat-harness/processes/private-document-store.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-private-store-check"
+  },
+  {
+   "page": "en/cat-harness/processes/private-document-store.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-private-store-owner"
+  },
+  {
    "page": "en/cat-harness/processes/public-comment-change.html",
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-author"
   },
@@ -339,12 +351,24 @@
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-feedback-provider"
   },
   {
+   "page": "en/cat-harness/processes/reference-adjudication.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-recorder"
+  },
+  {
    "page": "en/cat-harness/processes/review-log-watch.html",
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-authoring-agent"
   },
   {
    "page": "en/cat-harness/processes/structured-submission.html",
    "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-cat-harness-scenarios-roles-json-feedback-provider"
+  },
+  {
+   "page": "en/cat-harness/processes/structured-submission.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-recorder"
+  },
+  {
+   "page": "en/cat-harness/processes/structured-submission.html",
+   "href": "../../../cat-harness/auto-docs/index/roles/index.html#a-scenarios-roles-json-submission-transport"
   },
   {
    "page": "en/cat-harness/processes/visual-business-diagram.html",
