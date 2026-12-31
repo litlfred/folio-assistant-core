@@ -14,6 +14,7 @@ export default toolFactory((t) =>
         { name: "command", schema: t("Slug"), required: true, arg: { positional: 0 }, description: "`apply`, `summary` or `check`." },
         { name: "root", schema: t("RepoPath"), required: false, arg: { flag: "--root" }, description: "The folio's root. Default: the working directory." },
         { name: "event", schema: t("RepoPath"), required: false, arg: { flag: "--event" }, description: "`apply`: the workflow's `issues` event file." },
+        { name: "record", schema: t("RepoPath"), required: false, arg: { flag: "--record" }, description: "`apply`, instead of `--event`: a JSON file `{ record, issue }`, the record and who filed it, as structured-submission reads one back. The record must meet the kind's contract, or the call exits 3 with the reason." },
         { name: "summary", schema: t("RepoPath"), required: false, arg: { flag: "--summary" }, description: "`apply`: where to write the summary posted on the issue." },
         { name: "doc", schema: t("DocId"), required: false, arg: { flag: "--doc" }, description: "`summary`: the document's slug." },
       ],

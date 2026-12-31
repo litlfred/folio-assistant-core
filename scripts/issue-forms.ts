@@ -81,7 +81,21 @@ export function ioContracts(): Map<string, string> {
       ],
     }));
   }
-  out.set("schemas/skills/bib-review/input.schema.json", json({ $schema: DRAFT, ...submissionJsonSchema(bibReviewKind) }));
+  // Wrapped, as structured-submission's is: the record itself, or the issue
+  // event that carries it, so the Tool's own inputs (`--record`, `--event`)
+  // are the contract's (check:tools).
+  out.set("schemas/skills/bib-review/input.schema.json", json({
+    $schema: DRAFT,
+    title: "Reference review input",
+    description: "One bib-review record to record in the document's bib-review.json: given directly with who filed it (`record`), or read off the GitHub issue that carries it (`event`). The record must meet the kind's contract, given under `definitions`.",
+    type: "object",
+    properties: {
+      record: { description: "A JSON file `{ record, issue }`: the record, meeting the contract under `definitions`, and the filer's facts (`number`, `login`, `association`, `at`), as structured-submission reads one back off an issue." },
+      event: { type: "string", description: "A workflow's `issues` event file whose issue carries the record." },
+    },
+    anyOf: [{ required: ["record"] }, { required: ["event"] }],
+    definitions: { "bib-review": submissionJsonSchema(bibReviewKind) },
+  }));
   out.set("schemas/skills/bib-review/output.schema.json", json({
     $schema: DRAFT,
     title: "Reference review, recorded",
