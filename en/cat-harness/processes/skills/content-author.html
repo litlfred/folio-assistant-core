@@ -124,7 +124,7 @@
 
 <link rel="stylesheet" href="../../../../assets/css/navbar.css"><script src="../../../../assets/navbar/rail-187esqtwryu.js" defer></script><script src="../../../../assets/js/navbar.js" defer></script><link rel="stylesheet" href="../../../../assets/page-layout.css" data-fa-page-layout><script src="../../../../assets/page-layout.js" defer data-fa-page-layout></script><script src="../../../../assets/draft-banner.js" defer data-fa-page-layout></script><noscript data-fa-draft-noscript><link rel="stylesheet" href="../../../../assets/draft-banner-noscript.css"></noscript><meta name="fa-pinned-data" content="../../../.."></head>
 
-<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/content-author.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#responsibilities","label":"Responsibilities"},{"href":"#dont-hand-off-on-a-workflow-nobody-ran","label":"Don’t hand off on a workflow nobody ran"},{"href":"#actors","label":"Actors"},{"href":"#inputs","label":"Inputs"},{"href":"#outputs","label":"Outputs"},{"href":"#input-and-output-contracts","label":"Input and output contracts"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
+<body><script type="application/json" id="fa-rail" data-fa-root="https://litlfred.github.io/folio-assistant" data-fa-to-root="../../../..">{"data":"rail-187esqtwryu","here":"/en/cat-harness/processes/skills/content-author.html","documentIndex":{"label":"On this page","icon":"§","items":[{"href":"#responsibilities","label":"Responsibilities"},{"href":"#dont-hand-off-on-a-workflow-nobody-ran","label":"Don’t hand off on a workflow nobody ran"},{"href":"#read-the-memory-for-the-process-before-you-write","label":"Read the memory for the process before you write"},{"href":"#actors","label":"Actors"},{"href":"#inputs","label":"Inputs"},{"href":"#outputs","label":"Outputs"},{"href":"#input-and-output-contracts","label":"Input and output contracts"}],"collapsible":true}}</script><nav class="fa-nav" aria-label="folio-assistant" data-fa-rail="pending"><a href="../../../../">Folio Assistant Core</a></nav>
   <a class="skip-to-main" href="#main-content">Skip to main content</a>
   <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
   <symbol id="svg-link" viewBox="0 0 24 24">
@@ -275,6 +275,51 @@ command a maintainer should run.</p>
 <p>Check when that workflow <strong>last ran</strong>, too: a CI file that nothing dispatches
 can sit red on <code class="language-plaintext highlighter-rouge">main</code> while the content it checks stops compiling, and nothing
 catches it because nothing runs.</p>
+<h2 id="read-the-memory-for-the-process-before-you-write">
+  
+  
+    <a href="#read-the-memory-for-the-process-before-you-write" class="anchor-heading" aria-labelledby="read-the-memory-for-the-process-before-you-write"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Read the memory for the process before you write
+  
+  
+</h2>
+    
+
+<p>Memory entries are tagged to the process they serve (cat-harness skill
+<code class="language-plaintext highlighter-rouge">agent-memory</code>, section “Scoped by process”). On entering an authoring task,
+read the live entries tagged to its process and task, and when you hand the
+task on, put them in the next agent’s prompt.</p>
+
+<div class="table-wrapper"><table>
+  <thead>
+    <tr>
+      <th>Process</th>
+      <th>What its memory holds</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">Process_DocumentAuthoring</code>, <code class="language-plaintext highlighter-rouge">Process_Lifecycle</code></td>
+      <td>traps in writing this kind of document: a term the glossary check misreads, a section the renderer breaks, a style rule reviewers keep enforcing</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">Process_ContentChangeReview</code> and its make, stage and publish steps</td>
+      <td>reviewer objections that recur, and how they were cleared</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">Process_EvidenceRetrieval</code>, <code class="language-plaintext highlighter-rouge">Process_DeepDocumentResearch</code></td>
+      <td>sources that are hard to reach or cite: a publisher that blocks downloads, a known erratum, a preprint that differs from the published version</td>
+    </tr>
+    <tr>
+      <td>the library ingest processes (<code class="language-plaintext highlighter-rouge">Process_ExtractStructure</code>, <code class="language-plaintext highlighter-rouge">Process_BuildL1Kg</code>, <code class="language-plaintext highlighter-rouge">Process_DeriveContent</code>, <code class="language-plaintext highlighter-rouge">Process_L1Gate</code>)</td>
+      <td>layouts the extractor splits badly, and how to check the output</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p>Write an entry when a task fails in a way the next author would hit too, tag
+it to that process and task, and give the evidence. A decision about the
+document itself is not memory: it goes in the work item, the review record or
+the KG.</p>
 <h2 id="actors">
   
   
