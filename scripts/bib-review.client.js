@@ -347,10 +347,239 @@
     return form;
   }
 
+  // ── Rich RHS citation panel: KG PROV ±2-paragraph PDF snippets, Lean, UML & classifications ──
+  var realIndexCache = {}, paperRealCache = {};
+  function safeUrl(u, base) {
+    if (!u || typeof u !== "string") return "";
+    var s = u.trim();
+    if (!s || /^(javascript|data|vbscript):/i.test(s)) return "";
+    try {
+      var resolved = new URL(s, base || location.href);
+      return resolved.protocol === "http:" || resolved.protocol === "https:" ? resolved.href : "";
+    } catch { return ""; }
+  }
+  function bibBaseRoot() {
+    if (!C.bibliography) return "";
+    try {
+      var u = new URL(C.bibliography, location.href);
+      var p = u.pathname.replace(/\/(bibliography|references)(\/.*)?$/, "/");
+      return u.origin + (p.endsWith("/") ? p : p + "/");
+    } catch { return ""; }
+  }
+  function resolveSiteRoot(href) {
+    return (href ? siteRoot(href) : Promise.resolve("")).then(function (r) { return r || bibBaseRoot() || (location.origin + "/"); });
+  }
+  function indexRealisations(data) {
+    var byKey = {};
+    if (!data) return null;
+    var list = Array.isArray(data) ? data : Array.isArray(data.items) ? data.items : Array.isArray(data.papers) ? data.papers : null;
+    function put(k, v) { if (k && typeof k === "string" && v && typeof v === "object") { byKey[k] = v; byKey[k.toLowerCase()] = v; } }
+    if (list) {
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || typeof it !== "object") continue;
+        put(it.key, it); put(it.id, it); put(it.libraryId, it); put(it.citeKey, it);
+      }
+    } else if (typeof data === "object") {
+      var src = data.byKey || data.byId || data;
+      for (var k in src) if (src[k] && typeof src[k] === "object") { put(k, src[k]); put(src[k].key, src[k]); put(src[k].id, src[k]); put(src[k].libraryId, src[k]); }
+    }
+    return { byKey: byKey, raw: data };
+  }
+  function loadRealisationIndex(root) {
+    if (!root) return Promise.resolve(null);
+    if (!realIndexCache[root]) {
+      realIndexCache[root] = fetch(root + "assets/library/realisations/index.json")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(indexRealisations)
+        .catch(function () { return null; });
+    }
+    return realIndexCache[root];
+  }
+  function loadPaperRealisation(root, id) {
+    if (!root || !id) return Promise.resolve(null);
+    var k = root + "|" + id;
+    if (!paperRealCache[k]) {
+      paperRealCache[k] = fetch(root + "assets/library/realisations/" + encodeURIComponent(id) + ".json")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return paperRealCache[k];
+  }
+  function normClassList(cl) {
+    var out = [];
+    if (!cl) return out;
+    if (Array.isArray(cl)) {
+      for (var i = 0; i < cl.length; i++) if (typeof cl[i] === "string" && cl[i].trim()) out.push(cl[i].trim());
+      return out;
+    }
+    if (typeof cl === "object") {
+      var map = [["lcc", "LCC"], ["msc", "MSC"], ["physh", "PhySH"], ["arxiv", "arXiv"]];
+      for (var m = 0; m < map.length; m++) {
+        var vs = cl[map[m][0]];
+        if (Array.isArray(vs)) for (var j = 0; j < vs.length; j++) if (typeof vs[j] === "string" && vs[j].trim()) out.push(map[m][1] + ":" + vs[j].trim());
+      }
+    }
+    return out;
+  }
+  function collectSnippets(item, paper, root) {
+    var out = [], seen = {};
+    function pushSnip(s, fallbackClaim, fallbackProv, fallbackSrc) {
+      if (!s) return;
+      if (typeof s === "string") s = { href: s, claim: fallbackClaim || "Cited source excerpt" };
+      if (typeof s !== "object") return;
+      var href = safeUrl(s.href || s.image || s.png || s.url, root);
+      if (!href || seen[href]) return;
+      seen[href] = 1;
+      out.push({
+        claim: s.claim || s.title || s.label || fallbackClaim || "Cited source excerpt",
+        href: href,
+        page: s.page,
+        pageRange: s.pageRange,
+        contextParagraphs: Array.isArray(s.contextParagraphs) && s.contextParagraphs.length === 2 ? s.contextParagraphs : [2, 2],
+        marked: s.marked !== false,
+        provNode: safeUrl(s.provWasQuotedFrom || s.provNode || fallbackProv, root),
+        sourceUrl: safeUrl(s.sourceUrl || fallbackSrc, root),
+      });
+    }
+    var itemProv = item && item.provNode, itemSrc = item && (item.sourceUrl || item.doiUrl || item.arxivUrl);
+    if (item) {
+      var list = item.provSnippets || item.snippets || [];
+      if (Array.isArray(list)) for (var i = 0; i < list.length; i++) pushSnip(list[i], "", itemProv, itemSrc);
+      if (item.snippet) pushSnip(item.snippet, "", itemProv, itemSrc);
+    }
+    if (paper && Array.isArray(paper.statements)) {
+      for (var j = 0; j < paper.statements.length; j++) {
+        var st = paper.statements[j];
+        if (!st) continue;
+        var stClaim = st.label || st.title || st.id || "Cited statement";
+        if (st.provSnippet) pushSnip(st.provSnippet, stClaim, st.provNode || itemProv, st.sourceUrl || itemSrc);
+        if (st.snippet) pushSnip(st.snippet, stClaim, st.provNode || itemProv, st.sourceUrl || itemSrc);
+        if (Array.isArray(st.provSnippets)) for (var q = 0; q < st.provSnippets.length; q++) pushSnip(st.provSnippets[q], stClaim, st.provNode || itemProv, st.sourceUrl || itemSrc);
+      }
+    }
+    return out;
+  }
+  function hydrateRichRef(det, ref, rich) {
+    if (rich.dataset.faHydrated) return Promise.resolve();
+    rich.dataset.faHydrated = "1";
+    var holder = det.querySelector(".bp-ref-body");
+    var waitDetail = holder && ref.href ? waitFor(holder, ".fa-bib-detail", 4000) : Promise.resolve(null);
+    return Promise.all([waitDetail, resolveSiteRoot(ref.href)]).then(function (pair) {
+      var detail = pair[0], root = pair[1];
+      var realSlot = detail && detail.querySelector(".fa-bib-real[data-fa-bib-library]");
+      var libId = (realSlot && realSlot.getAttribute("data-fa-bib-library")) || "";
+      return loadRealisationIndex(root).then(function (idx) {
+        var byKey = idx && idx.byKey;
+        var item = (byKey && ((libId && byKey[libId]) || byKey[ref.key] || byKey[ref.key.toLowerCase()])) || null;
+        var paperId = libId || (item && (item.libraryId || item.id)) || "";
+        return (paperId ? loadPaperRealisation(root, paperId) : Promise.resolve(null)).then(function (paper) {
+          if (!item && !paper) return;
+          var frag = document.createDocumentFragment();
+          // 1. Classifications (if not already rendered in .fa-bib-detail)
+          if (!(detail && detail.querySelector(".fa-bib-cls"))) {
+            var cls = normClassList((item && item.classifications) || (paper && paper.classifications));
+            if (cls.length) {
+              var clsRow = el("div", { className: "fa-rv-cls" });
+              for (var c = 0; c < cls.length; c++) clsRow.append(el("span", { className: "fa-rv-cls-chip", textContent: cls[c] }));
+              frag.append(clsRow);
+            }
+          }
+          // 2. Lean Package + Per-Paper UML action links & status badges
+          var leanPkgUrl = safeUrl(
+            (item && (item.leanPackageUrl || item.leanUrl || (item.leanPackage ? "en/lean/" + encodeURIComponent(item.leanPackage) + "/" : ""))) ||
+            (paper && (paper.leanPackageUrl || paper.leanUrl || (paper.leanPackage ? "en/lean/" + encodeURIComponent(paper.leanPackage) + "/" : ""))),
+            root
+          );
+          var leanUmlUrl = safeUrl((item && (item.leanUmlUrl || item.umlUrl)) || (paper && (paper.leanUmlUrl || paper.umlUrl)), root);
+          var blockUmlUrl = safeUrl((item && (item.blockUmlUrl || item.contentUmlUrl)) || (paper && (paper.blockUmlUrl || paper.contentUmlUrl)), root);
+          var umlSvgUrl = safeUrl((item && (item.umlSvgUrl || item.umlPreview)) || (paper && (paper.umlSvgUrl || paper.umlPreview)), root);
+          var proved = (item && item.proved) || 0, stated = (item && item.stated) || 0, defect = (item && item.defect) || 0;
+          var decls = [];
+          if (paper && Array.isArray(paper.statements)) {
+            for (var si = 0; si < paper.statements.length; si++) {
+              var st = paper.statements[si], rs = (st && st.realisations) || [];
+              for (var ri = 0; ri < rs.length; ri++) {
+                var rl = rs[ri];
+                if (!rl) continue;
+                var kind = rl.status || (rl.proved ? "proved" : rl.defect ? "defect" : "stated");
+                if (!item) {
+                  if (kind === "proved" || kind === "compiled") proved++;
+                  else if (kind === "defect" || kind === "errata") defect++;
+                  else stated++;
+                }
+                if (rl.declaration || rl.name) decls.push({ name: rl.declaration || rl.name, status: kind, href: safeUrl(rl.href || rl.url || leanPkgUrl, root) });
+              }
+            }
+          }
+          if (leanPkgUrl || leanUmlUrl || blockUmlUrl || proved || stated || defect) {
+            var links = el("div", { className: "fa-rv-links" });
+            if (leanPkgUrl) links.append(el("a", { className: "fa-rv-lean-btn", href: leanPkgUrl, target: "_blank", rel: "noopener", textContent: "∀ Full Lean Package ↗" }));
+            if (leanUmlUrl) links.append(el("a", { className: "fa-rv-uml-btn", href: leanUmlUrl, target: "_blank", rel: "noopener", textContent: "Paper Lean API UML ↗" }));
+            if (blockUmlUrl) links.append(el("a", { className: "fa-rv-uml-btn", href: blockUmlUrl, target: "_blank", rel: "noopener", textContent: "Content-Graph Block UML ↗" }));
+            if (proved) links.append(el("span", { className: "fa-rv-badge fa-rv-badge-proved", textContent: "✓ " + proved + " proved" }));
+            if (stated) links.append(el("span", { className: "fa-rv-badge fa-rv-badge-stated", textContent: "○ " + stated + " stated" }));
+            if (defect) links.append(el("span", { className: "fa-rv-badge fa-rv-badge-defect", textContent: "⚠ " + defect + " errata" }));
+            frag.append(links);
+          }
+          if (decls.length && !(detail && detail.querySelector(".fa-bib-real:not([hidden])"))) {
+            var dl = el("ul", { className: "fa-rv-lean-list" });
+            for (var di = 0; di < decls.length && di < 8; di++) {
+              var d = decls[di];
+              var li = el("li", {}, [el("span", { className: "fa-rv-badge fa-rv-badge-" + (d.status === "compiled" ? "proved" : d.status), textContent: d.status }), document.createTextNode(" ")]);
+              if (d.href) li.append(el("a", { href: d.href, target: "_blank", rel: "noopener", textContent: d.name }));
+              else li.append(el("code", { textContent: d.name }));
+              dl.append(li);
+            }
+            frag.append(dl);
+          }
+          if (umlSvgUrl) {
+            frag.append(el("details", { className: "fa-rv-uml-prev" }, [
+              el("summary", { textContent: "Per-paper UML diagram" }),
+              el("a", { href: leanUmlUrl || umlSvgUrl, target: "_blank", rel: "noopener" }, [
+                el("img", { src: umlSvgUrl, alt: "Per-paper UML diagram for " + ref.key, loading: "lazy" }),
+              ]),
+            ]));
+          }
+          // 3. KG W3C PROV Fair-Use PDF Snippet(s) (±2 surrounding paragraphs, gold margin bars)
+          var existingImgs = {};
+          if (detail) {
+            var ex = detail.querySelectorAll(".fa-bib-prov-snip img[src]");
+            for (var ei = 0; ei < ex.length; ei++) existingImgs[ex[ei].src] = 1;
+          }
+          var snips = collectSnippets(item, paper, root).filter(function (s) { return !existingImgs[s.href]; });
+          if (snips.length) {
+            var wrap = el("div", { className: "fa-rv-snips" });
+            for (var k = 0; k < snips.length; k++) {
+              var sn = snips[k];
+              var loc = sn.pageRange ? "pp. " + sn.pageRange : sn.page ? "p. " + sn.page : "";
+              var ctx = sn.contextParagraphs[0] === sn.contextParagraphs[1]
+                ? "±" + sn.contextParagraphs[0] + " surrounding paragraphs"
+                : "-" + sn.contextParagraphs[0] + "/+" + sn.contextParagraphs[1] + " surrounding paragraphs";
+              var capKids = [document.createTextNode(ctx + " · W3C PROV fair-use source excerpt")];
+              if (sn.provNode) { capKids.push(document.createTextNode(" · "), el("a", { href: sn.provNode, target: "_blank", rel: "noopener", textContent: "W3C PROV KG node" })); }
+              if (sn.sourceUrl) { capKids.push(document.createTextNode(" · "), el("a", { href: sn.sourceUrl, target: "_blank", rel: "noopener", textContent: "Original source ↗" })); }
+              wrap.append(el("figure", { className: "fa-rv-snip" }, [
+                el("figcaption", { className: "fa-rv-snip-head", textContent: sn.claim + (loc ? " (" + loc + ")" : "") }),
+                el("a", { href: sn.href, target: "_blank", rel: "noopener" }, [
+                  el("img", { className: "fa-rv-snip-img" + (sn.marked ? " fa-rv-snip-marked" : ""), src: sn.href, alt: "Fair-use source excerpt (" + ctx + "): " + sn.claim, loading: "lazy" }),
+                ]),
+                el("p", { className: "fa-rv-snip-cap" }, capKids),
+              ]));
+            }
+            frag.append(wrap);
+          }
+          if (frag.childNodes.length) rich.replaceChildren(frag);
+        });
+      });
+    }).catch(function () {});
+  }
+
   // ── Under each reference in the 📚 pane ──
   var uid = 0;
   function augmentRef(det, ref, label, box) {
     var ui = { det: det, ref: ref, label: label, id: ++uid, source: box && box.dataset.src };
+    var rich = el("div", { className: "fa-rv-rich" });
     var status = el("p", { className: "fa-rv-status" }), provP = el("p", { className: "fa-rv-provline" });
     var msg = el("p", { className: "bp-sub fa-rv-msg", role: "status" });
     ui.say = function (t) { msg.textContent = t; };
@@ -359,8 +588,10 @@
     var rev = el("button", { type: "button", className: "bp-copy", textContent: "⚖ Review this reference" });
     ui.capture = el("button", { type: "button", className: "bp-copy", textContent: "📍 Use the highlighted passage", hidden: true, title: "Keep the passage selected in the PDF as this reference's provenance snapshot" });
     var form = reviewForm(ui);
-    var bar = el("div", { className: "fa-rv" }, [status, provP, el("div", { className: "fa-rv-btns" }, [view, ui.capture, rev]), msg, ui.pdf, form]);
+    var bar = el("div", { className: "fa-rv" }, [rich, status, provP, el("div", { className: "fa-rv-btns" }, [view, ui.capture, rev]), msg, ui.pdf, form]);
     det.append(bar);
+    det.addEventListener("toggle", function () { if (det.open) hydrateRichRef(det, ref, rich); });
+    if (det.open) hydrateRichRef(det, ref, rich);
     var prov = null;
     view.onclick = function () { view.disabled = true; openPdf(ui, prov).then(function (f) { ui.frame = f; view.disabled = false; }); };
     rev.onclick = function () { form.hidden = !form.hidden; if (!form.hidden) det.open = true; };
@@ -490,6 +721,37 @@
     };
   }
 
+  // ── Clicking an in-paper citation opens the RHS References panel to that source ──
+  var pendingCiteKey = "";
+  function focusPendingCite(panel, refs, dets) {
+    if (!pendingCiteKey) return;
+    var target = pendingCiteKey;
+    for (var i = 0; i < refs.length && i < dets.length; i++) {
+      if (refs[i].key === target || refs[i].key.toLowerCase() === target.toLowerCase()) {
+        pendingCiteKey = "";
+        dets[i].open = true;
+        try { dets[i].scrollIntoView({ block: "nearest" }); } catch {}
+        return;
+      }
+    }
+  }
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest("span.cite[data-keys] a[href]") : null;
+    if (!a || a.closest(".fa-block-panel")) return;
+    var sp = a.closest("span.cite[data-keys]");
+    var blk = sp.closest(".fa-block") || sp.closest("[data-src]") || sp.parentElement;
+    var box = blk && blk.querySelector(".block-actions[data-block]");
+    var btn = box && box.querySelector(":scope > .ba-refs");
+    if (!btn) return;
+    var key = keyOfHref(a.getAttribute("href")) || (sp.dataset.keys || "").split(/\s+/).filter(Boolean)[0] || "";
+    if (!key) return;
+    e.preventDefault();
+    pendingCiteKey = key;
+    btn.click();
+    setTimeout(scan, 40);
+  });
+
   // ── Into the panel the harness draws ──
   function augmentPanel(panel) {
     var body = panel.querySelector(".bp-body"), sub = panel.querySelector(".bp-head .bp-sub");
@@ -499,6 +761,7 @@
     if (pane === "refs") {
       var refs = refsOf(box), dets = body.querySelectorAll(":scope > details.bp-ref");
       for (var i = 0; i < dets.length; i++) if (!dets[i].dataset.faRv && refs[i]) { dets[i].dataset.faRv = "1"; augmentRef(dets[i], refs[i], label, box); }
+      focusPendingCite(panel, refs, dets);
       if (!body.querySelector(":scope > .fa-rv-add")) body.append(addMissing(label, box));
     } else if (pane === "edit" && !panel.querySelector('.bp-tab[data-pane="refs"]') && !body.querySelector(":scope > .fa-rv-add")) {
       // A block with no 📚 pane (it cites nothing, and the page links no bibliography) can still be given a reference.
@@ -513,6 +776,22 @@
     ".ba-trigger .fa-bib-badge[data-tone=ok]{background:#2e7d32}.ba-trigger .fa-bib-badge[data-tone=warn]{background:#c62828}" +
     ".fa-rv [hidden],.fa-rv-add [hidden]{display:none!important}" +
     ".fa-rv{border-top:1px dashed #8886;margin:.4rem 10px .6rem;padding-top:.4rem;font-size:.88rem}.fa-rv-btns{display:flex;flex-wrap:wrap;gap:4px}" +
+    ".fa-rv-rich{margin-bottom:.5rem}.fa-rv-cls,.fa-rv-links{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 .4rem}" +
+    ".fa-rv-cls-chip{font:600 .74rem/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 6px;border-radius:10px;border:1px solid #8886;background:#8881}" +
+    ".fa-rv-lean-btn,.fa-rv-uml-btn{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.78rem;font-weight:600;text-decoration:none;border:1px solid #5c6bc0;color:#3949ab;background:rgba(92,107,192,.08)}" +
+    ".fa-rv-uml-btn{border-color:#00897b;color:#00695c;background:rgba(0,137,123,.08)}" +
+    ".fa-rv-badge{font-size:.73rem;font-weight:600;padding:1px 6px;border-radius:9px;border:1px solid #8885}" +
+    ".fa-rv-badge-proved{color:#2e7d32;border-color:#2e7d3288;background:rgba(46,125,50,.08)}" +
+    ".fa-rv-badge-stated{color:#6a1b9a;border-color:#6a1b9a88;background:rgba(106,27,154,.08)}" +
+    ".fa-rv-badge-defect{color:#c62828;border-color:#c6282888;background:rgba(198,40,40,.08)}" +
+    ".fa-rv-lean-list{margin:0 0 .45rem;padding-left:1.1rem;font-size:.8rem}.fa-rv-lean-list li{margin:.15rem 0}" +
+    ".fa-rv-uml-prev{margin:0 0 .45rem;font-size:.8rem}.fa-rv-uml-prev>summary{cursor:pointer;font-weight:600}.fa-rv-uml-prev img{max-width:100%;height:auto;border:1px solid #8884;border-radius:4px;margin-top:.3rem}" +
+    ".fa-rv-snips{display:flex;flex-direction:column;gap:.45rem;margin:0 0 .5rem}" +
+    ".fa-rv-snip{margin:0;padding:.4rem .5rem;border:1px solid #8884;border-radius:6px;background:rgba(212,160,23,.05)}" +
+    ".fa-rv-snip-head{font-weight:600;font-size:.8rem;margin:0 0 .25rem}" +
+    ".fa-rv-snip-img{display:block;max-width:100%;height:auto;border:1px solid #8884;border-radius:3px}" +
+    ".fa-rv-snip-marked{border-left:4px solid #d4a017}" +
+    ".fa-rv-snip-cap{margin:.3rem 0 0;font-size:.76rem;opacity:.85}" +
     ".fa-rv-chip{font-size:.8rem}.fa-rv-chip[data-tone=ok]{color:#2e7d32}.fa-rv-chip[data-tone=warn]{color:#c62828}" +
     ".fa-rv-form,.fa-rv-add form{display:flex;flex-direction:column;gap:.4rem;margin-top:.4rem}.fa-rv-f{display:flex;flex-direction:column;gap:.15rem}.fa-rv-f>span{font-weight:600;font-size:.8rem}" +
     ".fa-rv input[type=text],.fa-rv input[type=url],.fa-rv input[type=search],.fa-rv input[type=number],.fa-rv textarea,.fa-rv select{font:inherit;padding:.25rem .4rem;border:1px solid #8888;border-radius:5px;background:transparent;color:inherit;box-sizing:border-box;width:100%}" +
@@ -521,7 +800,7 @@
     ".fa-rv-add{border:1px dashed #8886;border-radius:8px;margin:10px 0;padding:6px 10px}.fa-rv-add>summary{cursor:pointer;font-weight:600}.fa-rv-pdf iframe{width:100%}";
   (document.head || document.documentElement).append(css);
 
-  window.faBibReview = { refsOf: refsOf, summary: summary, open: openPdf, scan: scan };
+  window.faBibReview = { refsOf: refsOf, summary: summary, open: openPdf, scan: scan, loadRealisationIndex: loadRealisationIndex, hydrateRichRef: hydrateRichRef };
   summary().then(function (s) { cached = s; later(); });
   new MutationObserver(function (ms) {
     for (var i = 0; i < ms.length; i++) {

@@ -23,6 +23,7 @@ import { instanceDirectoryForGraph } from "@litlfred/cat-harness-tools/schemas/k
 import {
   BIB_REVIEW_FILE,
   BibReviewLogSchema,
+  BibReviewSchema,
   emptyLog,
   recordReview,
   summarizeLog,
@@ -148,14 +149,35 @@ if (import.meta.main) {
       console.log(text);
       process.exit(code);
     };
-    const r = fromIssueEvent(JSON.parse(readFileSync(opt("event")!, "utf8")), "bib-review");
-    if (!r.ok) say(3, `Nothing recorded from this issue: ${r.error}.`);
-    else {
-      try {
-        const out = applyReview(root, r.record as BibReview, r.issue);
-        say(out.code, out.summary);
-      } catch (e) {
-        say(2, `The review could not be recorded: ${(e as Error).message}`);
+    const recordPath = opt("record");
+    const eventPath = opt("event");
+    if (!recordPath && !eventPath) say(2, "Specify either --event <event.json> or --record <record.json>.");
+    if (recordPath) {
+      const parsed = BibReviewSchema.safeParse(JSON.parse(readFileSync(recordPath, "utf8")));
+      if (!parsed.success) say(3, `Nothing recorded from this record: ${parsed.error.issues[0]?.message ?? "invalid record"}.`);
+      else {
+        try {
+          const out = applyReview(root, parsed.data, {
+            number: 0,
+            login: parsed.data.actor.id ?? parsed.data.actor.kind,
+            association: "OWNER",
+            at: new Date().toISOString(),
+          });
+          say(out.code, out.summary);
+        } catch (e) {
+          say(2, `The review could not be recorded: ${(e as Error).message}`);
+        }
+      }
+    } else {
+      const r = fromIssueEvent(JSON.parse(readFileSync(eventPath!, "utf8")), "bib-review");
+      if (!r.ok) say(3, `Nothing recorded from this issue: ${r.error}.`);
+      else {
+        try {
+          const out = applyReview(root, r.record as BibReview, r.issue);
+          say(out.code, out.summary);
+        } catch (e) {
+          say(2, `The review could not be recorded: ${(e as Error).message}`);
+        }
       }
     }
   } else if (cmd === "summary") {
@@ -175,7 +197,7 @@ if (import.meta.main) {
     if (bad) process.exit(1);
     console.log("✓ every reference-review log is valid");
   } else {
-    console.log("usage: bib-review.ts apply --root <folio> --event <event.json> [--summary <out.md>] | summary --root <folio> --doc <slug> | check --root <folio>");
+    console.log("usage: bib-review.ts apply --root <folio> (--event <event.json> | --record <record.json>) [--summary <out.md>] | summary --root <folio> --doc <slug> | check --root <folio>");
     process.exit(cmd ? 2 : 0);
   }
 }

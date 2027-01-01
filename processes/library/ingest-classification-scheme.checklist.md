@@ -55,7 +55,7 @@ Turn a printed classification schedule (an LCC class, MSC, Dewey) into a hierarc
 
 - Who: the `Ingestion Engine (agent, runs unattended)` lane (role `ingestion-agent`).
 - Skill: `classification-scheme-ingestion`.
-- What: Write the entry's README (what it holds, how it was made, the check results, the licence) and name the entry in the library's graph description, so a reader finds it.
+- What: Write the entry's README (what it holds, how it was made, the check results, the licence), name the entry in the library's graph description, and wire the ingested scheme (LCC, MSC, PhySH) into the Bibliography classification typeahead suggestion vocabulary (scripts/bibliography-search.ts, folio-ref
 - Record it: `workflow_complete` with `node: "Task_File"`.
 - next: → `EndEvent_Filed` (Scheme filed)
 

@@ -15,6 +15,16 @@ Feature: finding a pipeline script
     When build-glossary is resolved
     Then it is an existing build-glossary.ts in folio-assistant-core
 
+  @test:scripts/tests/pipeline-resolution.test.ts::resolvePipelineScript::findsContributedAdapterScript
+  Scenario: finds a script in a directory contributed by an upper-layer adapter
+    When an adapter contributes a pipeline directory with a script
+    Then resolvePipelineScript finds it while core's own copy still wins on collisions
+
+  @test:scripts/tests/pipeline-resolution.test.ts::resolvePipelineScript::findsDeclaredSiblingLayerScript
+  Scenario: finds a script in a declared sibling layer's pipeline directory without naming that layer
+    When a declared sibling layer carries a script under pipeline/
+    Then resolvePipelineScript finds it while the platform's copy still wins on collisions
+
   @test:scripts/tests/pipeline-resolution.test.ts::resolvePipelineScript::nobodyHasUndefined
   Scenario: returns undefined — not a bogus path — for a script nobody has
     When a script nobody has is resolved

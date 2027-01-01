@@ -719,3 +719,103 @@ describe("Cited in", () => {
     expect(citedInHtml("k2", m)).toBe("");
   });
 });
+
+describe("classifications, inline W3C PROV ±2-paragraph snippets & Lean/UML bibliography cards", () => {
+  const extEntry = {
+    instance: "qou",
+    subgraph: "references",
+    kind: "references" as const,
+    file: "references/thurston1979.jsonld",
+    ref: ReferenceNodeSchema.parse({
+      $schema: "folio-reference/v1",
+      id: "thurston1979",
+      type: "book",
+      title: "The Geometry and Topology of Three-Manifolds",
+      author: [{ family: "Thurston", given: "William P." }],
+      issued: { "date-parts": [[1979]] },
+      DOI: "10.1515/9780691230252",
+      isExternal: true,
+      provNode: "library/thurston1979/thurston1979.prov.jsonld",
+      classifications: { lcc: ["QA612.23"], msc: ["57K32"], physh: ["QC174.52"], arxiv: ["math.GT"] },
+      provSnippets: [
+        {
+          id: "thurston1979#thm:4.1",
+          claim: "Theorem 4.1 (Hyperbolic Dehn Surgery)",
+          href: "assets/library/realisations/snippets/thurston1979-thm-4-1.png",
+          page: 58,
+          contextParagraphs: [2, 2],
+          marked: true,
+          provWasQuotedFrom: "library/thurston1979/thurston1979.prov.jsonld#page=58",
+          sourceUrl: "https://doi.org/10.1515/9780691230252",
+        },
+      ],
+    }),
+  };
+
+  test("entryHtml and detailHtml render classification chips, External badge, and ±2-paragraph W3C PROV snippet without leaking markdown", () => {
+    const li = entryHtml(extEntry, () => "references/thurston1979/");
+    expect(li).toContain('data-fa-bib-cls="LCC:QA612.23|MSC:57K32|PhySH:QC174.52|arXiv:math.GT"');
+    expect(li).toContain('data-fa-bib-ext="1"');
+    expect(li).toContain('data-fa-bib-prov="1"');
+    expect(li).toContain("External");
+    expect(li).toContain("LCC:QA612.23");
+    expect(li).toContain("MSC:57K32");
+    expect(li).toContain("±2/2 surrounding paragraphs · W3C PROV fair-use source excerpt");
+    expect(li).toContain("gold margin bars mark the cited statement");
+    expect(li).toContain("PROV node");
+    expect(li).toContain("https://doi.org/10.1515/9780691230252");
+
+    const det = detailHtml(extEntry);
+    expect(det).toContain('class="fa-bib-lean-links fa-bib-detail-lean"');
+    expect(det).toContain('data-fa-bib-lean-key="thurston1979"');
+    expect(det).toContain("LCC:QA612.23");
+    expect(det).toContain("Theorem 4.1 (Hyperbolic Dehn Surgery)");
+    expect(det).toContain("±2/2 surrounding paragraphs · W3C PROV fair-use source excerpt");
+
+    const pageMd = renderPage({
+      title: "Bibliography",
+      permalink: "/en/bibliography/",
+      intro: "Test bibliography.",
+      entries: [extEntry],
+      hrefOf: () => "references/thurston1979/",
+      classificationLabels: new Map([["LCC:QA612.23", "Knot theory"]]),
+    });
+    expect(leakingLinesIn("bibliography/index.md", pageMd)).toEqual([]);
+    expect(pageMd).toContain("fa-bib-list-cls-input");
+    expect(pageMd).toContain("? Instructions");
+    expect(pageMd).toContain("Only papers with Lean");
+    expect(pageMd).toContain("Dedicated Lean Package");
+    expect(pageMd).toContain("External · PROV PDF Snippet");
+  });
+
+  test("REALISATION_SCRIPT hydrates Full Lean Package and per-paper UML from realisations/index.json without blank lines", () => {
+    const s = REALISATION_SCRIPT("en/bibliography");
+    expect(s).toContain('"assets/library/"');
+    expect(s).toContain('"realisations/index.json"');
+    expect(s).toContain("∀ Full Lean Package ↗");
+    expect(s).toContain("Paper Lean API UML");
+    expect(s).toContain("Content-Graph Block UML");
+    expect(s.split("<script>")[1]).not.toMatch(/\n\s*\n/);
+  });
+});
+
+describe("reader RHS citation popup panel (bib-review.client.js)", () => {
+  test("bibReviewScript wires citation clicks, KG PROV ±2-paragraph snippets, Lean package link, UML, and classifications", async () => {
+    const { bibReviewScript } = await import("./bib-review-runtime.ts");
+    const html = bibReviewScript({
+      repo: "litlfred/qou",
+      content: "meqou-foundations",
+      bibliography: "/en/bibliography/",
+    });
+    expect(html).toContain("assets/library/realisations/index.json");
+    expect(html).toContain("∀ Full Lean Package ↗");
+    expect(html).toContain("Paper Lean API UML ↗");
+    expect(html).toContain("Content-Graph Block UML ↗");
+    expect(html).toContain("surrounding paragraphs");
+    expect(html).toContain("· W3C PROV fair-use source excerpt");
+    expect(html).toContain("W3C PROV KG node");
+    expect(html).toContain("fa-rv-snip-marked");
+    expect(html).toContain("span.cite[data-keys] a[href]");
+    expect(html).toContain("hydrateRichRef");
+  });
+});
