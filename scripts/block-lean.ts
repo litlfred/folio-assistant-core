@@ -15,9 +15,13 @@
  * - the status is the `block-status-overlay` slot the formalisation layer
  *   fills (whichever layer registers into it), collapsed by `leanStatusBucket`; with the slot
  *   empty, the manifest's own value;
- * - the `.lean` file is the `lean-coverage` slot's `resolveLeanFile`, under
- *   the paper's Lake root; the link is `leanSourceUrl`, at the checkout's
- *   commit on its own origin (only github.com resolves, per that ruling);
+ * - the `.lean` file is where the declaration is written, by its full name
+ *   ({@link leanSourceAt}): the block's own `.lean`, its paper, every declared
+ *   Lake package, the folio's other papers, then the Lake dependencies kept by
+ *   the folio's own owner, at their pinned commits. Only then the
+ *   `lean-coverage` slot's `resolveLeanFile`, under the paper's Lake root. The
+ *   link is `leanSourceUrl` with the declaration's line range, at the commit
+ *   (only github.com resolves, per that ruling);
  * - the rendered docs are the folio's declared graph of typology `lean`: the
  *   doc-gen4 render, kept on its own branch and MOUNTED at the declared path
  *   (`source: { kind: "branch", keyedBy: "tip" }`, `state:mount`; owner,
@@ -43,14 +47,17 @@
  * @module folio-assistant-core/scripts/block-lean
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join, posix, relative } from "node:path";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, posix, relative } from "node:path";
 
 import { readDeclaration } from "@litlfred/cat-harness-tools/schemas/kg/cat-harness.js";
 import { optionalPipelinePlugin } from "@litlfred/cat-harness-tools/pipeline/pipeline-plugins.js";
 import { leanStatusBucket, type Block } from "@litlfred/cat-harness-tools/schemas/types.js";
-import { detectRepoUrl } from "@litlfred/cat-harness-tools/src/core/git-refs.js";
+import { detectRepoUrl, ownerRepo } from "@litlfred/cat-harness-tools/src/core/git-refs.js";
 import { declarationLine, leanSourceUrl } from "@litlfred/cat-harness-tools/src/core/lean-source-link.js";
+
+import { leanDeclIndex, leanDeclsOf, type LeanDeclAt } from "./lean-decl-index.ts";
 
 /**
  * The ∀ icon's facts. Restated from cat-harness-tools' `BlockLean` so this
@@ -83,6 +90,8 @@ export interface LeanLinkContext {
   repoUrl?: string;
   /** The commit the source links are pinned to. */
   commit?: string;
+  /** The folio's Lake packages and its owner's Lake dependencies: where a declaration's source is looked for ({@link leanSourceContext}). */
+  sources?: readonly LeanSourceRoot[];
   /**
    * A declaration's rendered page, as the block's page links it; undefined when
    * the docs do not list it. `paperDir` is the block's document directory, for
@@ -101,8 +110,110 @@ export function declOf(ref: string | undefined): string | undefined {
   return /^[^\s:/]+$/.test(decl) ? decl : undefined;
 }
 
-/** The checkout's origin and commit, read once. */
-export function leanSourceContext(repoRoot: string): Pick<LeanLinkContext, "repoUrl" | "commit"> {
+/** A tree of Lean source: where it is on disk, and the repository and commit its links name. */
+export interface LeanSourceRoot {
+  /** The directory the declarations are read from. */
+  root: string;
+  /** The checkout `root` is in; a link's path is relative to it. */
+  base: string;
+  repoUrl?: string;
+  commit?: string;
+}
+
+/** A git dependency as `lake-manifest.json` records it. */
+interface LakeGitPackage { url: string; rev: string; subDir?: string }
+
+/**
+ * The git packages a Lake root's manifest pins that belong to `owner`. General
+ * results are moved out of a folio into its owner's own fork, and the blocks go
+ * on naming them; a third party's library (Mathlib) has its own documentation.
+ */
+export function ownLakePackages(manifest: unknown, owner: string | undefined): LakeGitPackage[] {
+  const out: LakeGitPackage[] = [];
+  const packages = (manifest as { packages?: unknown } | undefined)?.packages;
+  if (!owner || !Array.isArray(packages)) return out;
+  for (const p of packages as Array<{ type?: unknown; url?: unknown; rev?: unknown; subDir?: unknown }>) {
+    if (p?.type !== "git" || typeof p.url !== "string" || typeof p.rev !== "string" || !/^[0-9a-f]{40}$/.test(p.rev)) continue;
+    const m = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/.exec(p.url);
+    if (!m || m[1]!.toLowerCase() !== owner.toLowerCase()) continue;
+    const sub = typeof p.subDir === "string" ? p.subDir.replace(/^\.\//, "").replace(/\/$/, "") : "";
+    if (sub && !sub.split("/").every((x) => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(x))) continue;
+    out.push({ url: `https://github.com/${m[1]}/${m[2]}`, rev: p.rev, ...(sub ? { subDir: sub } : {}) });
+  }
+  return out;
+}
+
+const fetched = new Map<string, string | undefined>();
+
+/** A pinned package's source, fetched once per process (that commit, that directory); undefined, with a warning, when it cannot be. */
+function fetchLakePackage(p: LakeGitPackage): string | undefined {
+  const key = `${p.url}@${p.rev}:${p.subDir ?? ""}`;
+  if (fetched.has(key)) return fetched.get(key);
+  let dir: string | undefined;
+  try {
+    dir = mkdtempSync(join(tmpdir(), "lean-dep-"));
+    const git = (...a: string[]) => execFileSync("git", ["-C", dir!, ...a], { stdio: ["ignore", "ignore", "pipe"], timeout: 120_000 });
+    git("init", "-q");
+    git("remote", "add", "origin", p.url);
+    if (p.subDir) git("sparse-checkout", "set", "--no-cone", `/${p.subDir}/`);
+    git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", p.rev);
+    git("checkout", "-q", "FETCH_HEAD");
+  } catch (e) {
+    console.error(`⚠ block-lean: ${key} could not be fetched, so its declarations have no source link: ${(e as Error).message.split("\n")[0]}`);
+    dir = undefined;
+  }
+  fetched.set(key, dir);
+  return dir;
+}
+
+/** The Lake packages the folio declares, then the ones its owner's other repositories hold ({@link ownLakePackages}). */
+function leanSourceRoots(repoRoot: string, here: Pick<LeanLinkContext, "repoUrl" | "commit">): LeanSourceRoot[] {
+  const isLake = (d: string) => existsSync(join(d, "lakefile.toml")) || existsSync(join(d, "lakefile.lean"));
+  const own = leanDocsAll(repoRoot).flatMap((e) => (e.mount && isLake(e.mount) ? [e.mount] : []));
+  const owner = here.repoUrl ? ownerRepo(here.repoUrl)?.split("/")[0] : undefined;
+  const deps = new Map<string, LakeGitPackage>();
+  for (const d of own) for (const p of ownLakePackages(readJson(join(d, "lake-manifest.json")), owner)) deps.set(`${p.url}@${p.rev}:${p.subDir ?? ""}`, p);
+  const out: LeanSourceRoot[] = own.map((root) => ({ root, base: repoRoot, ...here }));
+  for (const p of deps.values()) {
+    const base = fetchLakePackage(p);
+    if (base) out.push({ root: p.subDir ? join(base, p.subDir) : base, base, repoUrl: p.url, commit: p.rev });
+  }
+  return out;
+}
+
+/**
+ * The source link of a declaration, found by its FULL name, with the lines it
+ * spans; undefined when no source states it. A `lean.ref` that names a module
+ * rather than a declaration links the module's file.
+ */
+export function leanSourceAt(decl: string, tsPath: string, paperDir: string, repoRoot: string, ctx: LeanLinkContext): { file: string; url?: string } | undefined {
+  const here = { base: repoRoot, ...(ctx.repoUrl ? { repoUrl: ctx.repoUrl } : {}), ...(ctx.commit ? { commit: ctx.commit } : {}) };
+  const link = (r: Omit<LeanSourceRoot, "root">, file: string, at?: Pick<LeanDeclAt, "line" | "end">) => {
+    const url = leanSourceUrl(r.repoUrl, r.commit, relative(r.base, file).split("\\").join("/"), at?.line);
+    return { file, ...(url ? { url: at && at.end > at.line ? `${url}-L${at.end}` : url } : {}) };
+  };
+  const sibling = tsPath.replace(/\.ts$/, ".lean");
+  if (existsSync(sibling)) {
+    const at = leanDeclsOf(readFileSync(sibling, "utf-8")).get(decl);
+    if (at) return link(here, sibling, at);
+  }
+  const packages = ctx.sources ?? [];
+  // The folio's other papers: a proof block may name a declaration its own
+  // statement's `.lean` holds, and a paper one another paper's block states.
+  const roots: LeanSourceRoot[] = [{ root: paperDir, ...here }, ...packages.filter((r) => r.base === repoRoot), { root: dirname(paperDir), ...here }, ...packages.filter((r) => r.base !== repoRoot)];
+  for (const r of roots) {
+    const at = leanDeclIndex(r.root).get(decl);
+    if (at) return link(r, at.file, at);
+  }
+  for (const r of packages) {
+    const file = `${join(r.root, ...decl.split("."))}.lean`;
+    if (existsSync(file)) return link(r, file);
+  }
+  return undefined;
+}
+
+/** The checkout's origin and commit, and where its declarations' sources are. */
+export function leanSourceContext(repoRoot: string): Pick<LeanLinkContext, "repoUrl" | "commit" | "sources"> {
   const fromEnv = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : undefined;
   const repoUrl = fromEnv ?? detectRepoUrl(repoRoot);
   let commit: string | undefined;
@@ -111,7 +222,9 @@ export function leanSourceContext(repoRoot: string): Pick<LeanLinkContext, "repo
   } catch {
     commit = undefined;
   }
-  return { ...(repoUrl ? { repoUrl } : {}), ...(commit ? { commit } : {}) };
+  const here = { ...(repoUrl ? { repoUrl } : {}), ...(commit ? { commit } : {}) };
+  const sources = leanSourceRoots(repoRoot, here);
+  return { ...here, ...(sources.length ? { sources } : {}) };
 }
 
 /**
@@ -187,6 +300,21 @@ export function leanDocs(repoRoot: string, paperDir?: string): LeanDocsEntry | u
     if (hit) return hit;
   }
   return all[0];
+}
+
+/**
+ * The declared renders a block of the paper at `paperDir` may link into, in the
+ * order they are searched: its own package's, then the others. A paper with no
+ * Lean package of its own (a volume split from the paper that holds the
+ * library) has only the others. A route that lies above another declared route
+ * (`en/lean` above `en/lean/qou`) is the page LISTING the packages, not a
+ * render, so nothing links into it while a package's own render is declared.
+ */
+export function leanDocsSearch(repoRoot: string, paperDir?: string): LeanDocsEntry[] {
+  const all = leanDocsAll(repoRoot);
+  const renders = all.filter((e) => !all.some((o) => o.route.startsWith(`${e.route}/`)));
+  const own = leanDocs(repoRoot, paperDir);
+  return [...renders.filter((e) => e.route === own?.route), ...renders.filter((e) => e.route !== own?.route)];
 }
 
 /**
@@ -380,15 +508,31 @@ export function blockLean(block: Block, tsPath: string, paperDir: string, repoRo
   // The slot overlays the live status from the .lean file; on a copy, so the
   // imported manifest (shared by every later import) is not changed.
   const live = { ...block, lean: { ...lean } } as Block;
+  const found = leanSourceAt(decl, tsPath, paperDir, repoRoot, ctx);
   try {
     optionalPipelinePlugin("block-status-overlay")?.overlay(live, tsPath, paperDir);
   } catch {
     // A file the overlay cannot read keeps the manifest's value.
   }
+  // The overlay looks under the paper's own `lean/` only. A volume split from
+  // the paper that holds the library has none, so its blocks kept the hand-set
+  // value (a sorry-free definition read "drafted"): classify the file found.
+  const liveLean = (live as { lean: { sorryFree?: boolean; validation?: string } }).lean;
+  if (found && !existsSync(join(paperDir, "lean")) && !existsSync(tsPath.replace(/\.ts$/, ".lean"))) {
+    try {
+      const st = optionalPipelinePlugin("lean-coverage")?.leanFileStatus(found.file);
+      if (st) {
+        liveLean.sorryFree = st.sorryFree;
+        if (!liveLean.validation || liveLean.validation === "not_checked") liveLean.validation = st.validation;
+      }
+    } catch {
+      // as above
+    }
+  }
   const status = leanStatusBucket((live as { lean?: { sorryFree?: boolean; validation?: string } }).lean);
-  let source: string | undefined;
+  let source = found?.url;
   try {
-    const file = optionalPipelinePlugin("lean-coverage")?.resolveLeanFile(tsPath, readFileSync(tsPath, "utf-8"), join(paperDir, "lean"));
+    const file = found ? undefined : optionalPipelinePlugin("lean-coverage")?.resolveLeanFile(tsPath, readFileSync(tsPath, "utf-8"), join(paperDir, "lean"));
     if (file && existsSync(file)) {
       const line = declarationLine(readFileSync(file, "utf-8"), decl);
       source = leanSourceUrl(ctx.repoUrl, ctx.commit, relative(repoRoot, file).split("\\").join("/"), line);
