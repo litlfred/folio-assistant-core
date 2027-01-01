@@ -76,7 +76,7 @@
   },
   {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "left": 20.07,
    "top": 14.2,
    "box": {
@@ -88,7 +88,7 @@
   },
   {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "left": 76.28,
    "top": 70.99,
    "box": {
@@ -124,7 +124,7 @@
   },
   {
    "id": "Task_OpenBean",
-   "name": "Record the gap as a bean",
+   "name": "Record the gap as a work item",
    "left": 50.73,
    "top": 43.83,
    "box": {
@@ -561,7 +561,7 @@
   },
   "Call_BeanOpen": {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "l1-document-ingestion.html#step-Call_BeanOpen",
    "lane": "Ingestion Engine (agent, runs unattended)",
@@ -623,7 +623,7 @@
   },
   "Call_BeanClose": {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "l1-document-ingestion.html#step-Call_BeanClose",
    "lane": "Ingestion Engine (agent, runs unattended)",
@@ -819,7 +819,7 @@
   },
   "Task_OpenBean": {
    "id": "Task_OpenBean",
-   "name": "Record the gap as a bean",
+   "name": "Record the gap as a work item",
    "type": "bpmn:ServiceTask",
    "stepHref": "l1-document-ingestion.html#step-Task_OpenBean",
    "lane": "Ingestion Engine (agent, runs unattended)",

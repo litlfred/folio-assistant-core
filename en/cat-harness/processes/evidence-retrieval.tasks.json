@@ -76,7 +76,7 @@
   },
   {
    "id": "Task_RecordUnverified",
-   "name": "Open a bean for the unverified citation",
+   "name": "Open a work item for the unverified citation",
    "left": 70.5,
    "top": 67.93,
    "box": {
@@ -379,7 +379,7 @@
   },
   "Task_RecordUnverified": {
    "id": "Task_RecordUnverified",
-   "name": "Open a bean for the unverified citation",
+   "name": "Open a work item for the unverified citation",
    "type": "bpmn:ServiceTask",
    "stepHref": "evidence-retrieval.html#step-Task_RecordUnverified",
    "lane": "Author / guideline developer (person)",

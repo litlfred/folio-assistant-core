@@ -16,7 +16,7 @@
   },
   {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "left": 19.06,
    "top": 22.67,
    "box": {
@@ -136,7 +136,7 @@
   },
   {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "left": 86.69,
    "top": 82.67,
    "box": {
@@ -219,10 +219,10 @@
   },
   "Call_BeanOpen": {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "authoring-a-document.html#step-Call_BeanOpen",
-   "lane": "Work plan (beans)",
+   "lane": "Work plan (work items)",
    "laneHref": "authoring-a-document.html#lane-Lane_WorkPlan",
    "skills": [
     {
@@ -260,7 +260,7 @@
    "name": "Seed the work plan",
    "type": "bpmn:Task",
    "stepHref": "authoring-a-document.html#step-Task_SeedPlan",
-   "lane": "Work plan (beans)",
+   "lane": "Work plan (work items)",
    "laneHref": "authoring-a-document.html#lane-Lane_WorkPlan",
    "skills": [
     {
@@ -1538,7 +1538,7 @@
   },
   "Call_BeanClose": {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "authoring-a-document.html#step-Call_BeanClose",
    "lane": "Build pipeline",

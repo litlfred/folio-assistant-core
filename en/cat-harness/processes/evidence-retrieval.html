@@ -247,7 +247,7 @@
 <button type="button" class="pt-mark" data-task="Task_L2L3Content" style="left:50%;top:22.64%" aria-expanded="false" aria-label="About step: Search trusted L2 and L3 content" title="About: Search trusted L2 and L3 content">i</button>
 <button type="button" class="pt-mark" data-task="Task_DataRepos" style="left:50%;top:3.06%" aria-expanded="false" aria-label="About step: Query data repositories and statistical datasets" title="About: Query data repositories and statistical datasets">i</button>
 <button type="button" class="pt-mark" data-task="Task_VerifyAuthority" style="left:61.51%;top:3.06%" aria-expanded="false" aria-label="About step: Verify authority against the registry" title="About: Verify authority against the registry">i</button>
-<button type="button" class="pt-mark" data-task="Task_RecordUnverified" style="left:70.5%;top:67.93%" aria-expanded="false" aria-label="About step: Open a bean for the unverified citation" title="About: Open a bean for the unverified citation">i</button>
+<button type="button" class="pt-mark" data-task="Task_RecordUnverified" style="left:70.5%;top:67.93%" aria-expanded="false" aria-label="About step: Open a work item for the unverified citation" title="About: Open a work item for the unverified citation">i</button>
 <button type="button" class="pt-mark" data-task="Task_AppraiseGrade" style="left:79.5%;top:43.45%" aria-expanded="false" aria-label="About step: Appraise and grade the body of evidence" title="About: Appraise and grade the body of evidence">i</button>
 <button type="button" class="pt-mark" data-task="Task_RecordGap" style="left:88.85%;top:67.93%" aria-expanded="false" aria-label="About step: Record the evidence gap" title="About: Record the evidence gap">i</button>
 <button type="button" class="pt-mark" data-task="Task_AttachEvidence" style="left:97.48%;top:43.45%" aria-expanded="false" aria-label="About step: Attach the evidence" title="About: Attach the evidence">i</button>
@@ -507,7 +507,7 @@
     <tr>
       <td><a id="lane-Lane_Trusted"></a>Trusted registries and observatories (external)</td>
       <td><code class="language-plaintext highlighter-rouge">external-registry</code></td>
-      <td>Task_VerifyAuthority and its gateway sit here rather than with Lane_Agent because the decision is a readout of what the external API returns, not this layer’s call; when that answer is uncertain or absent, a bean is opened rather than a verdict invented.</td>
+      <td>Task_VerifyAuthority and its gateway sit here rather than with Lane_Agent because the decision is a readout of what the external API returns, not this layer’s call; when that answer is uncertain or absent, a work item is opened rather than a verdict invented.</td>
     </tr>
   </tbody>
 </table></div>
@@ -569,7 +569,7 @@
       <td>Each candidate is resolved against the standard API of the body that publishes it, so that ‘authoritative’ is a RESOLVED FACT rather than an assertion in the citation. What is checked: that the identifier resolves at the publisher; that the retrieved record matches what the citation claims; that the version and date are the ones cited; and that the publisher is one this folio has declared trusted. STRAWPERSON: the concrete registry list and endpoints are not settled here – see the cat-harness.processes:policy note.</td>
     </tr>
     <tr>
-      <td><a id="step-Task_RecordUnverified"></a><strong>Open a bean for the unverified citation</strong><br /><code class="language-plaintext highlighter-rouge">Task_RecordUnverified</code></td>
+      <td><a id="step-Task_RecordUnverified"></a><strong>Open a work item for the unverified citation</strong><br /><code class="language-plaintext highlighter-rouge">Task_RecordUnverified</code></td>
       <td>Author / guideline developer (person)</td>
       <td><a href="../../../en/cat-harness/processes/skills/todo-manager.html"><code class="language-plaintext highlighter-rouge">todo-manager</code></a></td>
       <td>An unresolvable citation is not dropped and not silently kept. It becomes a tracked item, so the gap is visible in the work plan rather than surviving as a footnote nobody re-checks.</td>
@@ -621,8 +621,8 @@
     </tr>
     <tr>
       <td><strong>Authority confirmed?</strong><br /><code class="language-plaintext highlighter-rouge">Gateway_Authoritative</code></td>
-      <td>Answered by checking the source against the observatory or registry API: is its authority confirmed? <code class="language-plaintext highlighter-rouge">no</code> opens a bean for the unverified citation; <code class="language-plaintext highlighter-rouge">yes</code> goes on to appraise and grade the evidence.</td>
-      <td><strong>no</strong> → Open a bean for the unverified citation<br /><strong>yes</strong> → Appraise and grade the body of evidence</td>
+      <td>Answered by checking the source against the observatory or registry API: is its authority confirmed? <code class="language-plaintext highlighter-rouge">no</code> opens a work item for the unverified citation; <code class="language-plaintext highlighter-rouge">yes</code> goes on to appraise and grade the evidence.</td>
+      <td><strong>no</strong> → Open a work item for the unverified citation<br /><strong>yes</strong> → Appraise and grade the body of evidence</td>
     </tr>
     <tr>
       <td><strong>Sufficient for a recommendation?</strong><br /><code class="language-plaintext highlighter-rouge">Gateway_Sufficient</code></td>

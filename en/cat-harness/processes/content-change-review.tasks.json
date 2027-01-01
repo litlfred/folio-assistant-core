@@ -16,7 +16,7 @@
   },
   {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "left": 21.58,
    "top": 37.93,
    "box": {
@@ -124,7 +124,7 @@
   },
   {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "left": 91.73,
    "top": 37.93,
    "box": {
@@ -202,7 +202,7 @@
   },
   "Call_BeanOpen": {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "content-change-review.html#step-Call_BeanOpen",
    "lane": "Folio-Assistant Agent",
@@ -1418,7 +1418,7 @@
   },
   "Call_BeanClose": {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "content-change-review.html#step-Call_BeanClose",
    "lane": "Folio-Assistant Agent",

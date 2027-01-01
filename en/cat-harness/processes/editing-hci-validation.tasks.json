@@ -16,7 +16,7 @@
   },
   {
    "id": "Task_ClaimBean",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "left": 17.83,
    "top": 20.81,
    "box": {
@@ -124,7 +124,7 @@
   },
   {
    "id": "Task_LogFindings",
-   "name": "Log findings on the bean",
+   "name": "Log findings on the work item",
    "left": 51.72,
    "top": 20.81,
    "box": {
@@ -196,7 +196,7 @@
   },
   {
    "id": "Task_ResolveBean",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "left": 90.6,
    "top": 20.81,
    "box": {
@@ -274,7 +274,7 @@
   },
   "Task_ClaimBean": {
    "id": "Task_ClaimBean",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "editing-hci-validation.html#step-Task_ClaimBean",
    "lane": "Authoring agent (system)",
@@ -1109,7 +1109,7 @@
   },
   "Task_LogFindings": {
    "id": "Task_LogFindings",
-   "name": "Log findings on the bean",
+   "name": "Log findings on the work item",
    "type": "bpmn:ServiceTask",
    "stepHref": "editing-hci-validation.html#step-Task_LogFindings",
    "lane": "Authoring agent (system)",
@@ -2217,7 +2217,7 @@
   },
   "Task_ResolveBean": {
    "id": "Task_ResolveBean",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "editing-hci-validation.html#step-Task_ResolveBean",
    "lane": "Authoring agent (system)",

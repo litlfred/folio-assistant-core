@@ -245,10 +245,10 @@
 <div class="pt-diagram" data-panel="content-change-review-stage.tasks.json">
 <img src="../../../assets/img/workflows/content-change-review-stage.svg" alt="BPMN diagram: Stage the content change" />
 <div class="pt-layer">
-<button type="button" class="pt-mark" data-task="Task_BuildStaging" style="left:31.37%;top:12.5%" aria-expanded="false" aria-label="About step: Build staging site" title="About: Build staging site">i</button>
-<button type="button" class="pt-mark" data-task="Task_DeployStaging" style="left:44.86%;top:12.5%" aria-expanded="false" aria-label="About step: Deploy to branches/&lt;slug&gt;/" title="About: Deploy to branches/&lt;slug&gt;/">i</button>
-<button type="button" class="pt-mark" data-task="Task_CommentPR" style="left:58.35%;top:12.5%" aria-expanded="false" aria-label="About step: Comment staging URL on PR" title="About: Comment staging URL on PR">i</button>
-<button type="button" class="pt-mark" data-task="Task_WatchBranchCI" style="left:71.83%;top:12.5%" aria-expanded="false" aria-label="About step: Open the branch-watch bean" title="About: Open the branch-watch bean">i</button>
+<button type="button" class="pt-mark" data-task="Task_BuildStaging" style="left:31.35%;top:8.33%" aria-expanded="false" aria-label="About step: Build staging site" title="About: Build staging site">i</button>
+<button type="button" class="pt-mark" data-task="Task_DeployStaging" style="left:44.84%;top:8.33%" aria-expanded="false" aria-label="About step: Deploy to branches/&lt;slug&gt;/" title="About: Deploy to branches/&lt;slug&gt;/">i</button>
+<button type="button" class="pt-mark" data-task="Task_CommentPR" style="left:58.33%;top:8.33%" aria-expanded="false" aria-label="About step: Comment staging URL on PR" title="About: Comment staging URL on PR">i</button>
+<button type="button" class="pt-mark" data-task="Task_WatchBranchCI" style="left:71.83%;top:8.33%" aria-expanded="false" aria-label="About step: Open the branch-watch work item" title="About: Open the branch-watch work item">i</button>
 </div>
 <div class="pt-panel" role="dialog" aria-label="Task details" hidden=""></div>
 </div>
@@ -539,10 +539,10 @@
       <td>Bot comments or updates the staging URL on the PR.<br />Includes commit SHA, branch name, and build log link, and the<br />review list of rendered files the change alters (skill<br />rendered-impact), each linked on the preview and on main, with any<br />input the renderer could not place named as not known.</td>
     </tr>
     <tr>
-      <td><a id="step-Task_WatchBranchCI"></a><strong>Open the branch-watch bean</strong><br /><code class="language-plaintext highlighter-rouge">Task_WatchBranchCI</code></td>
+      <td><a id="step-Task_WatchBranchCI"></a><strong>Open the branch-watch work item</strong><br /><code class="language-plaintext highlighter-rouge">Task_WatchBranchCI</code></td>
       <td>CI/CD Pipeline</td>
       <td><a href="../../../en/cat-harness/processes/skills/watch.html"><code class="language-plaintext highlighter-rouge">watch</code></a><br /><a href="../../../en/cat-harness/processes/skills/todo-manager.html"><code class="language-plaintext highlighter-rouge">todo-manager</code></a></td>
-      <td>First dispatch point for a CI watcher: the feature branch has changed<br />and a staging build now exists to watch. The watcher is DISPATCHED BY<br />OPENING A BEAN, not by a workflow_dispatch: this is a task/workflow<br />initiation.<br />A bean makes the watch durable past the session that opened it: the<br />container is reclaimed, and what survives is the bean. Starting the<br />watcher and recording that it is running are ONE declared step, so the<br />two cannot disagree about whether anything is watching.<br />It notes the watch on the bean rather than claiming it: only<br /><a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/bean-open.html">Process_BeanOpen</a> claims a bean. The note is idempotent, so re-entering<br />on a later push does not duplicate it.</td>
+      <td>First dispatch point for a CI watcher: the feature branch has changed<br />and a staging build now exists to watch. The watcher is DISPATCHED BY<br />OPENING A WORK ITEM, not by a workflow_dispatch: this is a task/workflow<br />initiation.<br />A work item makes the watch durable past the session that opened it: the<br />container is reclaimed, and what survives is the work item. Starting the<br />watcher and recording that it is running are ONE declared step, so the<br />two cannot disagree about whether anything is watching.<br />It notes the watch on the work item rather than claiming it: only<br /><a href="https://litlfred.github.io/folio-assistant/en/cat-harness/processes/bean-open.html">Process_BeanOpen</a> claims a work item. The note is idempotent, so re-entering<br />on a later push does not duplicate it.</td>
     </tr>
   </tbody>
 </table></div>

@@ -76,7 +76,7 @@
   },
   {
    "id": "Task_FeedbackBeans",
-   "name": "File feedback as beans",
+   "name": "File feedback as work items",
    "left": 70.69,
    "top": 20.07,
    "box": {
@@ -100,7 +100,7 @@
   },
   {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "left": 19.89,
    "top": 20.07,
    "box": {
@@ -112,7 +112,7 @@
   },
   {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "left": 91.65,
    "top": 2.36,
    "box": {
@@ -519,7 +519,7 @@
   },
   "Task_FeedbackBeans": {
    "id": "Task_FeedbackBeans",
-   "name": "File feedback as beans",
+   "name": "File feedback as work items",
    "type": "bpmn:Task",
    "stepHref": "content-lifecycle.html#step-Task_FeedbackBeans",
    "lane": "Editors + authoring agents",
@@ -651,7 +651,7 @@
   },
   "Call_BeanOpen": {
    "id": "Call_BeanOpen",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "content-lifecycle.html#step-Call_BeanOpen",
    "lane": "Editors + authoring agents",
@@ -743,7 +743,7 @@
   },
   "Call_BeanClose": {
    "id": "Call_BeanClose",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "content-lifecycle.html#step-Call_BeanClose",
    "lane": "Programme manager",

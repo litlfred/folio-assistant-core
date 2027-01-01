@@ -4,7 +4,7 @@
  "markers": [
   {
    "id": "Task_OpenReleaseBean",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "left": 17.78,
    "top": 2.37,
    "box": {
@@ -100,7 +100,7 @@
   },
   {
    "id": "Task_OpenChangeBeans",
-   "name": "Open beans for the change requests",
+   "name": "Open work items for the change requests",
    "left": 62.24,
    "top": 20.12,
    "box": {
@@ -136,7 +136,7 @@
   },
   {
    "id": "Task_CloseReleaseBeans",
-   "name": "Close the release beans",
+   "name": "Close the release work items",
    "left": 83.22,
    "top": 20.12,
    "box": {
@@ -148,7 +148,7 @@
   },
   {
    "id": "Task_ArchiveReleaseBean",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "left": 93.18,
    "top": 20.12,
    "box": {
@@ -163,7 +163,7 @@
  "tasks": {
   "Task_OpenReleaseBean": {
    "id": "Task_OpenReleaseBean",
-   "name": "Open the bean",
+   "name": "Open the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "draft-to-publication.html#step-Task_OpenReleaseBean",
    "lane": "Build pipeline (system)",
@@ -810,7 +810,7 @@
   },
   "Task_OpenChangeBeans": {
    "id": "Task_OpenChangeBeans",
-   "name": "Open beans for the change requests",
+   "name": "Open work items for the change requests",
    "type": "bpmn:Task",
    "stepHref": "draft-to-publication.html#step-Task_OpenChangeBeans",
    "lane": "Publication manager",
@@ -965,7 +965,7 @@
   },
   "Task_CloseReleaseBeans": {
    "id": "Task_CloseReleaseBeans",
-   "name": "Close the release beans",
+   "name": "Close the release work items",
    "type": "bpmn:Task",
    "stepHref": "draft-to-publication.html#step-Task_CloseReleaseBeans",
    "lane": "Publication manager",
@@ -1018,7 +1018,7 @@
   },
   "Task_ArchiveReleaseBean": {
    "id": "Task_ArchiveReleaseBean",
-   "name": "Close the bean",
+   "name": "Close the work item",
    "type": "bpmn:CallActivity",
    "stepHref": "draft-to-publication.html#step-Task_ArchiveReleaseBean",
    "lane": "Publication manager",
