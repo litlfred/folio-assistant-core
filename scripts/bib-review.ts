@@ -159,7 +159,7 @@ if (import.meta.main) {
         try {
           const out = applyReview(root, parsed.data, {
             number: 0,
-            login: parsed.data.actor.id ?? parsed.data.actor.kind,
+            login: parsed.data.actor[0]?.name ?? parsed.data.actor[0]?.kind ?? "owner",
             association: "OWNER",
             at: new Date().toISOString(),
           });
