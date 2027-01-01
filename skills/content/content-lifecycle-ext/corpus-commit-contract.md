@@ -45,7 +45,7 @@ documentation and the task's say is the whole contract.
 
 Drafting the change, validating it, or deciding whether to accept it. Those
 happen in the author's, the pipeline's, the reviewer's and the editor's lanes
-before anything reaches the corpus. Resolving the bean afterwards is the work
+before anything reaches the corpus. Resolving the [work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) afterwards is the work
 plan's.
 
 ## Tests

@@ -6,7 +6,7 @@ description: >
   whether it is already cited, and propose concrete linkage actions (add a
   reference, cite at a block, aid a proof, write a remark, import a block,
   cross-check a computation). Records the verdict in the source ledger and
-  queues each accepted action as a bean. Use for "triage the uploads", "is this
+  queues each accepted action as a work item. Use for "triage the uploads", "is this
   paper relevant", "what can we use from X", "which uploads aren't cited".
 allowed-tools: Read Write Edit Bash Grep Glob Agent
 input: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/target.schema.json
@@ -200,22 +200,24 @@ say what would need checking.
 (`sha256sum <file> | cut -c1-12`) — a re-upload changes it and marks the
 assessment stale, the same staleness idiom the `.qa.json` sidecars use.
 
-### 7. Create the beans
+### 7. Create the work items
 
-Every proposed action other than `no-action` becomes a bean, and the bean id
-goes back into the action's `bean` field so the ledger and the work-plan stay
+Every proposed action other than `no-action` becomes a
+[work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem), and its id
+goes back into the action's `bean` field so the ledger and the work plan stay
 joined:
 
 ```bash
 beans create "Cite [<refid>] at prop:example — ground-ring generality is unsourced" --type task
 ```
 
-Bean titles name the action and the target, not the paper. "Read Smith 2024" is
-not a work item; "Cite [smith2024] at prop:foo" is.
+Work-item titles name the action and the target, not the paper. "Read Smith
+2024" is not a work item; "Cite [smith2024] at prop:foo" is.
 
-Batch note: create beans for `core` findings as you go. For `supporting`
-findings, one bean per document covering all its actions is enough — a dozen
-beans for one background reference buries the queue rather than serving it.
+Batch note: create work items for `core` findings as you go. For `supporting`
+findings, one work item per document covering all its actions is enough — a
+dozen work items for one background reference buries the queue rather than
+serving it.
 
 ## Honesty discipline
 
@@ -260,5 +262,5 @@ of it will guess.
 - [ ] Key results carry in-source locators and a named use
 - [ ] Every action names a target
 - [ ] `assessed_by`, `assessed_at`, `source_sha` set
-- [ ] Beans created for non-`no-action` proposals, ids written back
+- [ ] Work items created for non-`no-action` proposals, ids written back
 - [ ] No title, author, or year written into the ledger

@@ -187,9 +187,9 @@ bun run <platform>/scripts/check-corpus-gate.ts --staged --warn   # adopt gradua
 - **`[skill-name]` under an activity** is the folio-assistant skill that
   implements it. The same reference is carried machine-readably as a
   `<bootstrap.processes:skill ref="…"/>` extension element on the BPMN activity.
-- **The "Work plan — beans" lane** is the shared to-do store. Steps in that
-  lane read and write `beans/`, and are marked `<cat-harness.processes:bean store="beans/"/>`
-  in the source.
+- **The "Work plan (work items)" lane** is the shared [work-item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem)
+  store. Steps in that lane read and write `beans/`, and are marked
+  `<cat-harness.processes:bean store="beans/"/>` in the source.
 - **A thick-bordered box is a call activity** — it expands into another diagram
   on this page.
 
@@ -204,7 +204,7 @@ This is the diagram that matters most day to day: **one proposed change to one
 content block**.
 
 <div class="bpmn-figure" id="figure-editing-and-the-hci-validation-gate">
-  <img src="{{ '/assets/img/workflows/editing-hci-validation.svg' | relative_url }}"
+  <img src="{{ '/assets/img/workflows/editing-hci-validation.svg' | relative_url }}" loading="lazy" decoding="async"
        alt="BPMN swimlane diagram: an editor describes a change, an authoring agent drafts it, the proposed change fans out through mechanical and non-mechanical validation, the findings are shown to the editor, and only an accepted change is committed to the corpus.">
 </div>
 
@@ -252,7 +252,7 @@ excuse a missing review, and a clean review does not excuse a red build.
 | Activity | Lane | Skill |
 |----------|------|-------|
 | Describe the intended change | Editor / author | — (human) |
-| Claim or open the bean | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
+| Claim or open the [work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
 | Draft the block edit | Authoring agent | [`content-author`]({{ site.baseurl }}/reference/skills/content-author.html) |
 | Schema and constraint checks | Mechanical validation | [`content-validate`]({{ site.baseurl }}/reference/skills/content-validate.html) |
 | Syntax, spelling and links | Mechanical validation | [`content-validate`]({{ site.baseurl }}/reference/skills/content-validate.html) |
@@ -260,11 +260,11 @@ excuse a missing review, and a clean review does not excuse a red build.
 | Agent review of the change | Non-mechanical validation | [`content-review`]({{ site.baseurl }}/reference/skills/content-review.html) |
 | Human / SME review | Non-mechanical validation | [`content-review`]({{ site.baseurl }}/reference/skills/content-review.html) |
 | Collate findings into a report | HCI validation pipeline | — (pipeline) |
-| Log findings on the bean | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
+| Log findings on the work item | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
 | Review the findings | Editor / author | — (human — this is the gate) |
 | Revise the proposed change | Authoring agent | [`content-author`]({{ site.baseurl }}/reference/skills/content-author.html) |
 | Commit into the corpus | Corpus | — (subject to the `commit-hygiene` requirement) |
-| Resolve or re-open the bean | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
+| Resolve or re-open the work item | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
 
 The domain-specific checks hang off `content-validate` / `content-test` by
 content type:
@@ -285,8 +285,8 @@ The corpus is not the publication. A **draft** is built from it, reviewed as a
 whole by the review team, and only then released.
 
 <div class="bpmn-figure" id="figure-from-corpus-to-published-folio">
-  <img src="{{ '/assets/img/workflows/draft-to-publication.svg' | relative_url }}"
-       alt="BPMN swimlane diagram: the corpus is built into a draft publication, QA gates run, the publication manager circulates it, the review team and SMEs review in parallel, change requests become beans that re-enter editing, and an approved draft is authorised by the programme manager and published.">
+  <img src="{{ '/assets/img/workflows/draft-to-publication.svg' | relative_url }}" loading="lazy" decoding="async"
+       alt="BPMN swimlane diagram: the corpus is built into a draft publication, QA gates run, the publication manager circulates it, the review team and SMEs review in parallel, change requests become work items that re-enter editing, and an approved draft is authorised by the programme manager and published.">
 </div>
 
 [Open the BPMN source](https://github.com/litlfred/folio-assistant-core/blob/main/collab/processes/content/draft-to-publication.bpmn){: .btn .btn-outline }
@@ -301,23 +301,23 @@ Three things to note:
    reviewer, QC reviewer, technical officer) reviews the draft as a publication;
    the clinical or scientific SMEs sign off on the domain content. The join
    waits for both.
-3. **Change requests become beans.** Each `changes requested` item is opened
-   as a bean, so whoever picks the work up next sees exactly what review asked
+3. **Change requests become [work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem).** Each `changes requested` item is opened
+   as a work item, so whoever picks the work up next sees exactly what review asked
    for.
 
 | Activity | Lane | Skill |
 |----------|------|-------|
-| Open or claim the release bean | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
+| Open or claim the release work item | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
 | Build the draft publication | Corpus + build pipeline | [`content-publish`]({{ site.baseurl }}/reference/skills/content-publish.html) |
 | Run publication QA gates | Corpus + build pipeline | [`content-test`]({{ site.baseurl }}/reference/skills/content-test.html) · [`quality-control`]({{ site.baseurl }}/reference/skills/quality-control.html) |
 | Editing and HCI validation | Editors + authoring agents | call activity → [diagram 3](#editing-and-the-hci-validation-gate) |
 | Circulate the draft | Publication manager | [`content-review`]({{ site.baseurl }}/reference/skills/content-review.html) |
 | Review the draft publication | Review team | [`content-review`]({{ site.baseurl }}/reference/skills/content-review.html) |
 | Clinical / scientific sign-off | SMEs | [`content-review`]({{ site.baseurl }}/reference/skills/content-review.html) |
-| Open beans for the change requests | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) · [`content-feedback`]({{ site.baseurl }}/reference/skills/content-feedback.html) |
+| Open work items for the change requests | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) · [`content-feedback`]({{ site.baseurl }}/reference/skills/content-feedback.html) |
 | Authorise the release | Programme manager | [`content-publish`]({{ site.baseurl }}/reference/skills/content-publish.html) |
 | Version, tag and publish | Publication manager | [`content-publish`]({{ site.baseurl }}/reference/skills/content-publish.html) · [`ig-publication`]({{ site.baseurl }}/reference/skills/ig-publication.html) |
-| Close the release beans | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
+| Close the release work items | Work plan | [`todo-manager`]({{ site.baseurl }}/reference/skill-instructions/todo-manager.html) |
 
 This diagram implements the `req:content-lifecycle` phase gates —
 `validate-before-review`, `review-before-test`, `test-before-publish`,
@@ -335,8 +335,8 @@ One cycle of a folio, plan to retire. Both diagrams above appear here as call
 activities.
 
 <div class="bpmn-figure" id="figure-content-lifecycle-overview">
-  <img src="{{ '/assets/img/workflows/content-lifecycle.svg' | relative_url }}"
-       alt="BPMN swimlane diagram: the programme manager plans, the plan is seeded as beans, editing and HCI validation runs, integration test and QA sweep, draft-review-publish, feedback is triaged and filed as beans, then either another cycle or retirement.">
+  <img src="{{ '/assets/img/workflows/content-lifecycle.svg' | relative_url }}" loading="lazy" decoding="async"
+       alt="BPMN swimlane diagram: the programme manager plans, the plan is seeded as work items, editing and HCI validation runs, integration test and QA sweep, draft-review-publish, feedback is triaged and filed as work items, then either another cycle or retirement.">
 </div>
 
 [Open the BPMN source](https://github.com/litlfred/folio-assistant-core/blob/main/collab/processes/content/content-lifecycle.bpmn){: .btn .btn-outline }
@@ -349,23 +349,25 @@ cycle — the linear strip flattens that.
 
 ---
 
-## The work plan — tasks as beans
+## The work plan — tasks as work items
 {: #the-work-plan-tasks-as-beans data-fa-label="sec:publication-workflow-the-work-plan-tasks-as-beans" }
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/process-publication-workflow/the-work-plan-tasks-as-beans.md){: .fa-node-edit title="Edit docs/source/process-publication-workflow/the-work-plan-tasks-as-beans.md" data-fa-link="edit" data-src="docs/source/process-publication-workflow/the-work-plan-tasks-as-beans.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="the-work-plan-tasks-as-beans.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/process-publication-workflow/the-work-plan-tasks-as-beans.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/process-publication-workflow/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="the-work-plan-tasks-as-beans.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/process-publication-workflow/the-work-plan-tasks-as-beans.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/process-publication-workflow/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
 Every diagram has a **Work plan** lane, and it is not decoration. Editing work
-is tracked as **beans** ([hmans/beans](https://github.com/hmans/beans)) in a
-committed `beans/` directory, which makes it the one place where a human and
-an agent see the same answer to *what is done, and what is next*.
+is tracked as **[work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem)**
+(stored in a committed `beans/` directory backed by
+[hmans/beans](https://github.com/hmans/beans)), which makes it the one place
+where a human and an agent see the same answer to *what is done, and what is
+next*.
 
 | Where in the workflow | What happens to the work plan |
 |-----------------------|-------------------------------|
-| Plan is agreed | The plan is seeded as beans |
-| An edit starts | The bean is **claimed** (`--status in-progress`) before any drafting |
-| Validation reports | Findings are appended to the bean |
-| The change is committed | The bean is resolved — or left open with what is still outstanding |
-| Review requests changes | Each request is opened as its own bean |
+| Plan is agreed | The plan is seeded as [work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) |
+| An edit starts | The work item is **claimed** (`--status in-progress`) before any drafting |
+| Validation reports | Findings are appended to the work item |
+| The change is committed | The work item is resolved — or left open with what is still outstanding |
+| Review requests changes | Each request is opened as its own work item |
 | A release ships | Shipped work is closed; what slipped stays open into the next cycle |
 
 Why it is modelled as a lane rather than a note:
@@ -374,12 +376,12 @@ Why it is modelled as a lane rather than a note:
   survives a resumed session and is visible to sibling agents working other
   branches. An agent's ephemeral in-memory to-do list is not.
 - **Claiming is how two workers avoid the same item.** Claim before you work,
-  and never resolve someone else's bean.
-- **`beans create` is not idempotent.** Check for an existing bean by exact
-  title before creating one; the guard is in
+  and never resolve someone else's work item.
+- **`beans create` is not idempotent.** Check for an existing work item by
+  exact title before creating one; the guard is in
   [`todo-manager`]({{ '/reference/skill-instructions/todo-manager.html' | relative_url }}).
-- **Beans are not sidecars.** Machine-generated queues (QA `*.qa.json`, witness
-  files, watcher queues) stay bulk JSON; they never become beans.
+- **Work items are not sidecars.** Machine-generated queues (QA `*.qa.json`,
+  witness files, watcher queues) stay bulk JSON; they never become work items.
 
 ---
 

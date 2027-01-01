@@ -32,7 +32,7 @@
   <bpmn:resource id="review-coordinator" name="Review coordinator"/>
   <bpmn:resource id="reviewer" name="Reviewer / SME"/>
   <bpmn:resource id="stakeholder" name="Stakeholder"/>
-  <bpmn:resource id="work-plan" name="Work plan (beans)"/>
+  <bpmn:resource id="work-plan" name="Work plan (work items)"/>
   <bpmn:import namespace="https://litlfred.github.io/folio-assistant/workflows" location="public-comment.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL" />
   <bpmn:collaboration id="Collaboration_DsaDocumentLifecycle">
     <bpmn:participant id="Participant_DsaDocumentLifecycle" name="Data sharing agreement — the document, from request to end" processRef="Process_DsaDocumentLifecycle" />
@@ -123,20 +123,20 @@
       <bpmn:documentation>P1 trigger: a recipient asks for data, or a programme needs a standing agreement (for example a cross-border surveillance feed).</bpmn:documentation>
       <bpmn:outgoing>F01</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:callActivity id="Call_BeanOpen" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanOpen" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="bean-coordination"/></bpmn:extensionElements>
       <bpmn:incoming>F01</bpmn:incoming>
       <bpmn:outgoing>F02</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_BeanYours" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYours" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:incoming>F02</bpmn:incoming>
       <bpmn:outgoing>F03</bpmn:outgoing>
       <bpmn:outgoing>F04</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_BeanNotYours" name="Not yours —&#10;left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>F03</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:userTask id="Task_AgreeTerms" name="P1.1 · Agree the terms">
@@ -328,20 +328,20 @@
       <bpmn:documentation>P14 trigger: the parties want to change the terms, the end date is reached, or one party gives notice of termination.</bpmn:documentation>
       <bpmn:outgoing>F40</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:callActivity id="Call_BeanOpenChange" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanOpenChange" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="bean-coordination"/></bpmn:extensionElements>
       <bpmn:incoming>F40</bpmn:incoming>
       <bpmn:outgoing>F41</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_BeanYoursChange" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYoursChange" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:incoming>F41</bpmn:incoming>
       <bpmn:outgoing>F42</bpmn:outgoing>
       <bpmn:outgoing>F43</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_BeanNotYoursChange" name="Not yours —&#10;left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>F42</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:userTask id="Task_DecideChange" name="Decide: amend, renew or end">
@@ -375,7 +375,7 @@
       <bpmn:outgoing>F72</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_NewConsentNeeded" name="P14.3 · New consent needed">
-      <bpmn:documentation>The amendment widens use, so a Consent citing the old version's URL and hash does not cover the new version (consent rule 2). Record on the bean, and in the new version's text, that new consent is needed; the new version gets its own plain-language summary (P1.2b). Asking each person again is the trust layer's.</bpmn:documentation>
+      <bpmn:documentation>The amendment widens use, so a Consent citing the old version's URL and hash does not cover the new version (consent rule 2). Record on the work item, and in the new version's text, that new consent is needed; the new version gets its own plain-language summary (P1.2b). Asking each person again is the trust layer's.</bpmn:documentation>
       <bpmn:extensionElements><cat-harness.processes:no-skill reason="Gap: asking people for new consent is a trust-layer Consent process, not harness work. This step only records that the Consents citing the old version do not cover the new one."/></bpmn:extensionElements>
       <bpmn:incoming>F70</bpmn:incoming>
       <bpmn:outgoing>F73</bpmn:outgoing>
@@ -399,12 +399,12 @@
       <bpmn:incoming>F49</bpmn:incoming>
       <bpmn:outgoing>F50</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:callActivity id="Call_BeanCloseEnded" name="Close the bean" calledElement="Process_BeanClose">
-      <bpmn:documentation>Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanCloseEnded" name="Close the work item" calledElement="Process_BeanClose">
+      <bpmn:documentation>Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="todo-manager"/></bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GW_BeanClosedHow" name="How did it end?">
-      <bpmn:documentation>Which outcome the bean was closed with, so each ends at its own named end event. The bean is closed once, on every path (bpmn-authoring: open and close the bean at the top, once).</bpmn:documentation>
+      <bpmn:documentation>Which outcome the work item was closed with, so each ends at its own named end event. The work item is closed once, on every path (bpmn-authoring: open and close the work item at the top, once).</bpmn:documentation>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_Ended" name="Agreement ended">
       <bpmn:documentation>The agreement has expired or been terminated, its catalogue status says so, and its versions stay readable.</bpmn:documentation>

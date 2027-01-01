@@ -25,7 +25,7 @@
   <bpmn:resource id="corpus" name="Corpus"/>
   <bpmn:resource id="reviewer" name="Reviewer / SME"/>
   <bpmn:resource id="validation-pipeline" name="Validation pipeline"/>
-  <bpmn:resource id="work-plan" name="Work plan (beans)"/>
+  <bpmn:resource id="work-plan" name="Work plan (work items)"/>
 
   <bpmn:collaboration id="Collaboration_FolioEditing">
     <bpmn:participant id="Participant_FolioEditing" name="Folio editing — one proposed change to a content block" processRef="Process_Editing" />
@@ -98,8 +98,8 @@
       <bpmn:incoming>Flow_01</bpmn:incoming>
       <bpmn:outgoing>Flow_02</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:callActivity id="Task_ClaimBean" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Task_ClaimBean" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="bean-coordination"/></bpmn:extensionElements>
           <bpmn:incoming>Flow_02</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_1</bpmn:outgoing>
@@ -200,8 +200,8 @@ This step has nothing to do for content that carries no recommendations -- a mat
       <bpmn:incoming>Flow_18</bpmn:incoming>
       <bpmn:outgoing>Flow_19</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Task_LogFindings" name="Log findings on the bean">
-      <bpmn:documentation>Findings are appended to the bean, so the next agent or human sees what is outstanding.</bpmn:documentation>
+    <bpmn:serviceTask id="Task_LogFindings" name="Log findings on the work item">
+      <bpmn:documentation>Findings are appended to the work item, so the next agent or human sees what is outstanding.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="todo-manager" />
         <cat-harness.processes:bean op="note" />
@@ -275,24 +275,24 @@ On the trigger: `A_Frame` opens the subprocess on `opening-brief`'s trigger — 
         <bpmn:targetRef>DSR_corpus</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
-    <bpmn:callActivity id="Task_ResolveBean" name="Close the bean" calledElement="Process_BeanClose">
-      <bpmn:documentation>Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
+    <bpmn:callActivity id="Task_ResolveBean" name="Close the work item" calledElement="Process_BeanClose">
+      <bpmn:documentation>Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="todo-manager"/></bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GW_BeanClosedHow" name="How did it end?">
-      <bpmn:documentation>Which outcome the bean was closed with, so each ends at its own named end event. The bean is closed once, on every path (bpmn-authoring: open and close the bean at the top, once).</bpmn:documentation>
+      <bpmn:documentation>Which outcome the work item was closed with, so each ends at its own named end event. The work item is closed once, on every path (bpmn-authoring: open and close the work item at the top, once).</bpmn:documentation>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="EndEvent_InCorpus" name="Change is in the corpus">
       <bpmn:incoming>Flow_27</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:exclusiveGateway id="GW_BeanYours" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYours" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:outgoing>Flow_03</bpmn:outgoing>
       <bpmn:incoming>SF_Bean_1</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_2</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_BeanNotYours" name="Not yours —&#10;left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>SF_Bean_2</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_01" sourceRef="StartEvent_EditRequested" targetRef="Task_DescribeChange" />
@@ -329,7 +329,7 @@ On the trigger: `A_Frame` opens the subprocess on `opening-brief`'s trigger — 
     <bpmn:sequenceFlow id="SF_Bean_1" sourceRef="Task_ClaimBean" targetRef="GW_BeanYours"/>
     <bpmn:sequenceFlow id="SF_Bean_2" name="not yours" sourceRef="GW_BeanYours" targetRef="End_BeanNotYours"/>
     <bpmn:sequenceFlow name="discarded" id="SF_Bean_3" sourceRef="GW_BeanClosedHow" targetRef="EndEvent_Discarded"/>
-    <bpmn:dataStoreReference id="DSR_work_plan" name="Work plan (beans)" dataStoreRef="work-plan"/>
+    <bpmn:dataStoreReference id="DSR_work_plan" name="Work plan (work items)" dataStoreRef="work-plan"/>
     <bpmn:dataStoreReference id="DSR_corpus" name="Corpus" dataStoreRef="corpus"/>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">

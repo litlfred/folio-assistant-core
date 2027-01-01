@@ -9,7 +9,7 @@
     {
       "id": "globaltask.gt_seedworkplan",
       "prefLabel": "Seed the work plan",
-      "definition": "The plan becomes beans, so a resumed session or a sibling agent can pick it up. The run's own bean was claimed by the Process_BeanOpen call before this step, so this step only notes the seeded plan on it; the beans themselves are written with the agent's own `beans create`, which no engine op performs. From here on, beans/ is the shared answer to 'what is done, what is next' — for humans and agents alike.",
+      "definition": "The plan becomes beans, so a resumed session or a sibling agent can pick it up. The run's own work item was claimed by the Process_BeanOpen call before this step, so this step only notes the seeded plan on it; the work items themselves are written with the agent's own `beans create`, which no engine op performs. From here on, beans/ is the shared answer to 'what is done, what is next' — for humans and agents alike.",
       "notation": "GT_SeedWorkPlan",
       "source": "folio-assistant-core/collab/processes/global-tasks.bpmn#GT_SeedWorkPlan",
       "status": "candidate"
@@ -169,7 +169,7 @@
     {
       "id": "process_buildl1kg.task_link",
       "prefLabel": "Link L1 nodes into the corpus graph",
-      "definition": "Anything in library/ is L1 source content. A knowledge-graph reference from any artefact -- paper, L2, L3 -- resolves to it through library/.",
+      "definition": "Anything in library/ is L1 source content. A knowledge-graph reference from any artefact -- paper, L2, L3 -- resolves to it through library/ and its declared KG node-kind overlays.",
       "notation": "Task_Link",
       "source": "folio-assistant-core/processes/library/ingest-build-l1-kg.bpmn#Task_Link",
       "status": "candidate"
@@ -183,17 +183,73 @@
       "status": "candidate"
     },
     {
+      "id": "process_buildl1kg.task_overlayextractedkg",
+      "prefLabel": "Overlay extracted KG node kinds",
+      "definition": "Overlay additional extracted KG node kinds (observatory-datasets under folio-observatory-dataset/v1, empirical-results from papers under folio-empirical-results/v1, extracted-statements, glossary) onto the same library/<bib-slug>/ content source node via overlays.json (folio-source-overlays/v1), keeping dublin-core.jsonld and references/<bib-slug> intact and associating every reference to its KG node kind.",
+      "notation": "Task_OverlayExtractedKg",
+      "source": "folio-assistant-core/processes/library/ingest-build-l1-kg.bpmn#Task_OverlayExtractedKg",
+      "status": "candidate"
+    },
+    {
+      "id": "process_buildl1kg.task_references",
+      "prefLabel": "Extract reference lists",
+      "definition": "Each reference list of the source (a References, Bibliography or Further reading section, in any of the six UN languages) becomes folio-reference/v1 nodes with the Tool references-extract: one node per cited work, associated to KG nodeKind references, provenance extracted, derivedFrom the section it was read from, and printed the entry exactly as the source prints it. Only fields read without guessing are set (address, DOI, ISBN, year, access date); a cited IRIS item the library holds gets heldAt. The nodes are the document's own bibliography on the bibliography page. A source with no reference list skips this step with nothing written.",
+      "notation": "Task_References",
+      "source": "folio-assistant-core/processes/library/ingest-build-l1-kg.bpmn#Task_References",
+      "status": "candidate"
+    },
+    {
+      "id": "process_classificationscheme.task_adjudicate",
+      "prefLabel": "Fix the parser or record the source defect",
+      "definition": "A person reads the failing items with their page numbers. A defect in the parser is fixed in the tool and the scheme re-parsed. A defect in the printed source (a misspelt running head, an outline from an older edition) is recorded where the tool can read it, never patched in the output by hand.",
+      "notation": "Task_Adjudicate",
+      "source": "folio-assistant-core/processes/library/ingest-classification-scheme.bpmn#Task_Adjudicate",
+      "status": "candidate"
+    },
+    {
+      "id": "process_classificationscheme.task_check",
+      "prefLabel": "Check the scheme against the source",
+      "definition": "Tool classification-scheme-check: structure, coverage, a word-for-word round trip against the PDF, shelf order, recomputed spans, disjoint sibling ranges (catches a misfiled concept), duplicate headings (catches a heading split at a page break), note references, and concordance with the published outline. Writes classification-qa.json beside the scheme.",
+      "notation": "Task_Check",
+      "source": "folio-assistant-core/processes/library/ingest-classification-scheme.bpmn#Task_Check",
+      "status": "candidate"
+    },
+    {
+      "id": "process_classificationscheme.task_file",
+      "prefLabel": "Describe the entry and file it",
+      "definition": "Write the entry's README (what it holds, how it was made, the check results, the licence), name the entry in the library's graph description, and wire the ingested scheme (LCC, MSC, PhySH) into the Bibliography classification typeahead suggestion vocabulary (scripts/bibliography-search.ts, folio-reference/v1 classifications) so readers can search and filter references by code or subject keyword with live counts and prefix matching.",
+      "notation": "Task_File",
+      "source": "folio-assistant-core/processes/library/ingest-classification-scheme.bpmn#Task_File",
+      "status": "candidate"
+    },
+    {
+      "id": "process_classificationscheme.task_ingestl1",
+      "prefLabel": "Ingest the schedule as an L1 entry",
+      "definition": "Run the ordinary L1 ingest (`bun run cat ingest ... --promote`) with an intake.json that records the source URL and the licence, so the page text, cover and licence sit in library/<slug>/ like any other source. A schedule has no outline, so the entry is page-granular; the structure is the next step's job, not the ingest's.",
+      "notation": "Task_IngestL1",
+      "source": "folio-assistant-core/processes/library/ingest-classification-scheme.bpmn#Task_IngestL1",
+      "status": "candidate"
+    },
+    {
+      "id": "process_classificationscheme.task_parse",
+      "prefLabel": "Parse the schedule into concepts",
+      "definition": "Tool lcc-schedule-structure: read word positions, place every line as a class number, a heading, a note or a running head, and write classification-scheme.json (folio-classification-scheme/v1) into the entry. Spans are computed from the tree. Every word must be accounted for (stats.coverage = 1).",
+      "notation": "Task_Parse",
+      "source": "folio-assistant-core/processes/library/ingest-classification-scheme.bpmn#Task_Parse",
+      "status": "candidate"
+    },
+    {
       "id": "process_contentchangereview.call_beanclose",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Call_BeanClose",
       "source": "folio-assistant-core/collab/processes/content/content-change-review.bpmn#Call_BeanClose",
       "status": "candidate"
     },
     {
       "id": "process_contentchangereview.call_beanopen",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpen",
       "source": "folio-assistant-core/collab/processes/content/content-change-review.bpmn#Call_BeanOpen",
       "status": "candidate"
@@ -257,7 +313,7 @@
     {
       "id": "process_contentchangereview.task_reviewstaging",
       "prefLabel": "Review staged rendering",
-      "definition": "Author reviews the rendered feature branch at <pages-url>/branches/<branch-slug>/ and compares against the main site. The staging banner shows the commit SHA. The agent's before/after preview (skill before-after-preview) sits beside the URLs, with its counts and status line.",
+      "definition": "Author reviews the rendered feature branch at <pages-url>/branches/<branch-slug>/ and compares against the main site. No preview means the PR lacks the `preview` label: add it, and the head is staged. The main site's review page (<pages-url>/<locale>/review/) lists every live preview. The staging banner shows the commit SHA. The agent's before/after preview (skill before-after-preview) sits beside the URLs, with its counts and status line.",
       "notation": "Task_ReviewStaging",
       "source": "folio-assistant-core/collab/processes/content/content-change-review.bpmn#Task_ReviewStaging",
       "status": "candidate"
@@ -369,7 +425,7 @@
     {
       "id": "process_contentchangereviewmake.task_commitpush",
       "prefLabel": "Commit, push, update PR",
-      "definition": "Agent commits all changes to the feature branch and pushes. The feature-staging.yml workflow automatically deploys to branches/<branch-slug>/ and comments the URL on the PR. For a rendered change the agent also produces the before/after preview (skill before-after-preview) and links it in the PR body.",
+      "definition": "Agent commits all changes to the feature branch and pushes. When the change is ready for a rendered look, the agent adds the `preview` label to the PR (owner, 2026-12-04): only a labelled PR is staged, to branches/<branch-slug>/, with the URL commented on the PR, and every later push to it is staged again. For a rendered change the agent also produces the before/after preview (skill before-after-preview) and links it in the PR body.",
       "notation": "Task_CommitPush",
       "source": "folio-assistant-core/collab/processes/content/content-change-review-make.bpmn#Task_CommitPush",
       "status": "candidate"
@@ -433,7 +489,7 @@
     {
       "id": "process_contentchangereviewpublish.task_watchmainci",
       "prefLabel": "Note the main-branch watch",
-      "definition": "Second dispatch point: the change was approved and merged, and the root of the site has been rebuilt from main. A failing main build can look like a green run from inside the repo. `note` rather than `claim`: the branch-watch bean already exists, and whether the publish SUCCEEDED is not this step's judgement (the build reports its own exit code). A bean is not closed on someone else's say-so, so the step records what it observed and leaves the verdict to the watcher.",
+      "definition": "Second dispatch point: the change was approved and merged, and the root of the site has been rebuilt from main. A failing main build can look like a green run from inside the repo. `note` rather than `claim`: the branch-watch work item already exists, and whether the publish SUCCEEDED is not this step's judgement (the build reports its own exit code). A work item is not closed on someone else's say-so, so the step records what it observed and leaves the verdict to the watcher.",
       "notation": "Task_WatchMainCI",
       "source": "folio-assistant-core/collab/processes/content/content-change-review-publish.bpmn#Task_WatchMainCI",
       "status": "candidate"
@@ -464,8 +520,8 @@
     },
     {
       "id": "process_contentchangereviewstage.task_watchbranchci",
-      "prefLabel": "Open the branch-watch bean",
-      "definition": "First dispatch point for a CI watcher: the feature branch has changed and a staging build now exists to watch. The watcher is DISPATCHED BY OPENING A BEAN, not by a workflow_dispatch: this is a task/workflow initiation. A bean makes the watch durable past the session that opened it: the container is reclaimed, and what survives is the bean. Starting the watcher and recording that it is running are ONE declared step, so the two cannot disagree about whether anything is watching. It notes the watch on the bean rather than claiming it: only Process_BeanOpen claims a bean. The note is idempotent, so re-entering on a later push does not duplicate it.",
+      "prefLabel": "Open the branch-watch work item",
+      "definition": "First dispatch point for a CI watcher: the feature branch has changed and a staging build now exists to watch. The watcher is DISPATCHED BY OPENING A WORK ITEM, not by a workflow_dispatch: this is a task/workflow initiation. A work item makes the watch durable past the session that opened it: the container is reclaimed, and what survives is the work item. Starting the watcher and recording that it is running are ONE declared step, so the two cannot disagree about whether anything is watching. It notes the watch on the work item rather than claiming it: only Process_BeanOpen claims a work item. The note is idempotent, so re-entering on a later push does not duplicate it.",
       "notation": "Task_WatchBranchCI",
       "source": "folio-assistant-core/collab/processes/content/content-change-review-stage.bpmn#Task_WatchBranchCI",
       "status": "candidate"
@@ -512,7 +568,7 @@
     },
     {
       "id": "process_contributorfeedback.task_qagate",
-      "prefLabel": "QA gate: review dispositions against the people and the pull request",
+      "prefLabel": "QA gate: check dispositions and PR",
       "definition": "Reads: the change set's Disposition (change set), the people's Blue Disposition and feedback, the pull request's diff at its head commit, and the staging QA report. Checks that every feedback item has one disposition; that each agrees with the people's Blue Disposition; that each Accepted or Partially accepted item has the change in the diff, and a Not accepted, Noted, Duplicate or Out of scope item has none; that the diff changes nothing no disposition accounts for; and that the QA report for the staged commit has no failing gate. Writes: QA gate (change set) on the Agent tab, first line \"Passed <head sha>: …\" or \"Failed <head sha>: <why>\", and QA report (change set), the report's link. The sheet shows the gate under Staging review; a pass for an older commit reads as stale. It ends with Record agent step (record-agent-step.bpmn): the Agent tab row first, then Feedback (agent) from it, then the sheet read back, never Feedback (agent) alone.",
       "notation": "Task_QaGate",
       "source": "folio-assistant-core/processes/content/contributor-feedback.bpmn#Task_QaGate",
@@ -591,9 +647,25 @@
       "status": "candidate"
     },
     {
+      "id": "process_derivecontent.task_figurestables",
+      "prefLabel": "Extract figures and tables",
+      "definition": "The pdf-images.py, pdf-vector-labels.py and pdf-vector-figures.py arms extract the raster images and the figures drawn as vectors (grouped and rendered). For every table the document's structure declares, an agent reads the rendered page, checks cell text against the text layer, and writes tables/<label>.csv plus tables.csvw.json (folio-tabular-csvw/v1), with a draft description in the six UN languages; pdf-tables.py's grid is a cross-check, not the answer. Owner, 2026-11-11 (who-iris): \"actually extract the figures\" and \"any tables too\". Method: skill document-intake, \"Figures and captioned tables: describe, keep, transcribe\".",
+      "notation": "Task_FiguresTables",
+      "source": "folio-assistant-core/processes/library/ingest-derive-content.bpmn#Task_FiguresTables",
+      "status": "candidate"
+    },
+    {
+      "id": "process_derivecontent.task_footnotes",
+      "prefLabel": "Footnotes and the marks that call them",
+      "definition": "The pdf-footnotes.py arm (owner, 2026-11-11, \"also foot notes/marks\"): from the page layout, each note at the foot of a page and every superscript mark in the text that calls it, written to footnotes.json (folio-document-footnotes/v1) with the block that holds the page. The section text is not changed. Only a called note is a footnote; uncalled foot-of-page lines and marks with no note are listed, never dropped. OCR'd pages have no fonts and are reported unread. Method: skill l1-document-ingestion, \"Footnotes and their marks\".",
+      "notation": "Task_Footnotes",
+      "source": "folio-assistant-core/processes/library/ingest-derive-content.bpmn#Task_Footnotes",
+      "status": "candidate"
+    },
+    {
       "id": "process_derivecontent.task_image",
       "prefLabel": "Narrative description per image, localized",
-      "definition": "NOT IMPLEMENTED; see docs/document-ingestion.md. Applies equally to an image EXTRACTED FROM A PDF, not only to an uploaded one.",
+      "definition": "Applies equally to an image EXTRACTED FROM A PDF (Task_FiguresTables), not only to an uploaded one. An agent opens every image and vector render and records a verdict in the library's image-verdicts.json: role (figure, logo or decorative), the reason, and a draft description in English plus ar, zh, es, fr and ru, which the apply-image-verdicts.ts arm lays over images.json on every ingest. Images judged figure are kept as WebP, quality 80, at most 1600 px; logos, decorative fragments and page scans are not. Every description stays a draft until a person confirms it with `bun run cat narratives`. Method: skill document-intake, \"Figures and captioned tables: describe, keep, transcribe\".",
       "notation": "Task_Image",
       "source": "folio-assistant-core/processes/library/ingest-derive-content.bpmn#Task_Image",
       "status": "candidate"
@@ -624,16 +696,16 @@
     },
     {
       "id": "process_documentauthoring.call_beanclose",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Call_BeanClose",
       "source": "folio-assistant-core/collab/processes/content/authoring-a-document.bpmn#Call_BeanClose",
       "status": "candidate"
     },
     {
       "id": "process_documentauthoring.call_beanopen",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpen",
       "source": "folio-assistant-core/collab/processes/content/authoring-a-document.bpmn#Call_BeanOpen",
       "status": "candidate"
@@ -652,6 +724,14 @@
       "definition": "Core's shared review-and-publish process (Process_FolioReviewPublish): the reviewer reads the rendered folio and approves it, asks for changes, or sends a working draft to the Authoring Committee.",
       "notation": "Call_ReviewPublish",
       "source": "folio-assistant-core/collab/processes/content/authoring-a-document.bpmn#Call_ReviewPublish",
+      "status": "candidate"
+    },
+    {
+      "id": "process_documentauthoring.call_visualdevelopment",
+      "prefLabel": "Develop the visual",
+      "definition": "Process_VisualDevelopment: need, spec, two or more candidates, checks, a blind review panel, caption and the author's choice, for a math figure, a sketch or a business diagram alike. The figure block it records goes through the profile check, validation and review like any other block.",
+      "notation": "Call_VisualDevelopment",
+      "source": "folio-assistant-core/collab/processes/content/authoring-a-document.bpmn#Call_VisualDevelopment",
       "status": "candidate"
     },
     {
@@ -697,7 +777,7 @@
     {
       "id": "process_documentauthoring.task_seedplan",
       "prefLabel": "Seed the work plan",
-      "definition": "The plan becomes beans, so a resumed session or a sibling agent can pick it up. The run's own bean was claimed by the Process_BeanOpen call before this step, so this step only notes the seeded plan on it; the beans themselves are written with the agent's own `beans create`, which no engine op performs. From here on, beans/ is the shared answer to 'what is done, what is next' — for humans and agents alike.",
+      "definition": "The plan becomes beans, so a resumed session or a sibling agent can pick it up. The run's own work item was claimed by the Process_BeanOpen call before this step, so this step only notes the seeded plan on it; the work items themselves are written with the agent's own `beans create`, which no engine op performs. From here on, beans/ is the shared answer to 'what is done, what is next' — for humans and agents alike.",
       "notation": "Task_SeedPlan",
       "source": "folio-assistant-core/collab/processes/content/authoring-a-document.bpmn#Task_SeedPlan",
       "status": "candidate"
@@ -712,24 +792,24 @@
     },
     {
       "id": "process_dsadocumentlifecycle.call_beancloseended",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Call_BeanCloseEnded",
       "source": "folio-assistant-core/dsa/processes/dsa-document-lifecycle.bpmn#Call_BeanCloseEnded",
       "status": "candidate"
     },
     {
       "id": "process_dsadocumentlifecycle.call_beanopen",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpen",
       "source": "folio-assistant-core/dsa/processes/dsa-document-lifecycle.bpmn#Call_BeanOpen",
       "status": "candidate"
     },
     {
       "id": "process_dsadocumentlifecycle.call_beanopenchange",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpenChange",
       "source": "folio-assistant-core/dsa/processes/dsa-document-lifecycle.bpmn#Call_BeanOpenChange",
       "status": "candidate"
@@ -833,7 +913,7 @@
     {
       "id": "process_dsadocumentlifecycle.task_newconsentneeded",
       "prefLabel": "P14.3 · New consent needed",
-      "definition": "The amendment widens use, so a Consent citing the old version's URL and hash does not cover the new version (consent rule 2). Record on the bean, and in the new version's text, that new consent is needed; the new version gets its own plain-language summary (P1.2b). Asking each person again is the trust layer's.",
+      "definition": "The amendment widens use, so a Consent citing the old version's URL and hash does not cover the new version (consent rule 2). Record on the work item, and in the new version's text, that new consent is needed; the new version gets its own plain-language summary (P1.2b). Asking each person again is the trust layer's.",
       "notation": "Task_NewConsentNeeded",
       "source": "folio-assistant-core/dsa/processes/dsa-document-lifecycle.bpmn#Task_NewConsentNeeded",
       "status": "candidate"
@@ -952,8 +1032,8 @@
     },
     {
       "id": "process_editing.task_claimbean",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Task_ClaimBean",
       "source": "folio-assistant-core/collab/processes/content/editing-hci-validation.bpmn#Task_ClaimBean",
       "status": "candidate"
@@ -992,8 +1072,8 @@
     },
     {
       "id": "process_editing.task_logfindings",
-      "prefLabel": "Log findings on the bean",
-      "definition": "Findings are appended to the bean, so the next agent or human sees what is outstanding.",
+      "prefLabel": "Log findings on the work item",
+      "definition": "Findings are appended to the work item, so the next agent or human sees what is outstanding.",
       "notation": "Task_LogFindings",
       "source": "folio-assistant-core/collab/processes/content/editing-hci-validation.bpmn#Task_LogFindings",
       "status": "candidate"
@@ -1008,8 +1088,8 @@
     },
     {
       "id": "process_editing.task_resolvebean",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Task_ResolveBean",
       "source": "folio-assistant-core/collab/processes/content/editing-hci-validation.bpmn#Task_ResolveBean",
       "status": "candidate"
@@ -1112,7 +1192,7 @@
     },
     {
       "id": "process_evidenceretrieval.task_recordunverified",
-      "prefLabel": "Open a bean for the unverified citation",
+      "prefLabel": "Open a work item for the unverified citation",
       "definition": "An unresolvable citation is not dropped and not silently kept. It becomes a tracked item, so the gap is visible in the work plan rather than surviving as a footnote nobody re-checks.",
       "notation": "Task_RecordUnverified",
       "source": "folio-assistant-core/collab/processes/content/evidence-retrieval.bpmn#Task_RecordUnverified",
@@ -1153,15 +1233,23 @@
     {
       "id": "process_extractstructure.task_ocr",
       "prefLabel": "OCR to ocr/page-*.txt",
-      "definition": "A document ingested this way keeps its text in ocr/ and only a stub in sections/, which the documented sections/ grep cannot see. That asymmetry is why the corpus-grep checklist has a fourth tier. The run also records WHICH SOFTWARE made the pages, in ocr/run-context.json: a folio-run-context/v1 (cat-harness schemas/run-context.ts, the record test runs and QA reports use for the same question), naming the OCR engine, the rasteriser and each language model with its version and the sha256 of the bytes that ran. Two OCRs of one scan can read differently (\"Manual\" and \"Manval\"), and without it neither could be told from the other or reproduced.",
+      "definition": "Each page is read in the document's languages (--lang-hint, from dc.language.iso), narrowed to the script the page shows. A page Tesseract is unsure of (mean word confidence under 70) is read again with each other installed script added, and the most confident read is kept: a French article's Arabic abstract, or the Latin URLs in an Arabic document's references. A document ingested this way keeps its text in ocr/ and only a stub in sections/, which the documented sections/ grep cannot see. That asymmetry is why the corpus-grep checklist has a fourth tier. The run also records WHICH SOFTWARE made the pages, in ocr/run-context.json: a folio-run-context/v1 (cat-harness schemas/run-context.ts, the record test runs and QA reports use for the same question), naming the OCR engine, the rasteriser and each language model with its version and the sha256 of the bytes that ran. Two OCRs of one scan can read differently (\"Manual\" and \"Manval\"), and without it neither could be told from the other or reproduced.",
       "notation": "Task_Ocr",
       "source": "folio-assistant-core/processes/library/ingest-extract-structure.bpmn#Task_Ocr",
       "status": "candidate"
     },
     {
+      "id": "process_extractstructure.task_pagecheck",
+      "prefLabel": "Check each page; OCR pages that fail",
+      "definition": "Owner, 2026-11-11 (who-iris, card Q-ODD-1 = A): \"force OCR when a page's text layer fails a quality check\". A text layer can hold plenty of letters and still not be the page's text: accents mapped to Greek letters (\"dΘclaration\"), Persian set in the wrong Arabic code points, words split by kerning (\"au g m ente\"), fake-bold words printed twice, mojibake. cat-harness-tools scripts/_text_quality.py checks every page against the document's languages (dc.language.iso, or --lang-hint); the router then OCRs the document and pdf-structure.py --ocr takes the OCR text for the failing pages only, listing them in structure.json source.ocr_pages with the reason. When most pages of a document with no outline fail, the whole document is read from OCR, as for a scan. Method: skill l1-document-ingestion, \"A text layer that is not text\".",
+      "notation": "Task_PageCheck",
+      "source": "folio-assistant-core/processes/library/ingest-extract-structure.bpmn#Task_PageCheck",
+      "status": "candidate"
+    },
+    {
       "id": "process_extractstructure.task_sections",
       "prefLabel": "Split into sections/*.md with doc_brief front-matter",
-      "definition": "Contextual retrieval: a chunk in isolation loses what makes it mean anything, so each section carries the document brief.",
+      "definition": "Contextual retrieval: a chunk in isolation loses what makes it mean anything, so each section carries the document brief. An outline is set aside when its entries are machine bookmark names (_GoBack, _Hlk..., \"Blank Page\", a merged file's name) or when under half of them name a heading the pages print, and the contents are inferred instead (diagnostics.outline_rejected). A section that would hold more than half of a document of 20 pages or more (and over 8,000 words), or over 20,000 words anywhere, is cut at the headings inferred inside it, else one section per page (diagnostics.oversized_split). Owner, 2026-11-11: \"split single blocks that hold a whole book\". Method: skill l1-document-ingestion, \"An outline that is not contents, and a section too long to be a block\".",
       "notation": "Task_Sections",
       "source": "folio-assistant-core/processes/library/ingest-extract-structure.bpmn#Task_Sections",
       "status": "candidate"
@@ -1193,23 +1281,23 @@
     {
       "id": "process_folioreviewpublish.task_review",
       "prefLabel": "Review and record feedback",
-      "definition": "The reviewer this folio binds. authoring-document relaxes the base SME step precisely because no single lane fits every document. Review the rendered folio, not a description of it, and record the feedback. The outcome is iterate — back to authoring — or approved for the publication path.",
+      "definition": "The reviewer this folio binds. authoring-document relaxes the base SME step precisely because no single lane fits every document. Review the rendered folio — on its staging preview, which exists only once the pull request carries the `preview` label (add it if it is missing; owner, 2026-12-04), and which the main site's review page lists — including negative-voice hygiene (zero agent-to-author/editor/coder discussions), agent-audit-update warnings, author's voice calibrated to the subject-matter audience, and KG-kind-bound empirical paper and trusted-data-observatory references — and record the feedback. The outcome is iterate — back to authoring — or approved for the publication path.",
       "notation": "Task_Review",
       "source": "folio-assistant-core/processes/content/folio-review-publish.bpmn#Task_Review",
       "status": "candidate"
     },
     {
       "id": "process_gettingstarted.call_beanclose",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Call_BeanClose",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Call_BeanClose",
       "status": "candidate"
     },
     {
       "id": "process_gettingstarted.call_beanopen",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpen",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Call_BeanOpen",
       "status": "candidate"
@@ -1257,7 +1345,7 @@
     {
       "id": "process_gettingstarted.task_pagesbootstrap",
       "prefLabel": "Start the Pages build and derive the URL",
-      "definition": "scripts/pages-bootstrap.ts: check the gh-pages branch first (absent is `unprovisioned`), derive the site URL from the git remote or the instance's config (its index.config.json entry), report whether a publish workflow exists and the Pages source it needs, and optionally probe until the site answers.",
+      "definition": "scripts/pages-bootstrap.ts: check the gh-pages branch first (absent is `unprovisioned`), derive the site URL from the git remote or the layer's config (its index.config.json entry), report whether a publish workflow exists and the Pages source it needs, and optionally probe until the site answers.",
       "notation": "Task_PagesBootstrap",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Task_PagesBootstrap",
       "status": "candidate"
@@ -1273,7 +1361,7 @@
     {
       "id": "process_gettingstarted.task_readfacts",
       "prefLabel": "Read the repository facts",
-      "definition": "Mechanical, read-only: does the instance's config (its `index.config.json` entry; a legacy `<name>.config.json` only as a fallback) declare a contentType, does the working tree hold somebody's existing project, and what has the user actually said. These are the three inputs to folio-intent.dmn. Non-relaxable: scaffolding without looking first is how a folio gets written over somebody's project.",
+      "definition": "Mechanical, read-only: does the layer's config (its `index.config.json` entry; a legacy `<name>.config.json` only as a fallback) declare a contentType, does the working tree hold somebody's existing project, and what has the user actually said. These are the three inputs to folio-intent.dmn. Non-relaxable: scaffolding without looking first is how a folio gets written over somebody's project.",
       "notation": "Task_ReadFacts",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Task_ReadFacts",
       "status": "candidate"
@@ -1305,7 +1393,7 @@
     {
       "id": "process_gettingstarted.task_scaffold",
       "prefLabel": "Scaffold the folio (folio_init)",
-      "definition": "content/, uploads/, library/, the first manifests, <slug>.json and index.config.json (the instance's config inline in its entry; no <slug>.config.json), the builder shim, AGENTS.md with its stubs, .mcp.json, the session-start hook and the beans store. On the overlay path it declares in index.config.json exactly the markers picked at Task_ChooseHarnessed, and none it was not given. Refuses rather than overwrites when a folio is already present.",
+      "definition": "content/, uploads/, library/, the first manifests, <slug>.json and index.config.json (the layer's config inline in its entry; no <slug>.config.json), the builder shim, AGENTS.md with its stubs, .mcp.json, the session-start hook and the work-item store (`beans/`). On the overlay path it declares in index.config.json exactly the markers picked at Task_ChooseHarnessed, and none it was not given. Refuses rather than overwrites when a folio is already present.",
       "notation": "Task_Scaffold",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Task_Scaffold",
       "status": "candidate"
@@ -1313,7 +1401,7 @@
     {
       "id": "process_gettingstarted.task_scanrepo",
       "prefLabel": "Scan the repo for content worth importing",
-      "definition": "Read-only. Classifies candidates into library/ (external source) and content/ (authored here), and reports what it could not classify as its own bucket rather than forcing every file into one of the two. Its fourth section, `markers`, lists the content markers it found — sushi-config.yaml, a legacy dak.json, .bpmn processes, a beans store, library/, Lean, folio manifests — each with its paths, whether index.config.json already declares it (declared, not-declared, or unknown), and the snippet that would. `bun run cat-harness-tools/scripts/scan-repo-content.ts --json`, a plain command any agent host can run.",
+      "definition": "Read-only. Classifies candidates into library/ (external source) and content/ (authored here), and reports what it could not classify as its own bucket rather than forcing every file into one of the two. Its fourth section, `markers`, lists the content markers it found — sushi-config.yaml, a legacy dak.json, .bpmn processes, a work-item store (`beans/`), library/, Lean, folio manifests — each with its paths, whether index.config.json already declares it (declared, not-declared, or unknown), and the snippet that would. `bun run cat-harness-tools/scripts/scan-repo-content.ts --json`, a plain command any agent host can run.",
       "notation": "Task_ScanRepo",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Task_ScanRepo",
       "status": "candidate"
@@ -1321,7 +1409,7 @@
     {
       "id": "process_gettingstarted.task_seedplan",
       "prefLabel": "Seed the work plan",
-      "definition": "The first beans: what the author said they want to get started on, one bean per top-level content object they named.",
+      "definition": "The first work items: what the author said they want to get started on, one work item per top-level content object they named.",
       "notation": "Task_SeedPlan",
       "source": "folio-assistant-core/collab/processes/conduct/getting-started.bpmn#Task_SeedPlan",
       "status": "candidate"
@@ -1392,16 +1480,16 @@
     },
     {
       "id": "process_l1documentingestion.call_beanclose",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Call_BeanClose",
       "source": "folio-assistant-core/collab/processes/library/l1-document-ingestion.bpmn#Call_BeanClose",
       "status": "candidate"
     },
     {
       "id": "process_l1documentingestion.call_beanopen",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpen",
       "source": "folio-assistant-core/collab/processes/library/l1-document-ingestion.bpmn#Call_BeanOpen",
       "status": "candidate"
@@ -1479,6 +1567,14 @@
       "status": "candidate"
     },
     {
+      "id": "process_l1documentingestion.task_errata",
+      "prefLabel": "Record errata in the source's own text",
+      "definition": "Owner, 2026-11-11 (card Q-ODD-1 = A, and \"add to L1 doc schema errata\"). Reading the blocks to summarise them finds errors that are in the publication itself, not in the extraction: a title that says June 2006 over an introduction that says June 2005, a Spanish edition announcing nine recommendations where the English lists ten. The block stays as printed. The agent records an erratum in library/<bib-slug>/errata.json (folio-document-errata/v1): the kind, the block or page, the words as printed, the reading the evidence supports, the evidence, and its note as a draft narrative a person confirms in `bun run cat narratives`. An extraction defect is not an erratum: it is fixed by re-deriving the entry. ADVISORY: check:l1-complete reports errata and fails only on a file that does not mean what it says. Method: skill l1-document-ingestion, \"Errata: errors in the source's own text\".",
+      "notation": "Task_Errata",
+      "source": "folio-assistant-core/collab/processes/library/l1-document-ingestion.bpmn#Task_Errata",
+      "status": "candidate"
+    },
+    {
       "id": "process_l1documentingestion.task_licence",
       "prefLabel": "Establish the licence from the upload",
       "definition": "EARLY: before any derivation, because library/ is holds: content and anything derived first is committed, so refusing it later is a deletion nobody may take unasked. This step sees only the upload itself — the licence recorded in its intake.json (the same stated / unknown record a library manifest carries) and whether a LICENSE file sits beside it. It never infers a licence from extracted text. The verdict is stated, unknown, or UNDETERMINED, and undetermined is never reported as cleared: the pipeline proceeds and says so, because a licence that only extraction can reveal is a later check's to find.",
@@ -1488,7 +1584,7 @@
     },
     {
       "id": "process_l1documentingestion.task_openbean",
-      "prefLabel": "Record the gap as a bean",
+      "prefLabel": "Record the gap as a work item",
       "definition": "A missing derived artefact is a tracked gap, not a silent omission. The document stays in uploads/ until the gap closes.",
       "notation": "Task_OpenBean",
       "source": "folio-assistant-core/collab/processes/library/l1-document-ingestion.bpmn#Task_OpenBean",
@@ -1504,8 +1600,8 @@
     },
     {
       "id": "process_l1documentingestion.task_summaryqueue",
-      "prefLabel": "Queue prose blocks for summary",
-      "definition": "A QA sidecar of general document ingestion, drained slowly. Nothing is written to ENQUEUE a block: the queue is derived (every prose block in every declared library, minus those whose summaries.json record is a current draft or confirmation), so a promoted entry is in it the moment its blocks are. A re-ingested document whose text changed re-enters it on its own, because the record's source_hash no longer matches. What an agent doing ingestion work does here is DRAIN a few: `bun run cat summaries:next -- --n K` hands it the next K blocks with their text, it writes a short summary of each in its own words, and `bun run cat summaries:record` writes them into library/<bib-slug>/summaries.json as drafts naming the agent and its model. The block itself stays verbatim and `ingested`. ADVISORY, never a gate: this step does not hold up Task_Citeable, and check:l1-complete reports the backlog (`block-summaries`) without failing on it. Confirming or rejecting a draft is a person's act, in `bun run cat narratives`.",
+      "prefLabel": "Summarise prose blocks, in every language",
+      "definition": "A QA sidecar of general document ingestion, drained slowly. Nothing is written to ENQUEUE a block: the queue is derived (every prose block in every declared library, minus those whose summaries.json record is a current draft or confirmation), so a promoted entry is in it the moment its blocks are. A re-ingested document whose text changed re-enters it on its own, because the record's source_hash no longer matches. What an agent doing ingestion work does here is DRAIN a few: `bun run cat summaries:next -- --n K` hands it the next K blocks with their text, it writes a short summary of each in its own words, and `bun run cat summaries:record` writes them into library/<bib-slug>/summaries.json as drafts naming the agent and its model. The block itself stays verbatim and `ingested`. A library can ask for a summary in more than one language (the six UN languages for a WHO publications library, owner 2026-11-11): the English draft, one in the document's own language read from the source, and translations of the English into the rest, each its own narrative in the block's slot. Method: skill l1-document-ingestion, \"Summarising prose blocks\". ADVISORY, never a gate: this step does not hold up Task_Citeable, and check:l1-complete reports the backlog (`block-summaries`) without failing on it. Confirming or rejecting a draft is a person's act, in `bun run cat narratives`.",
       "notation": "Task_SummaryQueue",
       "source": "folio-assistant-core/collab/processes/library/l1-document-ingestion.bpmn#Task_SummaryQueue",
       "status": "candidate"
@@ -1537,23 +1633,23 @@
     {
       "id": "process_l1gate.task_verdict",
       "prefLabel": "Record the L1 completeness verdict",
-      "definition": "Record the completeness verdict in three states — met, unmet, or not yet derivable — as bun run cat check:l1-complete reports it. Not-yet-derivable is never a pass. An unmet verdict opens a bean and returns to derivation; only a met one lets the entry into library/.",
+      "definition": "Record the completeness verdict in three states — met, unmet, or not yet derivable — as bun run cat check:l1-complete reports it. Not-yet-derivable is never a pass. An unmet verdict opens a work item and returns to derivation; only a met one lets the entry into library/.",
       "notation": "Task_Verdict",
       "source": "folio-assistant-core/processes/library/ingest-l1-completeness-gate.bpmn#Task_Verdict",
       "status": "candidate"
     },
     {
       "id": "process_lifecycle.call_beanclose",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Call_BeanClose",
       "source": "folio-assistant-core/collab/processes/content/content-lifecycle.bpmn#Call_BeanClose",
       "status": "candidate"
     },
     {
       "id": "process_lifecycle.call_beanopen",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Call_BeanOpen",
       "source": "folio-assistant-core/collab/processes/content/content-lifecycle.bpmn#Call_BeanOpen",
       "status": "candidate"
@@ -1584,8 +1680,8 @@
     },
     {
       "id": "process_lifecycle.task_feedbackbeans",
-      "prefLabel": "File feedback as beans",
-      "definition": "Triaged feedback re-enters the work plan as beans, which is how the next cycle knows what it is for.",
+      "prefLabel": "File feedback as work items",
+      "definition": "Triaged feedback re-enters the work plan as work items, which is how the next cycle knows what it is for.",
       "notation": "Task_FeedbackBeans",
       "source": "folio-assistant-core/collab/processes/content/content-lifecycle.bpmn#Task_FeedbackBeans",
       "status": "candidate"
@@ -1609,7 +1705,7 @@
     {
       "id": "process_lifecycle.task_seedbeans",
       "prefLabel": "Seed the work plan",
-      "definition": "The plan becomes beans, so a resumed session or a sibling agent can pick it up. The run's own bean was claimed by the Process_BeanOpen call before this step, so this step only notes the seeded plan on it; the beans themselves are written with the agent's own `beans create`, which no engine op performs. From here on, beans/ is the shared answer to 'what is done, what is next' — for humans and agents alike.",
+      "definition": "The plan becomes beans, so a resumed session or a sibling agent can pick it up. The run's own work item was claimed by the Process_BeanOpen call before this step, so this step only notes the seeded plan on it; the work items themselves are written with the agent's own `beans create`, which no engine op performs. From here on, beans/ is the shared answer to 'what is done, what is next' — for humans and agents alike.",
       "notation": "Task_SeedBeans",
       "source": "folio-assistant-core/collab/processes/content/content-lifecycle.bpmn#Task_SeedBeans",
       "status": "candidate"
@@ -1620,6 +1716,78 @@
       "definition": "Corpus-wide checks that a single-block gate cannot make: cross-references, build green, proof status, QA axes across the whole folio.",
       "notation": "Task_Test",
       "source": "folio-assistant-core/collab/processes/content/content-lifecycle.bpmn#Task_Test",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_check",
+      "prefLabel": "Check the folio against its store",
+      "definition": "No copy held privately is committed publicly; every pointer names the declared store; with the store's checkout, every copy is there with the bytes recorded.",
+      "notation": "Task_Check",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Check",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_full",
+      "prefLabel": "Ingest it fully in the public folio",
+      "definition": "The full L1 entry (l1-document-ingestion), its copy public.",
+      "notation": "Task_Full",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Full",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_hold",
+      "prefLabel": "Hold the copy in the private store",
+      "definition": "At its path in the store (storePathFor); removed from the public folio, its history not rewritten.",
+      "notation": "Task_Hold",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Hold",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_licence",
+      "prefLabel": "Record its licence",
+      "definition": "licence.json: stated, with its basis, or unknown, with where it was searched. An unanswered licence is not a licence.",
+      "notation": "Task_Licence",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Licence",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_locate",
+      "prefLabel": "Locate the passage in the held copy",
+      "definition": "Page, regions, first and last words, retrieved, sha256: the locator bib-review captures. Never the passage itself.",
+      "notation": "Task_Locate",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Locate",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_pointer",
+      "prefLabel": "Write the entry's pointer",
+      "definition": "private-copy.json: store, path, sha256, from, retrieved, licence status, by.",
+      "notation": "Task_Pointer",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Pointer",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_record",
+      "prefLabel": "Record the located part on the pointer",
+      "definition": "Appended to private-copy.json's ingested list, with what it became and when.",
+      "notation": "Task_Record",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Record",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_referenced",
+      "prefLabel": "Catalogue it publicly as referenced",
+      "definition": "referenced.json, licence.json, manifest.jsonld; no sections, blocks, structure or images (document-intake's licence check).",
+      "notation": "Task_Referenced",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_Referenced",
+      "status": "candidate"
+    },
+    {
+      "id": "process_privatedocumentstore.task_state",
+      "prefLabel": "State it in the folio's own words",
+      "definition": "Or an excerpt of at most a sentence or two with its fair_use note; never a proof, an example, a remark or the abstract.",
+      "notation": "Task_State",
+      "source": "folio-assistant-core/processes/library/private-document-store.bpmn#Task_State",
       "status": "candidate"
     },
     {
@@ -1640,8 +1808,8 @@
     },
     {
       "id": "process_publication.task_archivereleasebean",
-      "prefLabel": "Close the bean",
-      "definition": "Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
+      "prefLabel": "Close the work item",
+      "definition": "Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.",
       "notation": "Task_ArchiveReleaseBean",
       "source": "folio-assistant-core/collab/processes/content/draft-to-publication.bpmn#Task_ArchiveReleaseBean",
       "status": "candidate"
@@ -1672,7 +1840,7 @@
     },
     {
       "id": "process_publication.task_closereleasebeans",
-      "prefLabel": "Close the release beans",
+      "prefLabel": "Close the release work items",
       "definition": "What shipped is resolved; what slipped stays open and carries into the next cycle.",
       "notation": "Task_CloseReleaseBeans",
       "source": "folio-assistant-core/collab/processes/content/draft-to-publication.bpmn#Task_CloseReleaseBeans",
@@ -1680,16 +1848,16 @@
     },
     {
       "id": "process_publication.task_openchangebeans",
-      "prefLabel": "Open beans for the change requests",
-      "definition": "Each requested change becomes a bean, so the editors and agents picking the work up next see exactly what review asked for and what is still open.",
+      "prefLabel": "Open work items for the change requests",
+      "definition": "Each requested change becomes a work item, so the editors and agents picking the work up next see exactly what review asked for and what is still open.",
       "notation": "Task_OpenChangeBeans",
       "source": "folio-assistant-core/collab/processes/content/draft-to-publication.bpmn#Task_OpenChangeBeans",
       "status": "candidate"
     },
     {
       "id": "process_publication.task_openreleasebean",
-      "prefLabel": "Open the bean",
-      "definition": "Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
+      "prefLabel": "Open the work item",
+      "definition": "Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.",
       "notation": "Task_OpenReleaseBean",
       "source": "folio-assistant-core/collab/processes/content/draft-to-publication.bpmn#Task_OpenReleaseBean",
       "status": "candidate"
@@ -1756,6 +1924,14 @@
       "definition": "public-comment decide, or decide: code on GitHub from a login in config.json editors. accepted, accepted-modified, not-accepted, noted, deferred; a reason for all but accepted. Also reopens a decided comment.",
       "notation": "Task_EditorDecides",
       "source": "folio-assistant-core/collab/processes/content/public-comment.bpmn#Task_EditorDecides",
+      "status": "candidate"
+    },
+    {
+      "id": "process_publiccomment.task_fileundermilestone",
+      "prefLabel": "File the change-set under a milestone",
+      "definition": "A change-set is an open question, and every open question sits under a milestone. The editor names one: an existing milestone, or a new title (the watcher creates it on GitHub when it files the issue). cs-milestone: <title> on the change-set's issue, or public-comment-changesets milestone <CS> --to \"title\" --by <editor>. The store's config.json milestone is the default a new change-set starts under; the editor may change it. Until one is chosen, the watcher asks the editor on the issue and the check warns. Editor only (userTask): agents and committee members cannot choose it. Skill changeset-milestone.",
+      "notation": "Task_FileUnderMilestone",
+      "source": "folio-assistant-core/collab/processes/content/public-comment.bpmn#Task_FileUnderMilestone",
       "status": "candidate"
     },
     {
@@ -1905,7 +2081,7 @@
     {
       "id": "process_publishextractedstatements.task_collect",
       "prefLabel": "Collect each statement with its source section",
-      "definition": "For every statement extracted from the library entries the artifact draws on, read three things off files: the statement verbatim, the library entry it came from, and the section of that entry, as a library reference (instance, library id, section id). The section's label is read from the entry's structure: its title and its locator in the source's own unit (a slide, a page, a cell range, a line range). For example \"Catch up schedule, slide 7\". A statement whose section cannot be resolved is NOT published without a link: it is reported, because a statement nobody can trace is the failure this process exists to prevent.",
+      "definition": "For every statement extracted from the library entries the artifact draws on, read three things off files: the statement verbatim, the library entry it came from, and the section of that entry, as a library reference (layer, library id, section id). The section's label is read from the entry's structure: its title and its locator in the source's own unit (a slide, a page, a cell range, a line range). For example \"Catch up schedule, slide 7\". A statement whose section cannot be resolved is NOT published without a link: it is reported, because a statement nobody can trace is the failure this process exists to prevent.",
       "notation": "Task_Collect",
       "source": "folio-assistant-core/processes/library/publish-extracted-statements.bpmn#Task_Collect",
       "status": "candidate"
@@ -1924,6 +2100,54 @@
       "definition": "The same statements, with the same two links, are published in the shared extraction viewer, reachable from the site's sources menu. The viewer is the cross-artifact view: every source and every statement extracted from it, whichever artifact uses them. Both places read ONE collected list, so they cannot disagree about what was extracted or where it came from.",
       "notation": "Task_RenderViewer",
       "source": "folio-assistant-core/processes/library/publish-extracted-statements.bpmn#Task_RenderViewer",
+      "status": "candidate"
+    },
+    {
+      "id": "process_realisestatements.task_check",
+      "prefLabel": "Check each form links to its page and users",
+      "definition": "Every form links to its own page, its Full Lean Package / per-paper UML when present, and to the blocks that use it; every external cited paper's PROV snippet carries ±2 surrounding paragraphs, W3C PROV attribution (prov:wasQuotedFrom), and original source DOI/arXiv. A form no block uses says so, and a missing layer is shown as missing, never filled in.",
+      "notation": "Task_Check",
+      "source": "folio-assistant-core/processes/library/realise-statements.bpmn#Task_Check",
+      "status": "candidate"
+    },
+    {
+      "id": "process_realisestatements.task_citestatement",
+      "prefLabel": "Cite the statement by its claim id",
+      "definition": "Name the statement, not the work: its claim id, entry#kind:number, with the source's own number (arabic, Roman or a letter). A citation of the whole work is realised by nothing.",
+      "notation": "Task_CiteStatement",
+      "source": "folio-assistant-core/processes/library/realise-statements.bpmn#Task_CiteStatement",
+      "status": "candidate"
+    },
+    {
+      "id": "process_realisestatements.task_produce",
+      "prefLabel": "Produce the realisation file",
+      "definition": "At site build, after the library pages, the content type's producer writes library-realisation/v1, one file per entry plus the site-wide assets/library/realisations/index.json rollup: each statement's excerpt (L1), its KG W3C PROV fair-use PDF snippet (prov:Entity / prov:wasQuotedFrom, cropped from the external source with ±2 surrounding paragraphs in each direction and gold margin bars), its forms with their L2 reading and status, direct Full Lean Package and per-paper UML links, and the folio blocks that formalise or cite them. For Lean: folio-assistant-sci cited-result-audit.py --realisations.",
+      "notation": "Task_Produce",
+      "source": "folio-assistant-core/processes/library/realise-statements.bpmn#Task_Produce",
+      "status": "candidate"
+    },
+    {
+      "id": "process_realisestatements.task_show",
+      "prefLabel": "Show L1, L2, L3 on the entry and reference pages",
+      "definition": "The library entry's page, the Bibliography viewer (with Lean/Dedicated-Package/External-PROV filters), and the paper-reading RHS citation popup panel (on citation click or ⋮ → References) draw the realisations, KG PROV ±2-paragraph fair-use PDF snippets, Full Lean Package link, per-paper UML links/preview, and subject classifications from the shared index.json and entry JSON files beside the source's closed PDF view panel.",
+      "notation": "Task_Show",
+      "source": "folio-assistant-core/processes/library/realise-statements.bpmn#Task_Show",
+      "status": "candidate"
+    },
+    {
+      "id": "process_realisestatements.task_writel2",
+      "prefLabel": "Write the L2 reading (doc comment, DMN)",
+      "definition": "State the result in words that name its hypotheses (a Lean doc comment), or lay the figure's branches out as rows (a decision table). It sits beside the L3 form it reads.",
+      "notation": "Task_WriteL2",
+      "source": "folio-assistant-core/processes/library/realise-statements.bpmn#Task_WriteL2",
+      "status": "candidate"
+    },
+    {
+      "id": "process_realisestatements.task_writel3",
+      "prefLabel": "Write the L3 form, linked to the claim",
+      "definition": "The executable form (a Lean declaration; CQL), linked to the claim id. It starts stated (a named hypothesis, a draft) and ends proved or validated. A sorry or an axiom is a defect, not a statement.",
+      "notation": "Task_WriteL3",
+      "source": "folio-assistant-core/processes/library/realise-statements.bpmn#Task_WriteL3",
       "status": "candidate"
     },
     {
@@ -1948,6 +2172,70 @@
       "definition": "Feedback (agent) in the fixed layout (the ask first, then Status: and Next:), linking the same pull request and preview the Agent row now names. In a log one watcher owns, another thread sends the watcher its step and links instead of writing the sheet. A preview or review link is written only once it is live: the GitHub Pages deploy of a gh-pages commit at or after the preview's publish has succeeded, and an HTTP GET of each link answers 200 where the agent can reach the site. A publish that is only on the gh-pages branch is not live: Pages deploys can be queued for many minutes or cancelled by the next push. Until then Staging review page stays empty, Staging deploy says deploying, and Feedback (agent) says \"Preview deploying\" with no preview link.",
       "notation": "Task_WriteFeedback",
       "source": "folio-assistant-core/processes/content/record-agent-step.bpmn#Task_WriteFeedback",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.call_adjudicate",
+      "prefLabel": "Adjudicate the reference",
+      "definition": "The shared judgement, asked with this question's answers.",
+      "notation": "Call_Adjudicate",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Call_Adjudicate",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.call_submit",
+      "prefLabel": "Submit it (kind bib-review)",
+      "definition": "The shared submission: the record checked against the bib-review contract, carried by the transport Tool, read back with its filer.",
+      "notation": "Call_Submit",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Call_Submit",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.task_acquire",
+      "prefLabel": "Acquire the source, or ingest it",
+      "definition": "cannot-verify, or a review that asked for the source to be ingested deeply: the bib-human-review acquisition ladder, then l1-document-ingestion once a copy is held.",
+      "notation": "Task_Acquire",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Task_Acquire",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.task_changecontent",
+      "prefLabel": "Correct the block's citation",
+      "definition": "partially-supports, does-not-support, wrong-reference, or a missing reference: the block is changed like any content change (content-change-review), citing the right source with \\cite{key}.",
+      "notation": "Task_ChangeContent",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Task_ChangeContent",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.task_provenance",
+      "prefLabel": "Find the passage in the source",
+      "definition": "Open the source in the pane's PDF viewer (a held copy or an open-access mirror) and select the passage the block relies on; it becomes the provenance snapshot: page, verbatim passage, and its highlighted region. A recorded snapshot is shown again with the viewer's own search highlighting it. No copy to view: type the page and passage.",
+      "notation": "Task_Provenance",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Task_Provenance",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.task_record",
+      "prefLabel": "Record the review in the document's log",
+      "definition": "bib-review.json beside the document, appended once per issue (an edited issue replaces its entry), standing adjudicated or proposed from author_association. A new work adjudicated gets its folio-reference/v1 node, built from its Dublin Core and free text. Opened as a pull request a maintainer merges.",
+      "notation": "Task_Record",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Task_Record",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.task_recordruling",
+      "prefLabel": "File the ruling as a review that leads",
+      "definition": "Filed as another bib-review submission by the adjudicator, so it is recorded like every other review and leads by being the latest; both earlier reviews stay beneath it.",
+      "notation": "Task_RecordRuling",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Task_RecordRuling",
+      "status": "candidate"
+    },
+    {
+      "id": "process_referenceadjudication.task_review",
+      "prefLabel": "Say whether the source supports the block",
+      "definition": "A verdict from adjudication-reference-support, feedback, or a reference the block is missing: one the folio or a layer it uses already holds (searched in the bibliography), or a new work as free text and Dublin Core.",
+      "notation": "Task_Review",
+      "source": "folio-assistant-core/processes/library/reference-adjudication.bpmn#Task_Review",
       "status": "candidate"
     },
     {
@@ -2004,6 +2292,230 @@
       "definition": "On every poll, changed or not, new Blue feedback goes verbatim to the agent working the row, and a stalled row is restarted or taken over. For each row: new Blue feedback goes, verbatim and in the same poll, to the thread that owns the row (named in its Agent row or Feedback (agent)), and Feedback (agent) says who has it. A row is stalled when its Blue cells changed, or Ready for agent turned Yes, more than 10 minutes ago and no Agent step was recorded since; or when its agent recorded no step for 2 hours. A stalled row's owning thread is asked once; with no answer within 10 minutes, or a thread that is done or stopped, the watcher takes the row over, or asks the coordinator for a new thread, and writes the new owner, the step and a link into Feedback (agent).",
       "notation": "Task_StallCheck",
       "source": "folio-assistant-core/processes/content/review-log-watch.bpmn#Task_StallCheck",
+      "status": "candidate"
+    },
+    {
+      "id": "process_structuredsubmission.task_capture",
+      "prefLabel": "Capture the record against its kind",
+      "definition": "Fill the kind's fields: from a page (which prefills the block, the source and the passage selected in a PDF), from the kind's issue form on GitHub, or as JSON for the Tool. The kind's schema is the IO contract; its summary is what a person reads above the record.",
+      "notation": "Task_Capture",
+      "source": "folio-assistant-core/processes/content/structured-submission.bpmn#Task_Capture",
+      "status": "candidate"
+    },
+    {
+      "id": "process_structuredsubmission.task_handover",
+      "prefLabel": "Hand it to the kind's process",
+      "definition": "The process the kind is bound to in review-binding.ts: reference-adjudication.bpmn for bib-review, contributor-feedback.bpmn or public-comment.bpmn for block-feedback, the harness's translation-review-adjudication.bpmn for translation-adjudication. check-review-bindings fails a content kind with no such binding.",
+      "notation": "Task_Handover",
+      "source": "folio-assistant-core/processes/content/structured-submission.bpmn#Task_Handover",
+      "status": "candidate"
+    },
+    {
+      "id": "process_structuredsubmission.task_readback",
+      "prefLabel": "Read the record and its filer back",
+      "definition": "fromIssueEvent: the kind from the label or title, the record from its fence or, for a form filed on GitHub, from the form's sections through the same field paths, and the filer from author_association.",
+      "notation": "Task_ReadBack",
+      "source": "folio-assistant-core/processes/content/structured-submission.bpmn#Task_ReadBack",
+      "status": "candidate"
+    },
+    {
+      "id": "process_structuredsubmission.task_submit",
+      "prefLabel": "Submit through the transport",
+      "definition": "A prefilled new issue (copy-then-open past the URL limit), gh issue create with the body in a file, or the kind's form. The body is the summary, then the record in a json <kind> fence; only the fence is authoritative.",
+      "notation": "Task_Submit",
+      "source": "folio-assistant-core/processes/content/structured-submission.bpmn#Task_Submit",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualbusinessdiagram.task_layout",
+      "prefLabel": "Lay out two or more candidates",
+      "definition": "Coordinates in the model's own diagram interchange (`bpmndi`, Archi bounds). A redraw takes them from the original. Candidates differ in reading direction, lane order or grouping, never in what the model says.",
+      "notation": "Task_Layout",
+      "source": "folio-assistant-core/processes/content/visual-business-diagram.bpmn#Task_Layout",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualbusinessdiagram.task_layoutcheck",
+      "prefLabel": "Check layout and labels",
+      "definition": "No crossing a reordering would remove, no label over a line, loops drawn back against the reading direction, every `mustShow` element present; a redraw is compared side by side with its original.",
+      "notation": "Task_LayoutCheck",
+      "source": "folio-assistant-core/processes/content/visual-business-diagram.bpmn#Task_LayoutCheck",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualbusinessdiagram.task_model",
+      "prefLabel": "Write the model",
+      "definition": "Pick the notation by what the visual draws (figure-rebuild, step 2): a workflow is BPMN, a rule is DMN, actors and systems are ArchiMate, classes are an FSH logical model. Every label is a glossary term; every BPMN task names the skill it runs.",
+      "notation": "Task_Model",
+      "source": "folio-assistant-core/processes/content/visual-business-diagram.bpmn#Task_Model",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualbusinessdiagram.task_renderdiagram",
+      "prefLabel": "Render from the model",
+      "definition": "The SVG is generated from the model (`bun run cat render:bpmn`, the ArchiMate pages), never hand-edited.",
+      "notation": "Task_RenderDiagram",
+      "source": "folio-assistant-core/processes/content/visual-business-diagram.bpmn#Task_RenderDiagram",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualbusinessdiagram.task_validatemodel",
+      "prefLabel": "Validate the model",
+      "definition": "Schema validation and the notation's own linter: for BPMN the process checks (`bun run cat check:process-bindings`, `check:process-documentation`), for DMN `dmn:report`, for ArchiMate `archimate:validate`, for FSH SUSHI with no errors.",
+      "notation": "Task_ValidateModel",
+      "source": "folio-assistant-core/processes/content/visual-business-diagram.bpmn#Task_ValidateModel",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualcomputed.task_derive",
+      "prefLabel": "Derive or bind the inputs",
+      "definition": "For a mathematical object, derive every coordinate the spec's `mustShow` needs as an exact expression in the parameter and check it symbolically. For data, bind the dataset by its library entry and record its version. Choose illustrative values that are simple and exact, inside the valid range, and say they are illustrative.",
+      "notation": "Task_Derive",
+      "source": "folio-assistant-core/processes/content/visual-computed.bpmn#Task_Derive",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualcomputed.task_generate",
+      "prefLabel": "Generate candidates and witness",
+      "definition": "Two or more candidates (small multiples against a compound figure, two projections of a 3D object, two chart forms) from one generator, with SVG and PDF out and a JSON witness of every quoted value and residual. Where the folio has a site, the same computation drives a live page and the figure is a deterministic snapshot of it.",
+      "notation": "Task_Generate",
+      "source": "folio-assistant-core/processes/content/visual-computed.bpmn#Task_Generate",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualcomputed.task_inspect",
+      "prefLabel": "Render and inspect",
+      "definition": "Render each candidate at print width and check the design rules: one point, data-ink within reason, the classical limit or baseline as a grey reference, a shared scale across small multiples, direct labels, one accent, greyscale survival, 3D only for a 3D object.",
+      "notation": "Task_Inspect",
+      "source": "folio-assistant-core/processes/content/visual-computed.bpmn#Task_Inspect",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.call_adjudicate",
+      "prefLabel": "Adjudicate the disagreement",
+      "definition": "The general criterion adjudication (criterion-adjudication.bpmn), the same one voice review uses, by agents or a person. Permitted answers: `stands` (the finding is right and is routed), `scope` (the criterion should not apply to this figure, fixed on the criterion), and `dispensation` (it applies and this figure is a stated exception, on a human entry). Recorded on the QA entry with its reason, not branched here.",
+      "notation": "Call_Adjudicate",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Call_Adjudicate",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.call_visualbusiness",
+      "prefLabel": "Business diagram",
+      "definition": "Process_VisualBusinessDiagram: model first (BPMN, DMN, ArchiMate, FSH logical model), validate the model, then render layouts from it. Ends with two or more candidates.",
+      "notation": "Call_VisualBusiness",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Call_VisualBusiness",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.call_visualcomputed",
+      "prefLabel": "Math or data visual",
+      "definition": "Process_VisualComputed: every mark computed from a definition or a dataset. Derive the closed forms or bind the data, generate with a witness, assert the identities and `spec.invariants`, render and inspect. In a paper folio the method is mathematical-illustration (exact arithmetic, illustrative values labelled, Tufte-based design rules). Ends with two or more candidates.",
+      "notation": "Call_VisualComputed",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Call_VisualComputed",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.call_visualsketch",
+      "prefLabel": "Sketch",
+      "definition": "Process_VisualSketch: a non-mathematical illustration drawn from a data file whose labels are glossary IRIs. Ends with two or more candidates.",
+      "notation": "Call_VisualSketch",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Call_VisualSketch",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_acceptneed",
+      "prefLabel": "Accept the need",
+      "definition": "The author reads `need` and accepts it, asks for a revision, or decides no visual is needed.",
+      "notation": "Task_AcceptNeed",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_AcceptNeed",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_caption",
+      "prefLabel": "Write title and caption",
+      "definition": "Written last, from `spec`, for the reader: the point first, then what is drawn, the coordinates or model, the parameter values and that they are illustrative, what the grey references are. Every claim in it has a `spec.claims` entry. The caption is checked against `need.point`, never copied from it.",
+      "notation": "Task_Caption",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_Caption",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_choose",
+      "prefLabel": "Choose and approve",
+      "definition": "The author sees the candidates side by side, with captions and the QA summary (any `figure-spec-conformance` warning shown beside its candidate, as a warning that does not block), and picks one, or sends it back. Also where a stalled panel lands: the author settles it with lettered options. Where cat-harness's opt-in `sdlc` group is switched on, its `before-after-preview` skill puts the candidates where the review reads them.",
+      "notation": "Task_Choose",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_Choose",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_coldread",
+      "prefLabel": "Cold read",
+      "definition": "A reviewer that has seen nothing else gets the picture and the caption, and states the point in one sentence.",
+      "notation": "Task_ColdRead",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_ColdRead",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_draftneed",
+      "prefLabel": "Draft the need",
+      "definition": "Write `need`: the audience, what they must understand or decide, the one point the visual makes, the block it sits beside, the media (print, web, slide) and the kind. A visual whose point cannot be stated in one sentence is not drafted.",
+      "notation": "Task_DraftNeed",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_DraftNeed",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_genericchecks",
+      "prefLabel": "Run generic checks",
+      "definition": "Checks every kind shares, on each candidate rendered at print width: valid SVG (and PDF where the folio prints), text no smaller than a footnote, contrast, every distinction survives greyscale, no label overlaps a mark, alt text present, one accent colour.",
+      "notation": "Task_GenericChecks",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_GenericChecks",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_panel",
+      "prefLabel": "Blind panel review",
+      "definition": "Each reviewer sees `need`, `spec` and the renders, not the other entries. One QA entry per criterion of its perspective: pass, fail with a located finding and its target (draft, spec or need), or not applicable with a reason. Every panel also writes `figure-spec-conformance` for each candidate that has a `spec`: one or more agents read the render against `spec.mustShow`, parameters, invariants and claims, and its verdict is pass or warn, never fail. A person may write that entry too, and a human entry leads. The perspectives are the kind's (visual-development, section Panels). From the second round, each candidate carries a before/after picture. Where cat-harness's opt-in `sdlc` group is switched on, its `visual-diff` skill gives the before and after pictures of a changed figure.",
+      "notation": "Task_Panel",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_Panel",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_record",
+      "prefLabel": "Record the figure node",
+      "definition": "Write the figure block with `need`, `spec`, `computation` (generator and witness), `title` and `caption` as separate fields, the QA sidecar, and the generated files. Insert it beside the block in `need.placement`.",
+      "notation": "Task_Record",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_Record",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualdevelopment.task_spec",
+      "prefLabel": "Write the spec",
+      "definition": "Write `spec`: sources (corpus blocks, Lean declarations, model files), parameters, `mustShow` (checkable assertions about the picture), `invariants` (computed facts with the script that computes them) and `claims` (each claim the caption will make, with status proved, cited or conditional). No empirical value enters a mathematical figure as if derived.",
+      "notation": "Task_Spec",
+      "source": "folio-assistant-core/processes/content/visual-development.bpmn#Task_Spec",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualsketch.task_sketchcheck",
+      "prefLabel": "Check against the spec",
+      "definition": "Every `mustShow` element is present and labelled; no element the spec does not name; every pictogram has a recorded source; no label is typed text where a glossary IRI exists.",
+      "notation": "Task_SketchCheck",
+      "source": "folio-assistant-core/processes/content/visual-sketch.bpmn#Task_SketchCheck",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualsketch.task_sketchdata",
+      "prefLabel": "Write the drawing data",
+      "definition": "Every element the spec's `mustShow` names becomes a datum: its position, its label as a glossary IRI, its pictogram. Pictograms and logos are traced from a cited original (crop, upscale, smooth, threshold, potrace), never drawn freehand.",
+      "notation": "Task_SketchData",
+      "source": "folio-assistant-core/processes/content/visual-sketch.bpmn#Task_SketchData",
+      "status": "candidate"
+    },
+    {
+      "id": "process_visualsketch.task_sketchgenerate",
+      "prefLabel": "Generate two or more candidates",
+      "definition": "At least two candidates that differ in a way the need makes relevant (layout, level of detail, metaphor), each an SVG generated from the data with a `--check` mode. House style: one accent colour, greys for the rest, the folio's type.",
+      "notation": "Task_SketchGenerate",
+      "source": "folio-assistant-core/processes/content/visual-sketch.bpmn#Task_SketchGenerate",
       "status": "candidate"
     }
   ]

@@ -40,7 +40,7 @@ folio declares, and how the observatory APIs are bound.
 
 [✎ Edit](https://github.com/litlfred/folio-assistant-core/edit/main/docs/source/process-evidence/why-this-is-a-subprocess.md){: .fa-node-edit title="Edit docs/source/process-evidence/why-this-is-a-subprocess.md" data-fa-link="edit" data-src="docs/source/process-evidence/why-this-is-a-subprocess.md" data-repo="litlfred/folio-assistant-core" } <span class="fa-qa-badges"><button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-block" lang="en" dir="ltr" data-qa-family="block" data-qa-key="why-this-is-a-subprocess.block" data-qa-label="Content QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/process-evidence/why-this-is-a-subprocess.block.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/process-evidence/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Content QA: loading the verdict…" aria-label="Content QA: loading the verdict…"><span class="fa-qa-tag">QA</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button> <button type="button" class="fa-qa-badge fa-qa-pending fa-qa-fam-translation" lang="en" dir="ltr" data-qa-family="translation" data-qa-key="why-this-is-a-subprocess.translation" data-qa-label="Translation QA" data-qa-noun="block" data-qa-src="{{ '/assets/qa/folio-assistant-core/process-evidence/why-this-is-a-subprocess.translation.json' | relative_url }}" data-qa-index="{{ '/assets/qa/folio-assistant-core/process-evidence/qa-index.json' | relative_url }}" aria-expanded="false" aria-busy="true" title="Translation QA: loading the verdict…" aria-label="Translation QA: loading the verdict…"><span class="fa-qa-tag">TR</span><span class="fa-qa-glyph" aria-hidden="true">…</span></button></span>
 
-It runs inside the editing loop, between claiming the bean and drafting the
+It runs inside the editing loop, between claiming the [work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) and drafting the
 change — see [Editing and the HCI validation
 gate](publication-workflow.html#editing-and-the-hci-validation-gate). **The
 evidence is gathered before the sentence is written, not assembled afterwards
@@ -62,14 +62,14 @@ Four lanes, one per kind of actor:
 | Author / guideline developer | person | the PICO, the appraisal, the grade |
 | Evidence agent | system | retrieval across the three classes |
 | Trusted registries and observatories | **external** | whether a citation resolves |
-| Work plan — beans | shared | every gap and every unverified citation |
+| Work plan ([work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem)) | shared | every gap and every unverified citation |
 
 The registries lane is external because **authority is not something the folio
 can assert about itself**: it is resolved at the publisher.
 
 <div class="bpmn-figure" id="figure-the-subprocess">
-  <img src="{{ '/assets/img/workflows/evidence-retrieval.svg' | relative_url }}"
-       alt="BPMN swimlane diagram across four lanes. The author reviews the guidance already in their content, then frames the question as PICO. A parallel gateway fans out to three retrieval tasks run by the evidence agent: trusted L1 sources under library/, trusted L2 DAK and L3 IG content, and data repositories and statistical datasets. The candidates join, and the trusted-registries lane verifies each one's authority against the publishing body's API; an exclusive gateway routes an unconfirmed citation to a bean on the work plan before rejoining. The author then appraises and grades the body of evidence, and a second exclusive gateway asks whether it is sufficient for a recommendation: if not, the gap is recorded as a bean and the process ends without one; if so, the evidence is attached to the recommendation.">
+  <img src="{{ '/assets/img/workflows/evidence-retrieval.svg' | relative_url }}" loading="lazy" decoding="async"
+       alt="BPMN swimlane diagram across four lanes. The author reviews the guidance already in their content, then frames the question as PICO. A parallel gateway fans out to three retrieval tasks run by the evidence agent: trusted L1 sources under library/, trusted L2 DAK and L3 IG content, and data repositories and statistical datasets. The candidates join, and the trusted-registries lane verifies each one's authority against the publishing body's API; an exclusive gateway routes an unconfirmed citation to a work item on the work plan before rejoining. The author then appraises and grades the body of evidence, and a second exclusive gateway asks whether it is sufficient for a recommendation: if not, the gap is recorded as a work item and the process ends without one; if so, the evidence is attached to the recommendation.">
 </div>
 
 [BPMN 2.0 source](https://github.com/litlfred/folio-assistant-core/blob/main/collab/processes/content/evidence-retrieval.bpmn) · [full-size SVG]({{ '/assets/img/workflows/evidence-retrieval.svg' | relative_url }})
@@ -142,7 +142,8 @@ Check 2 catches the real errors: a citation can resolve and still not say what
 the sentence citing it says.
 
 **An unresolvable citation is neither dropped nor silently kept.** It becomes a
-bean, so the gap is visible in the work plan.
+[work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem), so the gap
+is visible in the work plan.
 
 > **Not settled:** the registry list, the endpoints, and the shape of the
 > stored authority record. No endpoint below "the publisher's own API" has been

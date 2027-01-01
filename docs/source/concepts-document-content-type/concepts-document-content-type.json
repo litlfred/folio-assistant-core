@@ -14,7 +14,7 @@
           "kind": "bpmn",
           "source": "collab/processes/content/authoring-a-document.bpmn",
           "rendered": "../assets/img/workflows/authoring-a-document.svg",
-          "alt": "BPMN swimlane diagram of document authoring: the author plans, the plan is seeded as beans, an agent scaffolds the folio and authors blocks, the build pipeline checks the declared profile before validating and rendering to Markdown, HTML and PDF, and a reviewer gates publication.",
+          "alt": "BPMN swimlane diagram of document authoring: the author plans, the plan is seeded as work items, an agent scaffolds the folio and authors blocks, the build pipeline checks the declared profile before validating and rendering to Markdown, HTML and PDF, and a reviewer gates publication.",
           "sourceLinks": [
             {
               "text": "BPMN 2.0 source",

@@ -46,11 +46,11 @@ which is said in chat and does not stop.
    definition in [`requirement-definition`](requirement-definition.md): a
    statement, a conformance level, a source, at least one success criterion
    with its verification method, and a sign-off owner.
-2. **A work plan.** Beans — one or more per requirement — each naming the
+2. **A work plan.** [Work items](https://litlfred.github.io/cat-harness/v0/ns/WorkItem) — one or more per requirement — each naming the
    `req:` statements it delivers and carrying a `## Done when` copied from
    their success criteria. The rule and the shape are in
    [`requirement-definition`](requirement-definition.md) §"The work plan is
-   beans".
+   work items".
 
 ## Where they go — the methodology decides, the gate does not
 
@@ -61,8 +61,8 @@ blends the two** (`methodology-adoption`).
 
 | methodology | requirements document | work plan |
 |---|---|---|
-| **crdm** — stakeholder-facing, the answer depends on a folio's subject | committed under the owning harness's `docs/proposals/` | beans on the same branch, linked from the document |
-| **spec-kit** — platform capability, content-agnostic | the spec, posted as a comment on the governing issue (never a `specs/` directory — `spec-kit` says why) | beans, linked from the spec comment |
+| **crdm** — stakeholder-facing, the answer depends on a folio's subject | committed under the owning harness's `docs/proposals/` | work items on the same branch, linked from the document |
+| **spec-kit** — platform capability, content-agnostic | the spec, posted as a comment on the governing issue (never a `specs/` directory — `spec-kit` says why) | work items, linked from the spec comment |
 
 Either way the **issue** is the review surface: a CRDM document is linked
 from a comment on it, a spec-kit spec IS a comment on it.
@@ -108,7 +108,7 @@ not sign-off. An approval in chat is real but not yet recorded: the agent
 quotes it on the issue, dated, before starting.
 
 What is allowed before sign-off: the requirements document and its revisions
-(`docs/proposals/` or the issue), the beans that ARE the work plan, and the
+(`docs/proposals/` or the issue), the work items that ARE the work plan, and the
 branch and draft PR that carry them —
 `continual-progress`
 still applies to the plan itself.
@@ -132,10 +132,10 @@ comment's `created_at`.
 - It does not mean the agent asks permission to write the plan. Writing it is
   the request; stopping comes after.
 - It does not mean the plan must be long. A two-requirement plan with two
-  beans is a plan, and is reviewed faster than a long one.
+  work items is a plan, and is reviewed faster than a long one.
 
 ## Cross-references
 
 - [`requirement-definition`](requirement-definition.md) — the one definition of a requirement, and the work-plan rule
 - `crdm-detect`, `spec-kit` — the methods, which point here
-- `issue-working` — what an issue is for, against a PR and a bean
+- `issue-working` — what an issue is for, against a PR and a work item

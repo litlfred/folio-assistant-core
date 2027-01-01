@@ -1,8 +1,8 @@
-```
-content_validate          schema + constraints + profile conformance
-content_profile_check     profile conformance alone, over the whole folio
-qa_sweep                  the QA axes, per block
-```
+Ask the agent to validate your document and summarize any findings before you
+review or open a Pull Request:
+
+> **You:** *"Validate the document and run a QA sweep — fix any mechanical
+> issues and list anything that needs my editorial decision."*
 
 Profile conformance catches two things schema validation cannot, because a
 `theorem` is a valid `theorem` whatever folio it sits in:
@@ -14,5 +14,15 @@ Profile conformance catches two things schema validation cannot, because a
 
 Both name the file and the remedy, including "declare `contentType: "paper"`"
 when that is what you actually meant.
+
+<details markdown="1"><summary><strong>Do it yourself — run the validation tools directly</strong></summary>
+
+```text
+content_validate          schema + constraints + profile conformance
+content_profile_check     profile conformance alone, over the whole folio
+qa_sweep                  the QA axes, per block
+```
+
+</details>
 
 ---

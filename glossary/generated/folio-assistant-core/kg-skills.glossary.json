@@ -55,6 +55,14 @@
       "status": "candidate"
     },
     {
+      "id": "bib-review",
+      "prefLabel": "bib-review",
+      "definition": "Review the bibliographic references of one content block, from the block's ⋮ menu (which carries a 📚 badge when the block cites sources): see each reference's entry, its review status and provenance, open the source's PDF at the passage, select a passage as the provenance snapshot, file a verdict or feedback as a person, an agent or both, and add a missing reference (one the folio or a layer it uses holds, or a new work as free text and Dublin Core). Recorded per document in bib-review.json; a disagreement between a person and an agent goes to the shared adjudication. Use when reviewing a document's citations, filing or recording a reference review, or capturing provenance for a reference.",
+      "notation": "bib-review",
+      "source": "folio-assistant-core/skills/library/cataloguing/bib-review.md",
+      "status": "candidate"
+    },
+    {
       "id": "block-actions",
       "prefLabel": "block-actions",
       "definition": "Every block of a rendered document links back to where it can be changed: [edit] opens the block's Markdown source in GitHub's editor, and [feedback] opens a GitHub issue about that block, from the folio's own issue form when it has one, listing the change-sets that already discuss the block. Use when a reader, reviewer or agent needs to propose a change to one block, when setting up a folio's feedback issue form, or when a document site's links point nowhere.",
@@ -71,6 +79,98 @@
       "status": "candidate"
     },
     {
+      "id": "block-error",
+      "prefLabel": "block-error",
+      "definition": "File, or read back, an error report on one block of a document as a structured `block-error` record: the block's facts, the kind of error, and what is wrong, through the GitHub issue transport. Use when a reader or an agent finds an error in a section (mathematics, data, a reference, wording, a broken link or formula), or when a workflow reads an error-report issue.",
+      "notation": "block-error",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/block-error.md",
+      "status": "candidate"
+    },
+    {
+      "id": "block-feedback",
+      "prefLabel": "block-feedback",
+      "definition": "File, or read back, a general comment on one block of a document as a structured `block-feedback` record (general, technical or editorial), through the GitHub issue transport. Use when a reader's comment is neither a question nor an error report, or when the review sheet or a workflow reads a feedback issue.",
+      "notation": "block-feedback",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/block-feedback.md",
+      "status": "candidate"
+    },
+    {
+      "id": "block-question",
+      "prefLabel": "block-question",
+      "definition": "File, or read back, a reader's question about one block of a document as a structured `block-question` record: the block's facts and the question, through the GitHub issue transport. Use when a reader asks something about a section, when an agent files a question it could not answer from the text, or when a workflow reads a question issue.",
+      "notation": "block-question",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/block-question.md",
+      "status": "candidate"
+    },
+    {
+      "id": "block-reproducer",
+      "prefLabel": "block-reproducer",
+      "definition": "File, or read back, a problem in one block of a document shown by code, as a structured `block-reproducer` record: the block's facts, a language tag (Lean, Python, Rust, TypeScript, Shell, Other), what is wrong, the code and its command and output, through the GitHub issue transport. One kind for every language. A report, never a fix. Use when a reader or an agent shows a problem with a Lean counterexample, a failing test or a wrong number.",
+      "notation": "block-reproducer",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/block-reproducer.md",
+      "status": "candidate"
+    },
+    {
+      "id": "block-suggestion",
+      "prefLabel": "block-suggestion",
+      "definition": "File, or read back, new wording for one block of a document as a structured `block-suggestion` record: the block's facts, the change as a diff, and why, through the GitHub issue transport. Use when the ✍ suggest editor files a change, or when a workflow reads a suggestion issue to make the change in a pull request.",
+      "notation": "block-suggestion",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/block-suggestion.md",
+      "status": "candidate"
+    },
+    {
+      "id": "changeset-milestone",
+      "prefLabel": "changeset-milestone",
+      "definition": "Find which milestone a change-set sits under, or file it under one: an existing milestone or a new one. A change-set is an open question, and every open question sits under a milestone. Choosing it is the editor's step (Task_FileUnderMilestone in Process_PublicComment); an agent lists the milestones in use and proposes one, and the change-set watcher files the change-set's GitHub issue under the editor's choice, creating the milestone when it is new. Use when a change-set is opened, split or re-scoped, when the check reports one under no milestone, or when a review round starts a new milestone.",
+      "notation": "changeset-milestone",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/changeset-milestone.md",
+      "status": "candidate"
+    },
+    {
+      "id": "classification-scheme-ingestion",
+      "prefLabel": "classification-scheme-ingestion",
+      "definition": "Read a printed classification schedule (a Library of Congress Classification class, and by the same method MSC or Dewey) into a `folio-classification-scheme/v1` concept scheme: every class number, heading and note with its place in the tree, checked word for word against the PDF. Read before ingesting a schedule, before classifying a document, paper or Lean library by one (one or more numbers per scheme), and before trusting a hierarchy read from indentation.",
+      "notation": "classification-scheme-ingestion",
+      "source": "folio-assistant-core/skills/library/ingestion/classification-scheme-ingestion.md",
+      "status": "candidate"
+    },
+    {
+      "id": "content-author",
+      "prefLabel": "content-author",
+      "notation": "content-author",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/content-author.md",
+      "status": "candidate"
+    },
+    {
+      "id": "content-block-conventions",
+      "prefLabel": "content-block-conventions",
+      "definition": "Field-level conventions every content block follows and agents keep getting wrong: formalization status is derived, never stored; uses[] lists immediate neighbours only, in three reference scopes; author-tracking notes go in authorNotes, never in the prose; and content to-dos live outside the content, where only a human closes them.",
+      "notation": "content-block-conventions",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/content-block-conventions.md",
+      "status": "candidate"
+    },
+    {
+      "id": "content-plan",
+      "prefLabel": "content-plan",
+      "notation": "content-plan",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/content-plan.md",
+      "status": "candidate"
+    },
+    {
+      "id": "content-publish",
+      "prefLabel": "content-publish",
+      "notation": "content-publish",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/content-publish.md",
+      "status": "candidate"
+    },
+    {
+      "id": "content-retire",
+      "prefLabel": "content-retire",
+      "notation": "content-retire",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/content-retire.md",
+      "status": "candidate"
+    },
+    {
       "id": "corpus-commit-contract",
       "prefLabel": "corpus-commit-contract",
       "definition": "The contract the `corpus` role is held to when an accepted edit is committed into it: take the write only on the editor's acceptance, as one change with its QA sidecars, under the commit-hygiene requirement and with no relaxing of that policy. The narrowest contract the editing diagram requires. A mechanical role's skill is a contract to test against, not instructions to read.",
@@ -84,6 +184,14 @@
       "definition": "Answer a question from a corpus this folio already holds, iteratively, and stop on a stated condition. The four roles, the two stopping conditions and why both are load-bearing, the granularity choice, and the three things this repository must NOT adopt along with the method.",
       "notation": "deep-document-research",
       "source": "folio-assistant-core/skills/deep-document-research.md",
+      "status": "candidate"
+    },
+    {
+      "id": "diff",
+      "prefLabel": "diff",
+      "definition": "Show per-block content changes with viewer links, changelog, and undo impact analysis",
+      "notation": "diff",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/diff.md",
       "status": "candidate"
     },
     {
@@ -150,15 +258,23 @@
     {
       "id": "dublin-core-renderings",
       "prefLabel": "dublin-core-renderings",
-      "definition": "Render a catalogue's Dublin Core records in the two standard forms an outside reader can use: Dublin Core XML, which a harvester reads, and JSON-LD bound to DCMI Metadata Terms. Each rendering is published beside the item's page. Covers which records get one, which XML form is used and why, how every field maps from the record's own data (never composed), what cannot be expressed and how that is reported, and the gate. Read this before changing the mapping, adding a catalogue instance, or linking a rendering from a page.",
+      "definition": "Render a catalogue's Dublin Core records in the two standard forms an outside reader can use: Dublin Core XML, which a harvester reads, and JSON-LD bound to DCMI Metadata Terms. Each rendering is published beside the item's page. Covers which records get one, which XML form is used and why, how every field maps from the record's own data (never composed), what cannot be expressed and how that is reported, and the gate. Read this before changing the mapping, adding a catalogue layer, or linking a rendering from a page.",
       "notation": "dublin-core-renderings",
       "source": "folio-assistant-core/skills/library/catalogue/dublin-core-renderings.md",
       "status": "candidate"
     },
     {
+      "id": "empirical-paper-results",
+      "prefLabel": "empirical-paper-results",
+      "definition": "Extract and consistently reference empirical measurements, clinical endpoints, and benchmark table entries from ingested papers (`folio-empirical-results/v1`), overlaid as KG node kind `empirical-results` onto `library/<bib-slug>/` beside Qualified Dublin Core and `references/<bib-slug>`.",
+      "notation": "empirical-paper-results",
+      "source": "folio-assistant-core/skills/library/ingestion/empirical-paper-results.md",
+      "status": "candidate"
+    },
+    {
       "id": "figure-rebuild",
       "prefLabel": "figure-rebuild",
-      "definition": "Turn a source publication's figures into computable diagrams when a folio is built from its L1 entry. Every declared figure gets a block, and each one is rebuilt in the form its type calls for: an ArchiMate view, BPMN, DMN, a FHIR logical model, or an SVG generated from data, always from one schema-backed source. The PDF crop stays beside the rebuild as the cited source. The figure-coverage check counts what is missing and what is still only a picture.",
+      "definition": "Turn a figure into a computable diagram: every figure of a source publication when a folio is built from its L1 entry, and any hand-drawn figure in a folio, an IG or a demonstrator that is redrawn from a source. Every declared figure gets a block, and each one is rebuilt in the form its type calls for: an ArchiMate view, BPMN, DMN, a FHIR logical model, or an SVG generated from data, always from one schema-backed source. The PDF crop stays beside the rebuild as the cited source, and the rebuild keeps the original's layout. The figure-coverage check counts what is missing and what is still only a picture.",
       "notation": "figure-rebuild",
       "source": "folio-assistant-core/skills/library/ingestion/figure-rebuild.md",
       "status": "candidate"
@@ -190,7 +306,7 @@
     {
       "id": "folio-content-lifecycle",
       "prefLabel": "folio-content-lifecycle",
-      "definition": "The content-folio half of the harness's content-lifecycle skills (content-author, content-feedback, content-plan, content-publish, content-review, content-test, content-validate, evidence-appraisal): binds core lifecycle diagrams, quality-control and review-comments gates, and empirical vs. formal evidence rules.",
+      "definition": "The content-folio half of the content-lifecycle skills (the harness's content-feedback, content-review, content-test, content-validate and evidence-appraisal; this layer's content-plan, content-author, content-publish and content-retire): binds core lifecycle diagrams, quality-control and review-comments gates, and empirical vs. formal evidence rules.",
       "notation": "folio-content-lifecycle",
       "source": "folio-assistant-core/skills/content/folio-document-adapter/folio-content-lifecycle.md",
       "status": "candidate"
@@ -237,7 +353,7 @@
     {
       "id": "glossary-terms",
       "prefLabel": "glossary-terms",
-      "definition": "Add terms to an instance's glossary: local SKOS terms (folio-glossary/v1) with a definition, a code and links to external SKOS concepts, and references to whole external schemes. Rendered on the glossary/ page; gated by check:glossary. Authored terms go to gettext (.pot) for translation; a paper's glossary is one more scheme.",
+      "definition": "Add terms to a layer's glossary: local SKOS terms (folio-glossary/v1) with a definition, a code and links to external SKOS concepts, and references to whole external schemes. Rendered on the glossary/ page; gated by check:glossary. Authored terms go to gettext (.pot) for translation; a paper's glossary is one more scheme.",
       "notation": "glossary-terms",
       "source": "folio-assistant-core/skills/library/cataloguing/glossary-terms.md",
       "status": "candidate"
@@ -256,6 +372,22 @@
       "definition": "The detailed method for turning a DOCUMENT in `uploads/` into a complete L1 entry in `library/<bib-slug>/` — which rung reads it and why, what a complete L1 entry holds, why an inferred structure is refused rather than guessed, and the archive, dataset, narrative, image and vector-label arms. Refines the harness's basic `library-ingestion` flow; one entry point: `bun run cat ingest`.",
       "notation": "l1-document-ingestion",
       "source": "folio-assistant-core/skills/library/ingestion/l1-document-ingestion.md",
+      "status": "candidate"
+    },
+    {
+      "id": "mesh-subject-indexing",
+      "prefLabel": "mesh-subject-indexing",
+      "definition": "Assign Medical Subject Headings (MeSH) to a work as a DRAFT for a person to review, in the four stages of skill-pipeline-subject-indexing: over-generate concepts, filter them by NLM's own rules, validate every heading against NLM's MeSH authority with Tool `mesh-authority`, and write the reviewed list. Never emits a heading the authority does not hold.",
+      "notation": "mesh-subject-indexing",
+      "source": "folio-assistant-core/skills/library/cataloguing/mesh-subject-indexing.md",
+      "status": "candidate"
+    },
+    {
+      "id": "misstatement-audit",
+      "prefLabel": "misstatement-audit",
+      "definition": "Ask of one KG node \"are there misstatements in this node?\" and answer it thoroughly: list every assertion the node makes (identities, values, attributions, scope words, status words, comparisons, inputs), check each against an authority, and code it correct, false, overclaim, loose or unverifiable, for QA criterion `misstatement`, by a reviewer who did not write the node. The general process; instances add overlays naming their authorities and mechanical checks. Use when auditing a node, an abstract, a chapter or a corpus for false, overclaimed or loose statements.",
+      "notation": "misstatement-audit",
+      "source": "folio-assistant-core/skills/review/misstatement-audit.md",
       "status": "candidate"
     },
     {
@@ -282,11 +414,27 @@
       "status": "candidate"
     },
     {
+      "id": "paper-relevance-triage",
+      "prefLabel": "paper-relevance-triage",
+      "definition": "Review one uploaded source document at a time: identify it, judge whether it bears on this folio, extract the results the folio could actually use, check whether it is already cited, and propose concrete linkage actions (add a reference, cite at a block, aid a proof, write a remark, import a block, cross-check a computation). Records the verdict in the source ledger and queues each accepted action as a work item. Use for \"triage the uploads\", \"is this paper relevant\", \"what can we use from X\", \"which uploads aren't cited\".",
+      "notation": "paper-relevance-triage",
+      "source": "folio-assistant-core/skills/library/cataloguing/paper-relevance-triage.md",
+      "status": "candidate"
+    },
+    {
       "id": "plan-request-gate",
       "prefLabel": "plan-request-gate",
       "definition": "When somebody asks for a PLAN — \"plan\", \"approach\", \"proposal\", \"how would you\", \"come up with\" — produce a requirements document and a work plan, post or commit them where the governing methodology says, hand over both as absolute GitHub permalinks, and STOP until sign-off is recorded on the issue. Applies to content requests as much as to feature requests. The operation both requirements methodologies (crdm, spec-kit) point at; neither is replaced by it.",
       "notation": "plan-request-gate",
       "source": "folio-assistant-core/skills/content/requirements-planning/plan-request-gate.md",
+      "status": "candidate"
+    },
+    {
+      "id": "private-document-store",
+      "prefLabel": "private-document-store",
+      "definition": "Set up and run a folio's PRIVATE document store: the private repository that holds the works the public folio may not redistribute, by convention named <folio>-private (litlfred/qou-private for litlfred/qou). Declare it (private-store.json), give each held entry a pointer (private-copy.json: path, SHA-256, retrieved, licence status), move a copy out of the public folio, review the store's upload inbox, give an agent read access, and ingest only located parts of a held work deeply, in the folio's own words. check:private-store holds a folio to it. Use when a source is not open access or reusable under its licence, when setting up or auditing a private store, or before ingesting from a privately held copy.",
+      "notation": "private-document-store",
+      "source": "folio-assistant-core/skills/library/cataloguing/private-document-store.md",
       "status": "candidate"
     },
     {
@@ -320,6 +468,14 @@
       "status": "candidate"
     },
     {
+      "id": "realisation-layers",
+      "prefLabel": "realisation-layers",
+      "definition": "Take a statement from a library source (L1) to a precise reading in words (L2) and an executable form (L3), and show all three side by side wherever the source is shown: the library entry's page and the bibliography. The same process for every content type: a math paper's theorem to a Lean doc comment and a Lean declaration, a guideline's decision-tree figure to a decision table (DMN) and CQL. Producers write one `library-realisation/v1` file per entry; the viewers read it. Executable form: `processes/library/realise-statements.bpmn`.",
+      "notation": "realisation-layers",
+      "source": "folio-assistant-core/skills/library/ingestion/realisation-layers.md",
+      "status": "candidate"
+    },
+    {
       "id": "registry-authority-contract",
       "prefLabel": "registry-authority-contract",
       "definition": "The contract the `external-registry` role is held to when a candidate source is checked against the body that publishes it: resolve the identifier through its own API and return the record, so authority is a resolved fact. When the answer is uncertain or absent the verdict is not invented here; the work plan records the citation as unverified. A role played by an external party is held to a contract, not handed instructions.",
@@ -328,9 +484,17 @@
       "status": "candidate"
     },
     {
+      "id": "repository-pages",
+      "prefLabel": "repository-pages",
+      "definition": "A folio site's landing page and README.md come from one source, INDEX.md, through one pipeline (HTML for the landing, Markdown for README.md); every standard repository file (CONTRIBUTING, LICENSE, CODE_OF_CONDUCT, SECURITY, CHANGELOG, GOVERNANCE, CITATION.cff, …) present in the repository is rendered as a site page with edit, source and feedback links and listed on the landing. Use when editing the landing or README, adding a standard file, or when the check reports a stale README or a missing page.",
+      "notation": "repository-pages",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/repository-pages.md",
+      "status": "candidate"
+    },
+    {
       "id": "requirement-definition",
       "prefLabel": "requirement-definition",
-      "definition": "What a requirement IS, said once for both requirements methodologies: a statement, a conformance level, a source, at least one success criterion with its verification method, and a sign-off owner. How that maps onto the `req:` schema's `successCriteria`, onto CRDM's REQ-### and spec-kit's FR/SC, and why a work plan is beans whose `## Done when` is copied from the success criteria of the statements they name.",
+      "definition": "What a requirement IS, said once for both requirements methodologies: a statement, a conformance level, a source, at least one success criterion with its verification method, and a sign-off owner. How that maps onto the `req:` schema's `successCriteria`, onto CRDM's REQ-### and spec-kit's FR/SC, and why a work plan is work items whose `## Done when` is copied from the success criteria of the statements they name.",
       "notation": "requirement-definition",
       "source": "folio-assistant-core/skills/content/requirements-planning/requirement-definition.md",
       "status": "candidate"
@@ -376,11 +540,35 @@
       "status": "candidate"
     },
     {
+      "id": "structured-submission",
+      "prefLabel": "structured-submission",
+      "definition": "Hand a structured record (feedback on a block, a reference review, a translation review) to the folio process that acts on it, through one contract whatever carries it: the record is captured against its kind's schema, filed by a transport Tool (GitHub issues today: a prefilled issue from a page, `gh issue create` from an agent, or the kind's issue form on GitHub), and read back into the same record with who filed it. Use when adding a new kind of feedback or review form, filing a review as an agent, installing a folio's issue forms, or reading a submission in a workflow.",
+      "notation": "structured-submission",
+      "source": "folio-assistant-core/skills/content/folio-document-adapter/structured-submission.md",
+      "status": "candidate"
+    },
+    {
       "id": "tabular-metadata",
       "prefLabel": "tabular-metadata",
       "definition": "Extract tabular metadata from a CSV or spreadsheet as CSVW — tables, rows, headers, columns, datatypes and location on sheet — recording every field as determined or explicitly undetermined. Read before touching a tabular ingest arm, adding a format, or deciding what a sheet is in the graph.",
       "notation": "tabular-metadata",
       "source": "folio-assistant-core/skills/library/ingestion/tabular-metadata.md",
+      "status": "candidate"
+    },
+    {
+      "id": "trusted-data-observatory",
+      "prefLabel": "trusted-data-observatory",
+      "definition": "Ingest general datasets from trusted data observatories (WHO GHO, World Bank, Eurostat, UN Data, CDC/ECDC, NIST/CODATA, IAEA/AME, PDG, clinical registries) into `library/<slug>/` under `folio-observatory-dataset/v1`, preserving Qualified Dublin Core and CSL-JSON bibliographic records, associating every reference to its KG node kind, and overlaying extracted KG onto the same content source node.",
+      "notation": "trusted-data-observatory",
+      "source": "folio-assistant-core/skills/library/ingestion/trusted-data-observatory.md",
+      "status": "candidate"
+    },
+    {
+      "id": "visual-development",
+      "prefLabel": "visual-development",
+      "definition": "Make any visual in a folio (a mathematical figure, a sketch, a business diagram, a BPMN process) through one process: state the business need, write the spec, generate two or more candidates, run the generic and kind-specific checks, put them to a blind panel of reviewer agents, send each finding back to the stage that owns it, write the caption last and have a cold reader check it, then let the author choose. Read before drawing, redrawing or reviewing any figure.",
+      "notation": "visual-development",
+      "source": "folio-assistant-core/skills/content/content-lifecycle-ext/visual-development.md",
       "status": "candidate"
     }
   ]

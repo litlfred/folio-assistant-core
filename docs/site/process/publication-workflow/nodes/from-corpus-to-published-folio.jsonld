@@ -18,7 +18,7 @@
   "meta": {
     "assetKind": "bpmn",
     "rendered": "../assets/img/workflows/draft-to-publication.svg",
-    "alt": "BPMN swimlane diagram: the corpus is built into a draft publication, QA gates run, the publication manager circulates it, the review team and SMEs review in parallel, change requests become beans that re-enter editing, and an approved draft is authorised by the programme manager and published.",
+    "alt": "BPMN swimlane diagram: the corpus is built into a draft publication, QA gates run, the publication manager circulates it, the review team and SMEs review in parallel, change requests become work items that re-enter editing, and an approved draft is authorised by the programme manager and published.",
     "sourceDir": "docs/source/process-publication-workflow"
   }
 }

@@ -10,17 +10,17 @@ How the corpus becomes an officially published folio: a draft publication, its r
 
 - Begin here: One or more content blocks have landed in the corpus through the editing process.
 - Call `workflow_start` with `process: "Process_Publication"` and the subject this run is about; keep the instance id it returns.
-- next: → `Task_OpenReleaseBean` (Open the bean)
+- next: → `Task_OpenReleaseBean` (Open the work item)
 
-### 1. Open the bean (`Task_OpenReleaseBean`)
+### 1. Open the work item (`Task_OpenReleaseBean`)
 
 - Who: the `Build pipeline (system)` lane (role `build-pipeline`).
 - Skill: `bean-coordination`.
-- What: Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's.
+- What: Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's.
 - A subprocess (`Process_BeanOpen`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
-- next: → `GW_BeanYours` (Bean claimed?)
+- next: → `GW_BeanYours` (Work item claimed?)
 
-### Decide — Bean claimed? (`GW_BeanYours`)
+### Decide — Work item claimed? (`GW_BeanYours`)
 
 - Reads which end Process_BeanOpen reached.
 - Call `workflow_complete` with `node: "GW_BeanYours"` and `outcome` set to the label that holds:
@@ -34,7 +34,7 @@ How the corpus becomes an officially published folio: a draft publication, its r
 
 ## Done — Not yours — left alone (`End_BeanNotYours`)
 
-- The instance completes here: Someone else holds the bean; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
+- The instance completes here: Someone else holds the work item; this run stops without touching it. `workflow_next` then reports nothing enabled — that, not this line, is the record of completion.
 
 ### 2. Build the draft publication (`Task_BuildDraft`)
 
@@ -113,14 +113,14 @@ How the corpus becomes an officially published folio: a draft publication, its r
 
 - Asked once every reviewer has answered: is the draft approved?
 - Call `workflow_complete` with `node: "Gateway_ReviewOutcome"` and `outcome` set to the label that holds:
-  - «no» → `Task_OpenChangeBeans` (Open beans for the change requests)
+  - «no» → `Task_OpenChangeBeans` (Open work items for the change requests)
   - «yes» → `Task_AuthorizeRelease` (Authorise the release)
 
-### 9. Open beans for the change requests (`Task_OpenChangeBeans`)
+### 9. Open work items for the change requests (`Task_OpenChangeBeans`)
 
 - Who: the `Publication manager` lane (role `publication-manager`).
 - Skill: `todo-manager`, `content-feedback`.
-- What: Each requested change becomes a bean, so the editors and agents picking the work up next see exactly what review asked for and what is still open.
+- What: Each requested change becomes a work item, so the editors and agents picking the work up next see exactly what review asked for and what is still open.
 - Record it: `workflow_complete` with `node: "Task_OpenChangeBeans"`.
 - next: → `CallActivity_Editing` (Editing and HCI validation)
 
@@ -138,21 +138,21 @@ How the corpus becomes an officially published folio: a draft publication, its r
 - Skill: `content-publish`, `render-kg-to-cdn`.
 - What: Version bump, release notes, tag, build the final artifacts, deploy to the publication platform.
 - Record it: `workflow_complete` with `node: "Task_PublishRelease"`.
-- next: → `Task_CloseReleaseBeans` (Close the release beans)
+- next: → `Task_CloseReleaseBeans` (Close the release work items)
 
-### 12. Close the release beans (`Task_CloseReleaseBeans`)
+### 12. Close the release work items (`Task_CloseReleaseBeans`)
 
 - Who: the `Publication manager` lane (role `publication-manager`).
 - Skill: `todo-manager`.
 - What: What shipped is resolved; what slipped stays open and carries into the next cycle.
 - Record it: `workflow_complete` with `node: "Task_CloseReleaseBeans"`.
-- next: → `Task_ArchiveReleaseBean` (Close the bean)
+- next: → `Task_ArchiveReleaseBean` (Close the work item)
 
-### 13. Close the bean (`Task_ArchiveReleaseBean`)
+### 13. Close the work item (`Task_ArchiveReleaseBean`)
 
 - Who: the `Publication manager` lane (role `publication-manager`).
 - Skill: `todo-manager`.
-- What: Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
+- What: Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back.
 - A subprocess (`Process_BeanClose`): `workflow_next` reports its own steps; complete those — this call activity itself is not completable.
 - next: → `EndEvent_Published` (Published officially)
 

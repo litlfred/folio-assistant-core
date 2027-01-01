@@ -22,7 +22,7 @@
   <bpmn:import namespace="https://litlfred.github.io/bootstrap/v0/processes/ns/" location="https://litlfred.github.io/bootstrap/v0/processes/ns.jsonld" importType="http://www.w3.org/ns/json-ld"/>
   <bpmn:resource id="corpus" name="Corpus"/>
   <bpmn:resource id="ingestion-agent" name="Ingestion engine"/>
-  <bpmn:resource id="work-plan" name="Work plan (beans)"/>
+  <bpmn:resource id="work-plan" name="Work plan (work items)"/>
   <bpmn:import namespace="https://litlfred.github.io/folio-assistant/workflows" location="ingest-extract-structure.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL" />
   <bpmn:import namespace="https://litlfred.github.io/folio-assistant/workflows" location="ingest-derive-content.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL" />
   <bpmn:import namespace="https://litlfred.github.io/folio-assistant/workflows" location="ingest-build-l1-kg.bpmn" importType="http://www.omg.org/spec/BPMN/20100524/MODEL" />
@@ -41,7 +41,7 @@ IT REFINES THE HARNESS FLOW BY CALLING IT. CallActivity_Basic runs the harness's
     </bpmn:extensionElements>
     <bpmn:laneSet id="Process_L1DocumentIngestion_LaneSet">
       <bpmn:lane id="Lane_1" name="Ingestion Engine (agent, runs unattended)" partitionElementRef="ingestion-agent">
-        <bpmn:documentation>Runs the whole pipeline from CallActivity_Basic through Task_Promote and CallActivity_PublishStatements, and then Task_SummaryQueue, where it drains a few prose blocks of the advisory summary queue, and Task_Errata, where it records errors found in the source's own text — including the theme branch, which stays in THIS lane rather than dipping into Lane_2: deciding a document is a theme source is the engine asking its author a question, not a write to the shared work plan. It does not stop at a gap: Gateway_Complete's 'gap' branch leaves this lane only for Lane_2 to record the bean, then Flow_i8 returns here at CallActivity_Derive, until Gateway_Complete says complete.</bpmn:documentation>
+        <bpmn:documentation>Runs the whole pipeline from CallActivity_Basic through Task_Promote and CallActivity_PublishStatements, and then Task_SummaryQueue, where it drains a few prose blocks of the advisory summary queue, and Task_Errata, where it records errors found in the source's own text — including the theme branch, which stays in THIS lane rather than dipping into Lane_2: deciding a document is a theme source is the engine asking its author a question, not a write to the shared work plan. It does not stop at a gap: Gateway_Complete's 'gap' branch leaves this lane only for Lane_2 to record the work item, then Flow_i8 returns here at CallActivity_Derive, until Gateway_Complete says complete.</bpmn:documentation>
         <bpmn:flowNodeRef>StartEvent_Document</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>CallActivity_Basic</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Call_BeanOpen</bpmn:flowNodeRef>
@@ -132,24 +132,24 @@ WHY IT IS A GATEWAY AND NOT A FILTER INSIDE THE SUBPROCESS. `ingest-theme.bpmn` 
       <bpmn:incoming>Flow_theme_yes</bpmn:incoming>
       <bpmn:outgoing>Flow_theme_join</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:callActivity id="Call_BeanOpen" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanOpen" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="bean-coordination"/></bpmn:extensionElements>
       <bpmn:incoming>Flow_i1</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_2</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_BeanYours" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYours" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:outgoing>SF_Bean_1</bpmn:outgoing>
       <bpmn:incoming>SF_Bean_2</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_3</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_BeanNotYours" name="Not yours —&#10;left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>SF_Bean_3</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:callActivity id="Call_BeanClose" name="Close the bean" calledElement="Process_BeanClose">
-      <bpmn:documentation>Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanClose" name="Close the work item" calledElement="Process_BeanClose">
+      <bpmn:documentation>Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
       <bpmn:extensionElements><bootstrap.processes:skill ref="todo-manager"/></bpmn:extensionElements>
       <bpmn:incoming>Flow_i11</bpmn:incoming>
       <bpmn:outgoing>SF_Bean_4</bpmn:outgoing>
@@ -182,13 +182,13 @@ The gate contains one adjudication (Task_FlagDrift: `real`, `spurious` or `sourc
       <bpmn:outgoing>Flow_i6</bpmn:outgoing>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="Gateway_Complete" name="L1 complete?">
-      <bpmn:documentation>The verdict of the L1 completeness gate. `gap` records the gap as a bean; `complete` promotes the source into library/&lt;bib-slug&gt;/.</bpmn:documentation>
+      <bpmn:documentation>The verdict of the L1 completeness gate. `gap` records the gap as a work item; `complete` promotes the source into library/&lt;bib-slug&gt;/.</bpmn:documentation>
       <bpmn:incoming>Flow_i6</bpmn:incoming>
       <bpmn:outgoing>Flow_i7</bpmn:outgoing>
       <bpmn:outgoing>Flow_i9</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="Task_OpenBean" name="Record the gap
-as a bean">
+as a work item">
       <bpmn:documentation>A missing derived artefact is a tracked gap, not a silent omission. The document stays in uploads/ until the gap closes.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="todo-manager" />
@@ -282,7 +282,7 @@ as an L1 source">
     <bpmn:sequenceFlow id="SF_Bean_2" sourceRef="Call_BeanOpen" targetRef="GW_BeanYours"/>
     <bpmn:sequenceFlow id="SF_Bean_3" name="not yours" sourceRef="GW_BeanYours" targetRef="End_BeanNotYours"/>
     <bpmn:sequenceFlow id="SF_Bean_4" sourceRef="Call_BeanClose" targetRef="EndEvent_Ingested"/>
-    <bpmn:dataStoreReference id="DSR_work_plan" name="Work plan (beans)" dataStoreRef="work-plan"/>
+    <bpmn:dataStoreReference id="DSR_work_plan" name="Work plan (work items)" dataStoreRef="work-plan"/>
     <bpmn:dataStoreReference id="DSR_corpus" name="Corpus" dataStoreRef="corpus"/>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_L1DocumentIngestion">

@@ -45,9 +45,9 @@ Putting one push of a content change where a person can look at it: build the st
 - Skill: `feature-staging`, `rendered-impact`.
 - What: Bot comments or updates the staging URL on the PR.
 - Record it: `workflow_complete` with `node: "Task_CommentPR"`.
-- next: → `Task_WatchBranchCI` (Open the branch-watch bean)
+- next: → `Task_WatchBranchCI` (Open the branch-watch work item)
 
-### 4. Open the branch-watch bean (`Task_WatchBranchCI`)
+### 4. Open the branch-watch work item (`Task_WatchBranchCI`)
 
 - Who: the `CI/CD Pipeline` lane (role `build-pipeline`).
 - Skill: `watch`, `todo-manager`.

@@ -85,10 +85,10 @@ Frame a question for a recommendation, retrieve and appraise evidence from trust
 
 - Answered by checking the source against the observatory or registry API: is its authority confirmed?
 - Call `workflow_complete` with `node: "Gateway_Authoritative"` and `outcome` set to the label that holds:
-  - «no» → `Task_RecordUnverified` (Open a bean for the unverified citation)
+  - «no» → `Task_RecordUnverified` (Open a work item for the unverified citation)
   - «yes» → `Task_AppraiseGrade` (Appraise and grade the body of evidence)
 
-### 7. Open a bean for the unverified citation (`Task_RecordUnverified`)
+### 7. Open a work item for the unverified citation (`Task_RecordUnverified`)
 
 - Who: the `Author / guideline developer (person)` lane (role `author`).
 - Skill: `todo-manager`.

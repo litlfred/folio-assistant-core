@@ -49,7 +49,7 @@ const SCRIPT = resolve(import.meta.dir, "codemod-refterm.ts");
 
 function run(args: string[]): { code: number; stderr: string } {
   const r = Bun.spawnSync(["bun", "run", SCRIPT, ...args], { stderr: "pipe", stdout: "pipe" });
-  return { code: r.exitCode, stderr: new TextDecoder().decode(r.stderr) };
+  return { code: r.exitCode ?? 1, stderr: new TextDecoder().decode(r.stderr) };
 }
 
 describe("codemod-refterm CLI argument handling", () => {

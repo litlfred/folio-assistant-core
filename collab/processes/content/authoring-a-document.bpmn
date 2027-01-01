@@ -11,7 +11,7 @@
   <bpmn:resource id="author" name="Author"/>
   <bpmn:resource id="authoring-agent" name="Authoring agent"/>
   <bpmn:resource id="build-pipeline" name="Build pipeline"/>
-  <bpmn:resource id="work-plan" name="Work plan (beans)"/>
+  <bpmn:resource id="work-plan" name="Work plan (work items)"/>
   <bpmn:collaboration id="Collaboration_Process_DocumentAuthoring">
     <bpmn:participant id="Participant_Process_DocumentAuthoring" name="Authoring a document" processRef="Process_DocumentAuthoring"/>
   </bpmn:collaboration>
@@ -28,13 +28,13 @@ Review, publish and committee feedback are core's shared Process_FolioReviewPubl
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_Process_DocumentAuthoring">
       <bpmn:lane id="Lane_Author" name="Author (person)" partitionElementRef="author">
-        <bpmn:documentation>The only place a person acts before the process becomes agent- and pipeline-driven: Task_Plan sets the chapters, the blocks each needs and which statements are normative, once, before Lane_WorkPlan seeds a bean and Lane_Agent takes over every later edit, including every iteration the review and profile-check loops send back.</bpmn:documentation>
+        <bpmn:documentation>The only place a person acts before the process becomes agent- and pipeline-driven: Task_Plan sets the chapters, the blocks each needs and which statements are normative, once, before Lane_WorkPlan seeds a work item and Lane_Agent takes over every later edit, including every iteration the review and profile-check loops send back.</bpmn:documentation>
         <bpmn:flowNodeRef>StartEvent_NewDocument</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_Plan</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_BeanNotYours</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_WorkPlan" name="Work plan (beans)" partitionElementRef="work-plan">
-        <bpmn:documentation>Touched exactly once in this process — Task_SeedPlan turns the plan into a bean right after Task_Plan, so a resumed session or a sibling agent can pick the authoring loop up without re-deriving what was decided at the top.</bpmn:documentation>
+      <bpmn:lane id="Lane_WorkPlan" name="Work plan (work items)" partitionElementRef="work-plan">
+        <bpmn:documentation>Touched exactly once in this process — Task_SeedPlan turns the plan into a work item right after Task_Plan, so a resumed session or a sibling agent can pick the authoring loop up without re-deriving what was decided at the top.</bpmn:documentation>
         <bpmn:flowNodeRef>Call_BeanOpen</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GW_BeanYours</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_SeedPlan</bpmn:flowNodeRef>
@@ -71,19 +71,19 @@ Review, publish and committee feedback are core's shared Process_FolioReviewPubl
       <bpmn:outgoing>A02</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:endEvent id="End_BeanNotYours" name="Not yours: left alone">
-      <bpmn:documentation>Someone else holds the bean; this run stops without touching it.</bpmn:documentation>
+      <bpmn:documentation>Someone else holds the work item; this run stops without touching it.</bpmn:documentation>
       <bpmn:incoming>A05</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:callActivity id="Call_BeanOpen" name="Open the bean" calledElement="Process_BeanOpen">
-      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the bean is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanOpen" name="Open the work item" calledElement="Process_BeanOpen">
+      <bpmn:documentation>Process_BeanOpen: check before you create, find out whose the work item is, and claim it — or leave it alone when it is someone else's. The one place a claim is drawn; the gateway after this reads which end it reached.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="bean-coordination"/>
       </bpmn:extensionElements>
       <bpmn:incoming>A02</bpmn:incoming>
       <bpmn:outgoing>A03</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_BeanYours" name="Bean claimed?">
-      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the bean is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a bean it does not own (bean-coordination).</bpmn:documentation>
+    <bpmn:exclusiveGateway id="GW_BeanYours" name="Work item claimed?">
+      <bpmn:documentation>Reads which end Process_BeanOpen reached. `claimed`: the work item is in progress and this process works it. `not yours`: a sibling session or a human holds it, nothing was written to it, and this process stops here rather than work a work item it does not own (bean-coordination).</bpmn:documentation>
       <bpmn:incoming>A03</bpmn:incoming>
       <bpmn:outgoing>A04</bpmn:outgoing>
       <bpmn:outgoing>A05</bpmn:outgoing>
@@ -173,13 +173,13 @@ Review, publish and committee feedback are core's shared Process_FolioReviewPubl
       <bpmn:outgoing>A14</bpmn:outgoing>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GW_Published" name="Published?">
-      <bpmn:documentation>Reads which end Process_FolioReviewPublish reached. `yes`: Published, so the bean is closed. `no`: Changes asked, or Feedback in, so the work goes back to Task_AuthorBlocks with the feedback.</bpmn:documentation>
+      <bpmn:documentation>Reads which end Process_FolioReviewPublish reached. `yes`: Published, so the work item is closed. `no`: Changes asked, or Feedback in, so the work goes back to Task_AuthorBlocks with the feedback.</bpmn:documentation>
       <bpmn:incoming>A14</bpmn:incoming>
       <bpmn:outgoing>A15</bpmn:outgoing>
       <bpmn:outgoing>A17</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:callActivity id="Call_BeanClose" name="Close the bean" calledElement="Process_BeanClose">
-      <bpmn:documentation>Process_BeanClose: end the bean in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
+    <bpmn:callActivity id="Call_BeanClose" name="Close the work item" calledElement="Process_BeanClose">
+      <bpmn:documentation>Process_BeanClose: end the work item in a state that says why — complete and archive it, scrap it with its reasons and archive it, or record the blocker and hand it back. The one place resolve and archive are drawn; placed straight before the end so the engine's resolve sees nothing left but the archive step.</bpmn:documentation>
       <bpmn:extensionElements>
         <bootstrap.processes:skill ref="todo-manager"/>
       </bpmn:extensionElements>

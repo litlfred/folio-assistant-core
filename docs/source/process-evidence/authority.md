@@ -11,7 +11,8 @@ Check 2 catches the real errors: a citation can resolve and still not say what
 the sentence citing it says.
 
 **An unresolvable citation is neither dropped nor silently kept.** It becomes a
-bean, so the gap is visible in the work plan.
+[work item](https://litlfred.github.io/cat-harness/v0/ns/WorkItem), so the gap
+is visible in the work plan.
 
 > **Not settled:** the registry list, the endpoints, and the shape of the
 > stored authority record. No endpoint below "the publisher's own API" has been
