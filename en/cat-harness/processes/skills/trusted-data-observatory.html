@@ -245,6 +245,8 @@
     
 
 <p>Any general dataset published by an authoritative observatory — public-health surveillance (WHO Global Health Observatory, ECDC, CDC), economic and demographic series (World Bank WDI, Eurostat, UN Data), metrological or physical tables (NIST CODATA, IAEA AME, PDG), or clinical registries — follows one domain-generic ingestion and referencing protocol owned by <code class="language-plaintext highlighter-rouge">folio-assistant-core</code> (<code class="language-plaintext highlighter-rouge">schemas/trusted-data-observatory.ts</code>, typology <code class="language-plaintext highlighter-rouge">observatory-datasets</code>).</p>
+
+<p><strong>Light or deep</strong> (<a href="https://github.com/litlfred/folio-assistant-core/blob/cat-harness/library/skills/library-core/ingestion-depth.md"><code class="language-plaintext highlighter-rouge">ingestion-depth</code></a>). The light ingestion of a dataset is its provenance: the records of §1 and rules 3 to 5 of §2. The deep ingestion adds the content through a schema: <code class="language-plaintext highlighter-rouge">folio-observatory-dataset/v1</code> when the indicators are stored as records (§3 addresses them), or a CSVW table schema when the cells stay in the file (<a href="https://github.com/litlfred/folio-assistant-core/blob/main/skills/library/ingestion/tabular-metadata.md"><code class="language-plaintext highlighter-rouge">tabular-metadata</code></a>). Go deep when a value inside the dataset will be quoted or checked.</p>
 <h2 id="1-keep-bibliographic--qualified-dublin-core-records-intact">
   
   

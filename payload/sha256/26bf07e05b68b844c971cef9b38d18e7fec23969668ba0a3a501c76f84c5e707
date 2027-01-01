@@ -19,6 +19,8 @@ output: https://litlfred.github.io/folio-assistant/cat-harness/skills/shared/cha
 
 Any general dataset published by an authoritative observatory — public-health surveillance (WHO Global Health Observatory, ECDC, CDC), economic and demographic series (World Bank WDI, Eurostat, UN Data), metrological or physical tables (NIST CODATA, IAEA AME, PDG), or clinical registries — follows one domain-generic ingestion and referencing protocol owned by `folio-assistant-core` (`schemas/trusted-data-observatory.ts`, typology `observatory-datasets`).
 
+**Light or deep** ([`ingestion-depth`](../../../../cat-harness/library/skills/library-core/ingestion-depth.md)). The light ingestion of a dataset is its provenance: the records of §1 and rules 3 to 5 of §2. The deep ingestion adds the content through a schema: `folio-observatory-dataset/v1` when the indicators are stored as records (§3 addresses them), or a CSVW table schema when the cells stay in the file ([`tabular-metadata`](tabular-metadata.md)). Go deep when a value inside the dataset will be quoted or checked.
+
 ## 1. Keep Bibliographic & Qualified Dublin Core Records Intact
 
 1. Every ingested observatory source sits once at `library/<slug>/` with its Qualified Dublin Core record (`dublin-core.jsonld`, `folio-dublin-core/v1`) and bibliographic reference node (`references/<slug>.json`, `folio-reference/v1`, `nodeKind: "references"`, `overlaidNodeKinds: ["observatory-datasets", …]`).

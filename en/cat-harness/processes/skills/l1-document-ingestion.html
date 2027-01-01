@@ -246,6 +246,13 @@ the asset is a document whose text and structure are wanted as L1 source
 content</strong>: reading it into sections, blocks and sidecars that <code class="language-plaintext highlighter-rouge">check:l1-complete</code>
 can judge.</p>
 
+<p><strong>This is the DEEP ingestion of a document.</strong> Its content enters the graph as
+sections, blocks and typed statements. A light ingestion of the same document
+is its metadata and provenance alone, and is complete without any of what
+follows. <a href="https://github.com/litlfred/folio-assistant-core/blob/cat-harness/library/skills/library-core/ingestion-depth.md"><code class="language-plaintext highlighter-rouge">ingestion-depth</code></a>
+says when each is right. An entry whose licence forbids a copy (below) is
+light, or deep by reference when it carries an index of its results.</p>
+
 <p>The rung code — <code class="language-plaintext highlighter-rouge">scripts/ingest-document.ts</code>, the <code class="language-plaintext highlighter-rouge">pdf-*.py</code> rungs,
 <code class="language-plaintext highlighter-rouge">notebook-structure.ts</code> and OCR — lives in the harness. This skill is the
 METHOD that chooses among them; invoking harness code from here is a downward
