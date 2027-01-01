@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { leanLinks } from "./build-document-site.ts";
-import { declOf, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
+import { blockLean, declOf, mathlibDocsUrl, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
 
 describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
   test("a lean.ref names its declaration, package prefix or not", () => {
@@ -11,6 +11,34 @@ describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
     expect(declOf("QOU.A.b")).toBe("QOU.A.b");
     expect(declOf(undefined)).toBeUndefined();
     expect(declOf("qou:has space")).toBeUndefined();
+  });
+
+  test("an upstream Mathlib declaration links Mathlib's docs (owner, 2026-12-04)", () => {
+    expect(mathlibDocsUrl("ENNReal")).toBe("https://leanprover-community.github.io/mathlib4_docs/find/?pattern=ENNReal#doc");
+    expect(mathlibDocsUrl("Nat.Prime.two_le")).toBe("https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime.two_le#doc");
+  });
+
+  test("blockLean marks an upstream external Mathlib block compiled and falls back to Mathlib docs", () => {
+    const extBlock = { kind: "theorem", label: "thm:two-le", lean: { ref: "mathlib:Nat.Prime.two_le", validation: "external" } } as unknown as Parameters<typeof blockLean>[0];
+    const facts = blockLean(extBlock, "/nonexistent/block.ts", "/nonexistent/paper", "/nonexistent", {});
+    expect(facts).toEqual({
+      decl: "Nat.Prime.two_le",
+      status: "compiled",
+      docs: "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime.two_le#doc",
+    });
+
+    // A local docs index still wins when present.
+    const withLocal = blockLean(extBlock, "/nonexistent/block.ts", "/nonexistent/paper", "/nonexistent", {
+      docs: () => "lean/local/d/Nat.Prime.two_le/",
+    });
+    expect(withLocal?.docs).toBe("lean/local/d/Nat.Prime.two_le/");
+    expect(withLocal?.status).toBe("compiled");
+
+    // Non-external or non-mathlib blocks keep their ordinary status and no Mathlib fallback.
+    const localBlock = { kind: "theorem", label: "thm:local", lean: { ref: "qou:QOU.Demo", validation: "external" } } as unknown as Parameters<typeof blockLean>[0];
+    const localFacts = blockLean(localBlock, "/nonexistent/block.ts", "/nonexistent/paper", "/nonexistent", {});
+    expect(localFacts?.docs).toBeUndefined();
+    expect(localFacts?.status).not.toBe("compiled");
   });
 
   test("the KG viewer is opened at the declaration, in its module", () => {
