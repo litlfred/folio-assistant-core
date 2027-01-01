@@ -109,7 +109,7 @@ import { collect } from "./bibliography-page.ts";
 import { DOC_CLASS, DOCUMENT_END_MARKER, PAGE_LOCALE, documentDataDir, documentExportDir, documentPage, documentPageDir, fromPageDir, hydratedPage, rebaseHtmlUrls, REVIEW_PAGE_DIR } from "./document-site-route.js";
 import { LOCALE_STYLE, abstractLabel, partLabel, declaredLocales, directionOf, publishesLocale, hreflangLinks, languageSwitcher, markUntranslated, nativeName, translationNote } from "./document-locales.ts";
 import { latestNames } from "./document-export.ts";
-import { blockLean, docsFromIndex, nodeFromIndex, linkFromPage, leanDocs, leanDocsAll, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
+import { blockLean, docsFromIndex, nodeFromIndex, linkFromPage, leanDocsSearch, leanSourceContext, pagesUrlOf, readDocsIndex, type BlockLeanFacts, type LeanLinkContext } from "./block-lean.ts";
 /** The Lean render's declaration index, read once per build (leanLinks); here, above the CLI, so it is initialised before `import.meta.main` runs. */
 const docsIndexCache = new Map<string, ReturnType<typeof readDocsIndex>>();
 import { figureTitlesBelow, numberFigures } from "./figure-numbers.ts";
@@ -2995,7 +2995,7 @@ if (import.meta.main) {
  * declares a `lean` directory, each declaration's page in the rendered docs
  * under that directory's route, relative to the document's page. With one
  * `lean` directory per package (sub-KGs), the one belonging to the document's
- * own paper (`paperDir`, {@link leanDocs}). The index is read once per build:
+ * own paper (`paperDir`) is searched first, then the others ({@link leanDocsSearch}). The index is read once per build:
  * a page for a declaration the index does not list is not linked.
  *
  * `lean.index` is doc-gen4's index or a KG's directory, or a STAGED SITE TREE
@@ -3011,38 +3011,39 @@ export async function leanLinks(
   paperDir?: string,
 ): Promise<LeanLinkContext> {
   const ctx: LeanLinkContext = leanSourceContext(repoRoot);
-  const declared = leanDocs(repoRoot, paperDir);
-  if (!declared) return ctx;
+  const entries = leanDocsSearch(repoRoot, paperDir);
+  if (!entries.length) return ctx;
   const repo = (opts.actions && opts.actions.repo) || process.env.GITHUB_REPOSITORY || (ctx.repoUrl ? ownerRepo(ctx.repoUrl) : undefined);
   const siteUrl = (opts.actions && opts.actions.siteUrl) || pagesUrlOf(repo);
   const given = opts.lean && opts.lean.index ? opts.lean.index : undefined;
   const stagedAt = (route: string) => (given !== undefined && !/^https?:\/\//.test(given) && existsSync(join(given, ...route.split("/"), "data", "index.json")) ? join(given, ...route.split("/")) : undefined);
-  /** A declared render's index; `given` stands for the paper's own render only, unless it is a staged tree holding every route. */
-  const indexOf = async ({ route, mount }: { route: string; mount?: string }, own: boolean) => {
-    const source = stagedAt(route) ?? (own ? given : undefined);
+  // `given` is a staged tree when it holds ANY declared route, whether or not
+  // this paper has a package of its own (qou's five volumes have none: all
+  // their links were lost when this asked only after the paper's own route).
+  // Otherwise it is one index, which speaks for the first render alone.
+  const staged = entries.some((e) => stagedAt(e.route) !== undefined);
+  const searched = given !== undefined && !staged ? entries.slice(0, 1) : entries;
+  const indexOf = async ({ route, mount }: { route: string; mount?: string }) => {
+    const source = staged ? stagedAt(route) : given;
+    if (staged && source === undefined) return undefined; // this build publishes no render there
     const key = `${route}|${source ?? ""}|${siteUrl ?? ""}`;
     if (!docsIndexCache.has(key)) docsIndexCache.set(key, readDocsIndex({ route, ...(mount ? { mount } : {}), ...(source ? { source } : {}), site: outDir, ...(siteUrl ? { siteUrl } : {}) }));
     return docsIndexCache.get(key)!;
   };
-  const index = await indexOf(declared, true);
   // A block may formalise a declaration of ANOTHER of the folio's Lake
   // packages (a Fred2005 block citing UGB.GrobnerShirshov.NormalFormBasis):
-  // its own paper's render does not list it, so it links into the first other
-  // declared render that does. Not when the caller pinned a single index
-  // (`given`, not a staged tree), which speaks for the own render alone.
-  const pinned = given !== undefined && stagedAt(declared.route) === undefined;
-  const others = pinned ? [] : leanDocsAll(repoRoot).filter((e) => e.route !== declared.route);
-  const otherIndexes = await Promise.all(others.map(async (e) => ({ route: e.route, index: await indexOf(e, false) })));
-  if (index === undefined && !otherIndexes.some((o) => o.index !== undefined)) return ctx;
+  // it links into the first searched render that lists it.
+  const indexes = await Promise.all(searched.map(async (e) => ({ route: e.route, index: await indexOf(e) })));
+  if (!indexes.some((o) => o.index !== undefined)) return ctx;
   const pageDir = documentPageDir(slug);
   const docs = (name: string): string | undefined => {
     const wanted = new Set([name]);
-    const at = docsFromIndex(index, declared.route, wanted).get(name) ?? otherIndexes.map((o) => docsFromIndex(o.index, o.route, wanted).get(name)).find((x) => x !== undefined);
+    const at = indexes.map((o) => docsFromIndex(o.index, o.route, wanted).get(name)).find((x) => x !== undefined);
     return at === undefined ? undefined : linkFromPage(pageDir, at);
   };
   // The rendered declaration's KG node, for the ∀ panel to load (lean-kg-pages).
   const node = (name: string) => {
-    const at = nodeFromIndex(index, declared.route, name) ?? otherIndexes.map((o) => nodeFromIndex(o.index, o.route, name)).find((x) => x !== undefined);
+    const at = indexes.map((o) => nodeFromIndex(o.index, o.route, name)).find((x) => x !== undefined);
     if (at === undefined) return undefined;
     return { node: linkFromPage(pageDir, at.node), ...(at.module ? { module: linkFromPage(pageDir, at.module) } : {}), render: linkFromPage(pageDir, at.render), ...(at.css ? { css: linkFromPage(pageDir, at.css) } : {}) };
   };

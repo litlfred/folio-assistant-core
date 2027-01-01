@@ -2,8 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { usePipelinePluginRegistry } from "@litlfred/cat-harness-tools/pipeline/pipeline-plugins.js";
+import { ContributionRegistry } from "@litlfred/cat-harness-tools/schemas/content/contributions.ts";
+
 import { leanLinks } from "./build-document-site.ts";
-import { declOf, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, linkFromPage, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
+import { blockLean, declOf, docsFromIndex, kgIndex, nodeFromIndex, leanDocs, leanDocsAll, leanDocsSearch, linkFromPage, ownLakePackages, pagesUrlOf, readDocsIndex, staticIndex, visualiserRoute } from "./block-lean.ts";
 
 describe("block-lean: the ∀ icon's facts (owner, 2026-11-19)", () => {
   test("a lean.ref names its declaration, package prefix or not", () => {
@@ -126,6 +129,83 @@ describe("block-lean: one sub-KG per package (owner, 2026-11-24)", () => {
       expect(ctx.docs?.("B.M.y")).toBe("../../lean/b/#/m/B.M/B.M.y");
       expect(ctx.docs?.("C.z")).toBeUndefined();
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a volume with no Lean package of its own links into the packages' renders, from a staged tree (owner, 2027-01-01)", async () => {
+    // Every block of qou's five volumes lost its compiled link: the staged
+    // tree was read as one pinned index, for the page that LISTS the packages.
+    const root = mkdtempSync(join(tmpdir(), "bl-volume-"));
+    try {
+      const dir = (id: string, path: string, ref: string) => ({ id, path, graphTypologies: ["lean"], coverage: { visualiser: [{ ref, title: id }] } });
+      writeFileSync(join(root, "fx.json"), JSON.stringify({ name: "fx", directories: [dir("store", "lean/", "en/lean/index.html"), dir("lean-a", "folio/paper-a/lean/", "en/lean/a/index.html"), dir("lean-b", "folio/paper-b/lean/", "en/lean/b/index.html")] }));
+      const render = (path: string, mod: string, names: string[]) => {
+        mkdirSync(join(root, path, "data"), { recursive: true });
+        writeFileSync(join(root, path, "data", "index.json"), JSON.stringify({ modules: [{ name: mod }] }));
+        writeFileSync(join(root, path, "data", "names.json"), JSON.stringify(names.map((n) => [n, 0, 0])));
+      };
+      render("lean", "All", ["A.M.x", "B.M.y", "Store.only"]);
+      render("stage/en/lean/a", "A.M", ["A.M.x"]);
+      expect(leanDocsSearch(root, join(root, "folio", "volume")).map((e) => e.route)).toEqual(["en/lean/a", "en/lean/b"]);
+      expect(leanDocsSearch(root, join(root, "folio", "paper-b")).map((e) => e.route)).toEqual(["en/lean/b", "en/lean/a"]);
+      const ctx = await leanLinks(root, join(root, "_site"), "volume", { actions: false, lean: { index: join(root, "stage") } }, join(root, "folio", "volume"));
+      expect(ctx.docs?.("A.M.x")).toBe("../lean/a/#/m/A.M/A.M.x");
+      // Not in the staged tree: this build publishes no page for it.
+      expect(ctx.docs?.("B.M.y")).toBeUndefined();
+      expect(ctx.docs?.("Store.only")).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a block's source is the declaration its full name states, with its lines, wherever the folio keeps it", () => {
+    const root = mkdtempSync(join(tmpdir(), "bl-src-"));
+    try {
+      const put = (p: string, t: string) => { mkdirSync(join(root, p, ".."), { recursive: true }); writeFileSync(join(root, p), t); };
+      put("folio/lib/lean/L/Wrong.lean", "theorem Other.sum : True := trivial\n");
+      put("folio/lib/lean/L/Right.lean", "namespace L.Grid\n\n/-- The sum. -/\ntheorem sum : 1 = 1 := by\n  rfl\n\nend L.Grid\n");
+      put("folio/volume/ch/thm.lean", "theorem L.stated : True := trivial\n");
+      const lib = join(root, "folio/lib/lean");
+      const at = { base: root, repoUrl: "https://github.com/o/r", commit: "0123456" };
+      const dep = { root: join(root, "dep/Sub"), base: join(root, "dep"), repoUrl: "https://github.com/o/fork", commit: "abcdef0" };
+      put("dep/Sub/M.lean", "theorem Moved.x : True :=\n  trivial\n");
+      const source = (ref: string) => blockLean({ kind: "theorem", label: "thm:x", lean: { ref, validation: "leanok" } } as never, join(root, "folio/volume/ch/thm-proof.ts"), join(root, "folio/volume"), root, { ...at, sources: [{ root: lib, ...at }, dep] })?.source;
+      const blob = "https://github.com/o/r/blob/0123456/folio";
+      expect(source("l:L.Grid.sum")).toBe(`${blob}/lib/lean/L/Right.lean#L3-L5`);
+      expect(source("l:L.stated")).toBe(`${blob}/volume/ch/thm.lean#L1`);
+      expect(source("l:Moved.x")).toBe("https://github.com/o/fork/blob/abcdef0/Sub/M.lean#L1-L2");
+      expect(source("l:L.Right")).toBe(`${blob}/lib/lean/L/Right.lean`);
+      expect(source("l:L.Grid.absent")).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("only the folio owner's pinned git dependencies are read for source", () => {
+    const rev = "0123456789abcdef0123456789abcdef01234567";
+    const p = (url: string, more = {}) => ({ type: "git", url, rev, subDir: null, ...more });
+    expect(ownLakePackages({ packages: [p("https://github.com/O/fork", { subDir: "Sub" }), p("https://github.com/other/mathlib4"), p("https://github.com/o/x.git"), p("https://github.com/o/y", { rev: "main" }), p("https://github.com/o/z", { subDir: "../up" }), { type: "path", dir: "../a" }] }, "o")).toEqual([
+      { url: "https://github.com/O/fork", rev, subDir: "Sub" },
+      { url: "https://github.com/o/x", rev },
+    ]);
+    expect(ownLakePackages(undefined, "o")).toEqual([]);
+  });
+
+  test("a volume's status is read from the file found, not left at the hand-set value", () => {
+    const root = mkdtempSync(join(tmpdir(), "bl-status-"));
+    const reg = new ContributionRegistry();
+    reg.register({ name: "fx", pipelinePlugins: [{ kind: "lean-coverage", implementation: { resolveLeanFile: () => null, leanFileStatus: () => ({ sorryFree: true, validation: "leanok" }), computeStats: () => ({}) } }] } as never);
+    usePipelinePluginRegistry(reg);
+    try {
+      const lib = join(root, "folio/lib/lean");
+      mkdirSync(lib, { recursive: true });
+      writeFileSync(join(lib, "A.lean"), "def Hadron := 1\n");
+      const status = (ref: string) => blockLean({ kind: "definition", label: "def:x", lean: { ref, validation: "not_checked" } } as never, join(root, "folio/volume/ch/x.ts"), join(root, "folio/volume"), root, { sources: [{ root: lib, base: root }] })?.status;
+      expect(status("l:Hadron")).toBe("compiled");
+      expect(status("l:Absent")).toBe("drafted");
+    } finally {
+      usePipelinePluginRegistry(undefined);
       rmSync(root, { recursive: true, force: true });
     }
   });
